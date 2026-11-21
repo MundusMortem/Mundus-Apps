@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "id": "passage-of-the-day",
+    "name": "Passage of the Day",
+    "description": "A daily Bible passage with commentary, study questions, and a shareable PDF.",
+    "url": "./apps/passage-of-the-day/"
+  }
+]

@@ -23,6 +23,7 @@ jobs:
         run: |
           node --check app.js
           node --check sw.js
+          for file in apps/passage-of-the-day/*.mjs apps/passage-of-the-day/sw.js; do node --check "$file" || exit; done
       - name: Install browser test tools
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
@@ -32,6 +33,7 @@ jobs:
           python3 -m http.server 8000 &
           node tests/browser.mjs
           node tests/install-browser.mjs
+          node tests/passage-browser.mjs
       - name: Stage public files
         run: node tests/stage.mjs
       - uses: actions/upload-pages-artifact@v3

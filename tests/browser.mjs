@@ -7,8 +7,10 @@ try {
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:8000');
-    await page.getByText('No apps yet.',{exact:true}).waitFor();
-    assert.equal(await page.locator('form, #requestDialog, #appGrid a').count(),0);
+    const passage = page.getByRole('link', { name: 'Passage of the Day', exact: true });
+    await passage.waitFor();
+    assert.equal(await passage.getAttribute('href'), './apps/passage-of-the-day/');
+    assert.equal(await page.locator('form, #requestDialog').count(), 0);
     assert.equal(await page.getByRole('button',{name:'Create new'}).count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(11, 11, 14)');
@@ -23,11 +25,12 @@ try {
     await page.getByText('Could not load apps. Check your connection and refresh.').waitFor();
     assert.equal(await page.locator('#appGrid a').count(),1);
     await page.unroute('**/apps.json');
+    await page.route('**/apps.json', route => route.fulfill({ json: [] }));
     await page.getByRole('button',{name:'Refresh',exact:true}).click();
     await page.getByText('No apps yet.',{exact:true}).waitFor();
     assert.equal(await page.locator('#appGrid a').count(),0);
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('Passed: mobile/desktop layout, empty catalog, removed requests, safe cards, refresh failure and recovery.');
+  console.log('Passed: mobile/desktop layout, published app, empty catalog, removed requests, safe cards, refresh failure and recovery.');
 } finally { await browser.close(); }

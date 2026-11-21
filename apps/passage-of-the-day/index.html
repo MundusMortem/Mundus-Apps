@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0e">
+  <meta name="description" content="A daily Bible passage drawn from all 66 books, with commentary, study questions, and a shareable PDF.">
+  <meta property="og:title" content="Passage of the Day">
+  <meta property="og:description" content="Read a Bible passage in context with commentary and three study questions.">
+  <title>Passage of the Day · Mundus Apps</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="../../theme.css">
+  <link rel="stylesheet" href="../../install.css">
+  <link rel="stylesheet" href="passage.css">
+  <script type="module" src="passage.mjs"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icon-library" aria-hidden="true">
+    <symbol id="book-icon" viewBox="0 0 24 24"><path d="M12 6.5c-2.1-2-5.6-2.6-9-1.5v13c3.4-1.1 6.9-.5 9 1.5 2.1-2 5.6-2.6 9-1.5V5c-3.4-1.1-6.9-.5-9 1.5Zm0 0v13"/></symbol>
+    <symbol id="share-icon" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/></symbol>
+    <symbol id="calendar-icon" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM8 4v4m8-4v4M4 10h16m-11 4h2m3 0h2"/></symbol>
+    <symbol id="left-icon" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="right-icon" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="note-icon" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5"/></symbol>
+    <symbol id="study-icon" viewBox="0 0 24 24"><path d="M9 19h6m-5 3h4m-5-6c0-2-3-3-3-7a6 6 0 1 1 12 0c0 4-3 5-3 7z"/></symbol>
+    <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true">M</span>Mundus Apps</a>
+      <button class="install-button" id="installButton" type="button">Install</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="heading">
+      <div class="hero-content">
+        <h1 id="heading">Passage of<br class="hero-break"> the Day<span>.</span></h1>
+        <div class="hero-actions">
+          <button class="date-display" id="openDate" type="button" aria-label="Choose a reading date">
+            <svg class="icon" aria-hidden="true"><use href="#calendar-icon"/></svg>
+            <time id="readingDate"></time>
+          </button>
+          <button type="button" id="shareButton" class="primary" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#share-icon"/></svg>Share reading
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <nav class="date-nav" aria-label="Daily readings">
+      <button type="button" class="plain-button" id="previousDay">
+        <svg class="icon" aria-hidden="true"><use href="#left-icon"/></svg>Previous day
+      </button>
+      <button type="button" class="plain-button today-button" id="today">Today</button>
+      <button type="button" class="plain-button" id="nextDay">
+        Next day<svg class="icon" aria-hidden="true"><use href="#right-icon"/></svg>
+      </button>
+    </nav>
+
+    <p id="loading" class="loading" role="status">Loading reading…</p>
+    <div id="failed" class="failed" hidden>
+      <p role="alert">The reading couldn’t load. Check your connection and try again.</p>
+      <button type="button" class="secondary" id="retry">Try again</button>
+    </div>
+
+    <div id="reading" class="reading-grid" hidden>
+      <article class="card scripture" aria-labelledby="passageReference">
+        <div class="card-label">
+          <svg class="icon" aria-hidden="true"><use href="#book-icon"/></svg>Scripture
+          <abbr class="translation" title="Berean Standard Bible">BSB</abbr>
+        </div>
+        <h2 id="passageReference"></h2>
+        <p id="passageHeading" class="passage-heading"></p>
+        <p class="focus-key"><span></span>Selected verse<span id="focusReference" class="focus-reference"></span></p>
+        <div id="verseText" class="verse-text"></div>
+        <div class="scripture-footer">
+          <a id="esvLink" target="_blank" rel="noopener noreferrer">Read in ESV</a>
+          <a href="https://berean.bible/downloads.htm" target="_blank" rel="noopener noreferrer">About the BSB</a>
+        </div>
+      </article>
+
+      <div class="study-column">
+        <section class="card commentary" aria-labelledby="commentaryHeading">
+          <h2 class="card-title" id="commentaryHeading"><svg class="icon" aria-hidden="true"><use href="#note-icon"/></svg>Commentary</h2>
+          <p id="sourceLabel" class="source-label"></p>
+          <div id="notes"></div>
+          <a id="sourceLink" class="source-link" target="_blank" rel="noopener noreferrer">About the commentary</a>
+        </section>
+
+        <section class="card questions" aria-labelledby="studyHeading">
+          <h2 class="card-title" id="studyHeading"><svg class="icon" aria-hidden="true"><use href="#study-icon"/></svg>Study guide</h2>
+          <ol id="questions"></ol>
+        </section>
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <details>
+        <summary>How readings are selected</summary>
+        <p>A shuffled schedule gives every numbered verse in the 66-book Berean Standard Bible exactly one turn as the selected verse per cycle. The reading changes at midnight UTC. The surrounding passage follows the translation’s section headings, with neighboring verses added for a one-verse section.</p>
+      </details>
+      <p class="credit">Adapted from Tyndale Open Study Notes © 2022 Tyndale House Publishers, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. The <a href="https://tyndaleopenresources.com/" target="_blank" rel="noopener noreferrer">original work</a> is available free. Reference labels and text formatting have been adapted. <a href="https://github.com/lyteword/mhenry-concise" target="_blank" rel="noopener noreferrer">Matthew Henry’s Concise Commentary</a> is in the public domain.</p>
+    </footer>
+  </main>
+
+  <dialog id="dateDialog" aria-labelledby="dateTitle">
+    <form id="dateForm">
+      <div class="dialog-heading"><h2 id="dateTitle">Choose a reading date</h2>
+        <button type="button" class="icon-button" aria-label="Close date picker" data-close="dateDialog"><svg class="icon" aria-hidden="true"><use href="#close-icon"/></svg></button>
+      </div>
+      <label for="dateInput">Reading date (UTC)</label>
+      <input id="dateInput" type="date" min="0001-01-01" required>
+      <button type="submit" class="primary">Open reading</button>
+    </form>
+  </dialog>
+
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <div class="dialog-heading"><h2 id="shareTitle">Share reading</h2>
+      <button type="button" class="icon-button" aria-label="Close sharing" data-close="shareDialog"><svg class="icon" aria-hidden="true"><use href="#close-icon"/></svg></button>
+    </div>
+    <div id="sharePreview" class="share-preview">
+      <strong id="sharePassage"></strong>
+      <span id="shareHeading"></span>
+      <span id="shareDate"></span>
+    </div>
+    <div class="share-actions">
+      <button type="button" class="primary" id="nativeShare" hidden>Share link</button>
+      <button type="button" class="secondary" id="copyLink">Copy link</button>
+      <button type="button" class="secondary" id="downloadPdf">Download PDF</button>
+    </div>
+    <input id="shareAddress" aria-label="Reading link" type="url" readonly hidden>
+    <p id="shareStatus" role="status"></p>
+  </dialog>
+</body>
+</html>
