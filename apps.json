@@ -4,5 +4,11 @@
     "name": "Passage of the Day",
     "description": "A daily Bible passage with commentary, study questions, and a shareable PDF.",
     "url": "./apps/passage-of-the-day/"
+  },
+  {
+    "id": "notes",
+    "name": "Notes",
+    "description": "Write notes, attach photos, and track tasks with four statuses.",
+    "url": "./apps/notes/"
   }
 ]

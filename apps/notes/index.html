@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0e">
+  <title>Notes · Mundus Apps</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="../../theme.css">
+  <link rel="stylesheet" href="../../install.css">
+  <link rel="stylesheet" href="./notes.css">
+  <script type="module" src="./notes.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="../../"><span aria-hidden="true">M</span>Mundus Apps</a>
+    <button id="installButton" type="button">Install</button>
+  </header>
+  <main class="shell">
+    <div class="heading">
+      <h1>Notes<span>.</span></h1>
+      <button id="newNote" class="primary" type="button" disabled>+ New note</button>
+    </div>
+    <nav class="views" aria-label="Notebook views">
+      <button id="notesView" type="button" aria-pressed="true">Notes</button>
+      <button id="tasksView" type="button" aria-pressed="false">Tasks</button>
+    </nav>
+    <p id="saveError" class="notice" role="alert" hidden></p>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <div id="notebook" class="notebook">
+      <section id="library" class="panel library" aria-label="Notebook">
+        <label class="field"><span>Find a note</span><input id="search" type="search" placeholder="Search notes, bullets, tasks"></label>
+        <div id="noteList" class="note-list"></div>
+        <p id="emptyNotes" class="muted"></p>
+      </section>
+      <section id="editor" class="panel editor" aria-label="Note editor" tabindex="-1" hidden>
+        <div class="editor-top">
+          <button id="back" class="back" type="button">All notes</button>
+          <span id="saveStatus" class="muted" role="status"></span>
+          <button id="pin" type="button" aria-pressed="false">Pin note</button>
+        </div>
+        <label class="field"><span>Title</span><input id="title" maxlength="180" placeholder="Untitled note"></label>
+        <label class="field"><span>Note</span><textarea id="body" rows="6" placeholder="Write a note…"></textarea></label>
+        <div id="blocks"></div>
+        <div class="actions">
+          <button id="addBullet" type="button">+ Bullet</button>
+          <button id="addTask" type="button">+ Task</button>
+          <button id="convert" type="button">Convert to tasks</button>
+        </div>
+
+        <div class="photos-section">
+          <div class="section-heading">
+            <h2>Photos</h2>
+            <button id="addPhoto" type="button">+ Add photos</button>
+            <input id="photoInput" type="file" accept="image/*" multiple hidden>
+          </div>
+          <div id="photos" class="photos"></div>
+        </div>
+        <div class="actions editor-footer">
+          <button id="calendar" type="button">Add to calendar</button>
+          <button id="share" type="button">Share</button>
+          <button id="deleteNote" class="danger" type="button">Delete note</button>
+        </div>
+      </section>
+      <div id="editorBlank" class="panel blank muted">Select a note or start a new one.</div>
+    </div>
+    <section id="taskPanel" class="panel task-panel" aria-labelledby="tasksHeading" hidden>
+      <div class="section-heading">
+        <h2 id="tasksHeading">Task list</h2>
+        <div class="filter"><label for="taskFilter">Status</label><select id="taskFilter"></select></div>
+      </div>
+      <div id="taskList"></div>
+    </section>
+    <p class="storage-note">Notes and photos are saved in this browser.</p>
+  </main>
+
+  <dialog id="calendarDialog" aria-labelledby="calendarHeading">
+    <form id="eventForm">
+      <div class="section-heading"><h2 id="calendarHeading">Add to calendar</h2><button data-close type="button">Close</button></div>
+      <label class="field"><span>Event title</span><input id="eventTitle" required maxlength="180"></label>
+      <label class="field"><span>Date</span><input id="eventDate" type="date" required></label>
+      <label class="check"><input id="allDay" type="checkbox" checked> All day</label>
+      <div id="timeFields" class="time-fields" hidden>
+        <label class="field"><span>Start time</span><input id="startTime" type="time" value="09:00"></label>
+        <label class="field"><span>Duration (minutes)</span><input id="duration" type="number" min="1" max="1440" value="30"></label>
+      </div>
+      <div class="actions">
+        <button class="primary" type="submit" value="google">Open Google Calendar</button>
+        <button type="submit" value="ics">Download .ics</button>
+      </div>
+      <p id="eventStatus" class="muted" role="status" hidden></p>
+    </form>
+  </dialog>
+  <dialog id="shareDialog" aria-labelledby="shareHeading">
+    <div class="section-heading"><h2 id="shareHeading">Share note</h2><button data-close type="button">Close</button></div>
+    <label class="field"><span>Text preview</span><textarea id="shareText" rows="8" readonly></textarea></label>
+    <label id="sharePhotosField" class="check" hidden><input id="sharePhotos" type="checkbox" checked> Include photos with device sharing</label>
+    <div class="actions">
+      <button id="deviceShare" class="primary" type="button">Share with an app</button>
+      <button id="copyText" type="button">Copy text</button>
+      <button id="downloadText" type="button">Download text</button>
+    </div>
+    <p id="shareStatus" class="muted" role="status" hidden></p>
+  </dialog>
+</body>
+</html>
