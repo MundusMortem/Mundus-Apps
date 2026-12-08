@@ -117,3 +117,37 @@ test('a stocked long crossing reaches Highbank using normal travel actions',()=>
   assert.ok(s.day>=60&&s.day<=90);
   assert.equal(s.records[0].recovered,contracts.seed[2]);
 });
+
+test('Normal warns about repeated pushing and only new crossings use the extended limit',()=>{
+  let s=step(newFrontier('Crossing','seed','strain'),'road:0');
+  assert.equal(s.limit,120);
+  assert.equal(newFrontier('Crossing','medicine','strain').job.due,108);
+  s.pushStreak=2;
+  assert.match(getOptions(s).find(x=>x.id==='pace:Push').detail,/lose 2 Team/);
+  s=step(s,'pace:Steady');
+  assert.equal(s.pushStreak,0);
+  assert.equal(newFrontier('Challenge','seed').limit,75);
+  assert.equal(newFrontier('Career','seed').limit,null);
+  const old=step(newFrontier('Crossing','seed','old'),'road:0');
+  delete old.normalRules;
+  old.limit=90;
+  old.pushStreak=2;
+  assert.doesNotMatch(getOptions(old).find(x=>x.id==='pace:Push').detail,/Strain/);
+  assert.equal(step(old,'pace:Push').limit,90);
+});
+test('Normal gives passengers a grace night and distinguishes a partial delivery from a win',()=>{
+  let s=step(newFrontier('Crossing','families','grace'),'road:0');
+  const camp={phase:'camp',campTown:null,weather:'Clear',chores:0};
+  Object.assign(s,camp);
+  s.cargo.water=0;
+  s=step(s,'night');
+  assert.equal(s.job.remaining,s.job.total);
+  Object.assign(s,camp);
+  s=step(s,'night');
+  assert.equal(s.job.remaining,s.job.total-1);
+  const final=steps=>({...s,...camp,cargo:{...s.cargo,water:10},campTown:s.job.dest,job:{...s.job,remaining:steps}});
+  const partial=step(final(1),'night');
+  assert.equal(partial.records[0].won,false);
+  assert.match(partial.endReason,/Partial delivery/);
+  assert.equal(step(final(2),'night').records[0].won,true);
+});

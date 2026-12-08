@@ -1,5 +1,5 @@
 import {setupInstallButton} from '../../install.mjs';
-import {newFrontier,scene,getOptions,step,plan,recommendations,location,season,nextWeather,load,capacity,upkeep,waterSpace,able,rule,challengeSeed} from './frontier-engine.mjs';
+import {newFrontier,scene,getOptions,step,plan,recommendations,location,season,nextWeather,load,capacity,upkeep,waterSpace,able,rule,challengeSeed,normalLimit,normalDelivery} from './frontier-engine.mjs';
 import {goods,gear,towns,roads,terrain,adjacent,otherEnd,contracts,professions} from './frontier-world.mjs';
 
 const storage='mundus.seed-wagon.frontier.v1';
@@ -60,7 +60,7 @@ function section(title,content){
   const p=el('section',undefined,'panel stack');p.append(el('h2',title),content);return p;
 }
 const setupModes=[
-  ['Crossing','Long crossing · 90 days'],
+  ['Crossing',`Long crossing · Normal · ${normalLimit} days`],
   ['Career','Caravan career · open-ended'],
   ['Challenge','Seeded challenge · 75 days'],
 ];
@@ -170,6 +170,7 @@ function overview(s){
   content.append(grid);
   const heading=`${s.job.name} → ${towns[s.job.dest].name}`;
   content.append(el('h3',heading),el('p',`${s.job.remaining}/${s.job.total} contract units · Due Day ${s.job.due}${s.job.finished?' · Delivered':''}`, 'muted'));
+  if(s.normalRules&&!s.job.finished)content.append(el('small',`Win: deliver at least ${normalDelivery} units by the contract deadline.`));
   if(!s.job.picked)content.append(el('small','Look for the missing caravan’s marker on the travel screen.'));
   if(s.hunger)content.append(el('small',`Hunger ${s.hunger}. Natural healing stops at 3. Harm begins at 6.`));
   const pack=el('details');
@@ -200,6 +201,7 @@ function campNote(s){
   list.append(el('li',`${food} Food = ${foodParts.join(' + ')}`),el('li',`${water} Water = ${waterParts.join(' + ')}`));
   if(s.cargo.water<water)list.append(el('li','Water shortage will cause 1 Harm tonight.'));
   if(s.cargo.food<food)list.append(el('li',s.hunger>=5?'Hunger will cause 1 Harm tonight.':'Eating resets consecutive missed meals.'));
+  if(s.normalRules&&extra&&((s.cargo.water<water&&(s.thirst??0)>=1)||(s.cargo.food<food&&s.hunger>=4)))list.append(el('li','The prolonged shortage will cost one passenger or herd unit tonight.'));
   if(s.weather==='Snow'&&!upkeep(s).shelter)list.append(el('li','Cold will cause 1 Harm. Make a fire or use insulated rolls.'));
   return list;
 }
@@ -282,6 +284,7 @@ function help(){
   for(const [heading,body] of [
     ['Travel','Choose a road in town. On the road, select a pace, handle any incident, and use camp chores before paying for the night. Use the planner to prepare for water and crossings.'],
     ['Survival','Refill free where water is safe or can be boiled. Dry roads require a search. Pay 1 Food and 1 Water for the crew, plus any weather, pace, or contract costs. At six consecutive missed meals, hunger starts dealing Harm.'],
+    ['Normal difficulty',`Deliver at least ${normalDelivery} contract units on time. A second Push in a row raises incident risk and can strain the team. Use a slower pace to break the streak. Passengers and herds lose units after two consecutive water shortages or five consecutive missed meals.`],
     ['Checks','Roll d20 plus the leading traveler’s trait. 12+ succeeds, 8–11 succeeds at a cost, and 7 or lower is a setback. Advantage keeps the higher die, and disadvantage keeps the lower.'],
     ['Contracts and career','Delivery pays for what arrives. Late delivery earns less. A one-way Crossing has a season deadline. In Career, complete shorter jobs, trade, and overwinter. All save slots are local to this browser.'],
     ['Shared challenge','The seeded challenge fixes the starting crew, contract, and scenario seed. Compare time, score, survivors, and freight margin with another run of the same challenge. Different choices can change subsequent rolls.'],

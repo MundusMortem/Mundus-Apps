@@ -2,7 +2,10 @@ import {goods,gear,terrain,towns,roads,adjacent,otherEnd,nextToward,contracts,pr
 
 export const seasons=['Thaw','High Summer','Harvest','Winter'];
 export const pace={Careful:[1,3,1],Steady:[2,2,2],Push:[3,0,3],Stay:[0,3,1]};
-const limits={Crossing:90,Challenge:75,Career:null};
+export const normalLimit=120;
+export const normalDelivery=2;
+const normalRules=s=>s.normalRules===1;
+const limits={Crossing:normalLimit,Challenge:75,Career:null};
 export const challengeSeed='Highbank-75';
 const cargoLimit=s=>s.cart?32:Math.max(4,4*able(s).length)+s.packAnimals*6;
 export const able=s=>s.crew.filter(member=>member.harm<4);
@@ -52,7 +55,7 @@ function takeLoss(s,why){
 }
 function makeJob(s,type,dest){
   const [name,description,count,reward]=contracts[type];
-  const days=s.mode==='Career'?(type==='medicine'?23:30):type==='medicine'?74:s.limit;
+  const days=s.mode==='Career'?(type==='medicine'?23:30):type==='medicine'?(normalRules(s)?s.limit-12:74):s.limit;
   return {type,name,description,dest,origin:s.town,total:count,remaining:type==='salvage'?0:count,count,reward,
     due:s.mode==='Career'?s.day+days-1:days,openMargin:s.margin,picked:type!=='salvage',start:s.day,diverted:false,
     milestones:s.mode==='Career'?[]:[{stage:4,done:false},{stage:7,done:false}],
@@ -75,7 +78,7 @@ export function newFrontier(mode,type,seed,config={}){
   const dest=mode==='Career'?(from===7?11:5):type==='herd'||type==='salvage'?19:18;
   const rosterIds=(mode==='Challenge'?null:config.roster)??[0,1,2,3];
   if(rosterIds.length<1||rosterIds.length>4||new Set(rosterIds).size!==rosterIds.length||rosterIds.some(i=>!roster[i]))throw Error('Choose one to four different travelers.');
-  const s={v:1,mode,seed:startingSeed,rng:hash(startingSeed),phase:'town',day:1,limit:limits[mode],
+  const s={v:1,mode,seed:startingSeed,rng:hash(startingSeed),phase:'town',day:1,limit:limits[mode],normalRules:mode==='Crossing'?1:0,
     town:from,road:null,to:null,distance:0,weather:'',pace:'Steady',chores:0,hunger:0,cart:true,damage:0,
     team:3,spare:0,packAnimals:0,crowns:48,cargo:Object.fromEntries(Object.keys(goods).map(id=>[id,0])),
     gear:['pot','tarp','wheel','tools'],fresh:0,forecast:{},favors:[],leads:{},caches:{},visits:[from],markets:{},
@@ -154,6 +157,7 @@ function deliver(s){
   const recovered=s.job.picked?s.job.remaining:0;
   const days=s.day-s.job.start+1;
   const onTime=s.day<=s.job.due;
+  const won=onTime&&recovered>=(normalRules(s)?normalDelivery:1);
   const payment=recovered?Math.floor(s.job.reward*recovered/s.job.total*(onTime?1:0.55)):0;
   const intact=able(s).length===s.crew.length;
   const score=recovered*4+(onTime?10:0)+(intact?6:0)+Math.max(0,Math.min(8,s.job.due-s.day))+
@@ -163,10 +167,15 @@ function deliver(s){
   if(intact&&!s.awards.includes('Crew intact'))s.awards.push('Crew intact');
   if(onTime&&recovered===s.job.total&&!s.awards.includes('Full delivery'))s.awards.push('Full delivery');
   if(s.margin>=15&&!s.awards.includes('Freight trader'))s.awards.push('Freight trader');
-  s.records.push({name:s.job.name,seed:s.seed,days,score,payment,recovered,total:s.job.total,survivors:able(s).length,onTime,freight:s.margin-(s.job.openMargin??0)});
+  s.records.push({name:s.job.name,seed:s.seed,days,score,payment,recovered,total:s.job.total,survivors:able(s).length,onTime,won,freight:s.margin-(s.job.openMargin??0)});
   note(s,`${recovered}/${s.job.total} contract units delivered for ${payment} crowns and ${score} points.`);
   s.job.remaining=0;s.job.finished=true;
-  if(s.mode!=='Career')stop(s,recovered?`Crossing complete: ${score} points.`:'The caravan arrived, but no contract cargo survived.');
+  if(s.mode!=='Career'){
+    const outcome=!recovered?'The caravan arrived, but no contract cargo survived.':
+      normalRules(s)&&!won?(onTime?`Partial delivery: a Normal win requires at least ${normalDelivery} contract units.`:'The caravan arrived after the contract deadline.'):
+      `Crossing complete: ${score} points.`;
+    stop(s,outcome);
+  }
 }
 function beginTravel(s,id){
   const road=roads[id];
@@ -178,11 +187,24 @@ function finishCrossing(s){
   s.phase='camp';
   addLog(s,`Reached shelter at ${towns[s.to].name}.`);
 }
+function travelRisk(s,id){
+  return pace[id][2]+Number(normalRules(s)&&id==='Push'&&(s.pushStreak??0)>0);
+}
 function beginDay(s,id){
+  const risk=travelRisk(s,id);
   s.weather=weatherFor(s);s.pace=id;s.chores=pace[id][1];s.warm=false;s.spring=false;s.campTown=null;
   const snow=Number(s.weather==='Snow'&&!s.guide);
   s.today=Math.max(0,Math.min(s.cart?3:2,pace[id][0])-snow);
   if(s.damage>=3&&s.cart||s.team===0&&s.cart)s.today=0;
+  if(normalRules(s)){
+    s.pushStreak=id==='Push'?(s.pushStreak??0)+1:0;
+    if(s.pushStreak>=2&&s.cart&&die(s,6)<=4){
+      const loss=Math.min(s.team,s.pushStreak>=3?2:1);
+      s.team-=loss;
+      s.today=Math.max(0,s.today-1);
+      if(loss)note(s,`Repeated pushing cost ${loss} Team and 1 progress.`);
+    }
+  }
   note(s,`${s.weather}. ${id}: ${s.today} progress before incidents, ${s.chores} chores.`);
   const road=roads[s.road];
   const thread=s.leads[s.road];
@@ -191,7 +213,7 @@ function beginDay(s,id){
     const favor=s.favors.shift();
     s.event={type:'favor',text:`A caravan from ${favor} catches up and offers help.`};s.phase='incident';return;
   }
-  if(die(s,6)<=pace[id][2]){
+  if(die(s,6)<=risk){
     const event=die(s,3)-1;
     const variation=die(s,5)-1;
     s.event={type:'regional',event,variation,land:road.land};s.phase='incident';return;
@@ -209,6 +231,7 @@ function moveAhead(s){
   s.phase='camp';
 }
 function parkNight(s){
+  if(normalRules(s))s.pushStreak=0;
   s.weather=seasonIndex(s)===3?'Snow':'Clear';s.pace='Stay';s.warm=false;s.spring=false;
   s.chores=3;s.campTown=s.town;s.phase='camp';
 }
@@ -224,7 +247,9 @@ function endNight(s,member){
   if(!drink)harm(s,member,1,'dehydration');
   if(!warm)harm(s,member,1,'cold exposure');
   if(s.hunger>=6)harm(s,member,1,'hunger');
-  if((!drink||!meal&&s.hunger>=3)&&['families','evacuation','herd'].includes(s.job.type))takeLoss(s,'passengers or livestock went without essentials');
+  if(normalRules(s))s.thirst=drink?0:(s.thirst??0)+1;
+  const passengersAtRisk=normalRules(s)?s.thirst>=2||s.hunger>=5:!drink||!meal&&s.hunger>=3;
+  if(passengersAtRisk&&['families','evacuation','herd'].includes(s.job.type))takeLoss(s,'passengers or livestock went without essentials');
   if(s.weather==='Rain'&&!dry&&['seed','medicine','salvage'].includes(s.job.type))takeLoss(s,'uncovered cargo got wet');
   if(warm&&dry&&drink&&s.hunger<3){
     const survivor=able(s).find(p=>p.harm>0);
@@ -594,8 +619,9 @@ function safetyCheck(s){
 }
 function travelUntil(s,member){
   for(let i=0;i<7;i++){
+    const team=s.team;
     beginDay(s,s.pace==='Stay'?'Steady':s.pace);
-    if(s.phase!=='camp'||!safetyCheck(s))return;
+    if(s.team<team||s.phase!=='camp'||!safetyCheck(s))return;
     endNight(s,member);
     if(s.phase!=='trail'||s.hunger||s.cargo.food<=2||s.cargo.water<=3||
       s.day===s.job.due||s.damage>=3||s.team===0)return;
@@ -624,8 +650,13 @@ export function getOptions(s,leadId) {
   if(s.phase==='incident')return incidentOptions(s,member);
   if(s.phase==='obstacle')return routeObstacleOptions(s,member);
   if(s.phase==='camp')return surviveCamp(s,member);
-  const options=Object.entries(pace).map(([id,[distance,chores,risk]])=>option('pace:'+id,id,
-    `${distance} base progress · ${chores} chores · incident on d6 1${risk>1?'–'+risk:''}.`,()=>beginDay(s,id)));
+  const options=Object.entries(pace).map(([id,[distance,chores]])=>{
+    const risk=travelRisk(s,id);
+    const strain=normalRules(s)&&id==='Push'&&s.pushStreak&&s.cart?
+      ` Strain on d6 1–4: lose ${s.pushStreak>=2?2:1} Team and 1 progress.`:'';
+    return option('pace:'+id,id,
+      `${distance} base progress · ${chores} chores · incident on d6 1${risk>1?'–'+risk:''}.${strain}`,()=>beginDay(s,id));
+  });
   options.push(option('repeat',`Repeat ${s.pace}`,'Use the last pace for one day. Camp is still yours to resolve.',()=>beginDay(s,s.pace)));
   options.push(option('batch','Travel until something changes','Resolves up to seven ordinary days. Stops for incidents, crossings, shortages, or exposure.',()=>travelUntil(s,member),
     s.cargo.food>2&&s.cargo.water>3&&(!s.cart||s.damage<3&&s.team>0)));
