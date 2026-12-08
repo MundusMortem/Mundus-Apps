@@ -10,5 +10,11 @@
     "name": "Notes",
     "description": "Write notes, attach photos, and track tasks with four statuses.",
     "url": "./apps/notes/"
+  },
+  {
+    "id": "the-last-seed-wagon",
+    "name": "The Last Seed Wagon",
+    "description": "Lead a wagon expedition in a fantasy survival RPG. Play solo or with a group and save your trail progress locally.",
+    "url": "./apps/the-last-seed-wagon/"
   }
 ]
