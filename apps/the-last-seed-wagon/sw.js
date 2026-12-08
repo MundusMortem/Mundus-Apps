@@ -1,5 +1,5 @@
 const PREFIX = 'mundus-seed-wagon-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const FILES = [
   './', './index.html', './trail.css', './trail.mjs', './engine.mjs', './data.mjs', './book.json', './old-wagon.svg',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',

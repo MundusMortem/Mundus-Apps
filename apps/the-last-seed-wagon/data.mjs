@@ -34,7 +34,14 @@ export const stock = [
   ['rope','tools','repair','wheel','bow','chart','salt'],
   ['tarp','cookpot','medicine','rolls','rope','repair','wheel','snow','salt'],
 ];
-export const paceInfo = {Stay:[0,1,2],Cautious:[1,1,2],Steady:[2,2,1],Push:[3,3,0]};
+export const paceInfo = {Stay:[0,1,3],Cautious:[1,1,2],Steady:[2,2,2],Push:[3,3,0]};
+// Local prices override the Reedmarket price list. Posts have clean water.
+export const postPrices = [
+  {},
+  {food:2, rope:1, tools:2, repair:1, wheel:4, bow:4, chart:3, ammo:2},
+  {food:3, tarp:3, cookpot:3, medicine:4, rolls:4, rope:1, repair:3, wheel:4, snow:2},
+];
+export const peddlerPrices = {rope:3, salt:1, medicine:4, food:2};
 export const threats = {
   jackals:['Glassjackals',2,'Far','food',2,0], reedback:['Reedback',2,'Near','water',2,0],
   toll:['Toll crew',2,'Far','crowns',2,1], ram:['Ash ram',3,'Near','team',1,0],

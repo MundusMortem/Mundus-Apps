@@ -1,6 +1,6 @@
 import {setupInstallButton} from '../../install.mjs';
-import {act, newGame, decide, choices, score, place, branch, capacity, load, able, labels, traits, contracts, seasons, professions, regions, posts, gear} from './engine.mjs';
-import {names, threats} from './data.mjs';
+import {act, newGame, decide, choices, upgradeSave, nightly, waterRoom, waterSource, has, score, place, branch, routes, capacity, load, able, labels, traits, contracts, seasons, professions, regions, posts, gear} from './engine.mjs';
+import {names, threats, paceInfo} from './data.mjs';
 
 const SAVE='mundus.seed-wagon.v1';
 const $=id=>document.getElementById(id);
@@ -43,7 +43,7 @@ function readSave(){
     if(raw){
       const saved=JSON.parse(raw);
       if(saved?.v!==1||!saved.crew?.length||!Array.isArray(saved.items)||!saved.phase)throw Error();
-      game=saved;
+      game=upgradeSave(saved);
     }
   }catch{note('The local save could not be opened. Start a new expedition only if you want to replace it.');}
 }
@@ -142,6 +142,7 @@ function summary(s){
   const quick=node('div',undefined,'stats quick');
   quick.append(stat('Food',s.food),stat('Water',s.water),stat('Crowns',s.crowns));
   outer.append(current,quick,way);
+  if(s.hunger)outer.append(node('p',`Hunger: ${s.hunger} missed ${s.hunger===1?'meal':'meals'} in a row. A meal resets the count.`,'muted'));
   if(!s.post&&s.region<3){
     const bar=node('progress');bar.max=branch(s)[1];bar.value=s.progress;
     bar.setAttribute('aria-label','Branch progress');
@@ -157,6 +158,7 @@ function inventory(s){
   grid.append(stat('Wagon',s.wagon===null?'On foot':`${s.wagon}/3 damage`),
     stat(s.mule?'Mule':'Team',s.mule?`${s.team}/1`:`${s.team}/3`),stat('Load',`${load(s)} / ${capacity(s)}`));
   supplies.append(grid,node('p',`Seed: ${s.seed.join(' · ')}`,'muted'));
+  supplies.append(node('small','4 Food or Water use 1 slot. At 3 wagon damage or 0 Team, the wagon stops.'));
   const bag=node('details');
   bag.append(node('summary',`Gear (${s.items.length})`));
   for(const item of s.items)bag.append(node('span',labels[item.id]+(gear[item.id].length===3?` · ${item.charges}`:''),'pill'));
@@ -169,6 +171,7 @@ function inventory(s){
     line.append(node('strong',p.name),node('br'),node('small',p.profession+(p.used?' · trick used':'')+' · '+states.join(' · ')));
     group.append(line);
   }
+  group.append(node('small','At 4 Harm a traveler goes down. Exhaustion makes Grit and Sense checks harder. Fever deals 1 Harm each night until treated.'));
   panel.append(supplies,group);
   return panel;
 }
@@ -182,13 +185,89 @@ function sceneText(s){
     return data[at+1];
   }
   if(s.phase==='fight')return `${threats[s.fight.id][0]} • Round ${s.fight.round}/3 • ${s.fight.range} • ${s.fight.guard} Guard`;
-  if(s.phase==='camp')return `${s.chores} chore${s.chores===1?'':'s'} left. Tonight costs 1 Food and ${1+(s.weather==='Hot'?1:0)+(s.pace==='Push'?1:0)} Water.`;
-  if(s.phase==='upkeep'&&s.campQueue.length)return s.campQueue[0];
+  if(s.phase==='camp'){
+    const night=nightly(s);
+    const reasons=['1 base',...(night.heat?['1 for heat']:[]),...(night.push?['1 for pushing']:[])];
+    return `${s.chores} chore${s.chores===1?'':'s'} left. Tonight: 1 Food and ${night.water} Water (${reasons.join(' + ')}).`;
+  }
+  if(s.phase==='upkeep'&&s.campQueue.length)return {
+    'Water shortage':'Water ran short. Choose who takes 1 Harm and Exhaustion.',
+    'Prolonged hunger':'Six or more nights without food. Choose who takes 1 Harm.',
+    'Cold exposure':'The camp lacked protection from the cold. Choose who takes 1 Harm.',
+  }[s.campQueue[0]];
+  if(s.phase==='nightEnd'&&s.hunger>=3)return 'Hunger blocks natural healing. Eat a meal to reset the hunger count.';
   if(s.phase==='pace'&&s.post&&s.region<3)return 'Choose a branch and a pace, or stay at the post.';
   if(s.phase==='cellar')return 'Floodwater reached the bottom shelf of an abandoned tollhouse. Spend time or progress to look inside.';
   if(s.phase==='bell')return 'A river spirit offers payment for clearing a drain.';
   if(s.phase==='end')return s.end;
   return '';
+}
+const gearEffects={
+  rope:'Secures loads in wind and opens safer crossings.',
+  tarp:'Keeps the camp dry in rain and protects cargo in some incidents.',
+  cookpot:'Boils unsafe water, lets you search on dry routes, and warms camp where fuel is available.',
+  tools:'Enables repairs with a Repair Bundle and opens some crossing shortcuts.',
+  repair:'Two repair charges. Keep Carpenter’s Tools to use them.',
+  wheel:'Prevents or clears one marked wheel or axle damage.',
+  medicine:'Two treatments. Each clears Fever or heals 2 Harm, including a down traveler.',
+  rolls:'Prevents nightly cold exposure.',
+  bow:'Three shots. Spend one for advantage when hunting or to make a ranged attack.',
+  spear:'Removes the unarmed penalty and can turn aside an ash ram.',
+  salt:'Two charges for bargaining with spirits and some gatekeepers.',
+  chart:'Helps with navigation and Survey checks.',
+  snow:'Prevents the snow progress penalty on foot.',
+};
+function actionNote(s,id){
+  if(s.interrupt||s.phase==='end')return '';
+  if(id==='refill')return 'Refillable containers come with your outfit. Refilling uses no chore. Every 4 Water takes one cargo slot.';
+  if(s.phase==='pace'&&!s.interrupt){
+    const [pace,route]=id.split(':');
+    const info=paceInfo[pace];
+    if(info){
+      const [distance,risk,chores]=info;
+      const riskLabel=risk===1?'1':`1–${risk}`;
+      const extras=pace==='Push'?'. +1 Water tonight':pace==='Stay'&&s.post?'. No trail incident while staying at a post':'';
+      const branchNotes=route===undefined?'':routes[s.region][Number(route)][3]?' · Game to hunt':' · No game';
+      return `${distance} base progress · Incident on d6 ${riskLabel} · ${chores} chores${branchNotes}${extras}.`;
+    }
+  }
+  if(s.phase==='camp')return {
+    food:'Costs 1 chore. 4 Food on success, 3 and 1 Harm at cost, or 1 on a setback. Scant forage limits success to 3.',
+    hunt:'Costs 1 chore and 1 Ammo. Roll with advantage. Uses the same rewards and risks as Gather Food.',
+    water:'Costs 1 chore. Find a small source and boil it. The amount is limited by room in your load.',
+    warm:'Costs 1 chore. Requires fuel and a cookpot. Protects everyone from cold tonight.',
+    survey:'Costs 1 chore. A Scout token helps with navigation or lets you reroll the incident die.',
+    upkeep:'A Water shortage causes 1 Harm and Exhaustion tonight.',
+  }[id]??'';
+  if(id.startsWith('buy:')||id.startsWith('discount:')){
+    const item=id.split(':')[1];
+    return gearEffects[item]??(item==='food'?'Covers two nights of meals for the whole crew.':'Adds three arrows, up to six total.');
+  }
+  return '';
+}
+function phaseNotes(s){
+  if(s.interrupt)return [];
+  if(s.phase==='pace'){
+    const weather={Hot:'Heat adds 1 Water to tonight’s cost.',Rain:'Rain blocks recovery without a tarp, roof, or dry shelter.',
+      Fog:'Fog gives disadvantage on navigation checks.',Wind:has(s,'rope')?'Rope holds the load in wind.':'Without Rope, pushing in wind costs 1 progress.',
+      Cold:'Cold deals 1 Harm unless you have insulated rolls, a roof, or a warm camp.',
+      Snow:'Snow reduces travel by 1 progress unless you’re on foot with snow shoes. It also applies cold exposure.'};
+    return [weather[s.weather]].filter(Boolean);
+  }
+  if(s.phase==='camp'){
+    const {water,cold,coldSafe,dry}=nightly(s);
+    const values=[];
+    if(!s.destination)values.push(`${waterSource(s)} · Room for ${waterRoom(s)} more Water.${s.chores>0?' You can repeat chores while time remains.':''}`);
+    if(s.food===0)values.push(s.hunger>=5?'Without Food tonight, someone takes 1 Harm.':s.hunger>=2?'Without Food tonight, hunger blocks natural healing.':'Missing this meal causes no immediate Harm. After 3 missed meals, healing stops. Harm starts on the sixth night.');
+    if(s.water<water)values.push('You are short of Water. Refill or search before paying upkeep to avoid 1 Harm and Exhaustion.');
+    if(!dry)values.push('Rain will block recovery. A tarp or a roof keeps camp dry.');
+    if(cold&&!coldSafe)values.push('Cold will deal 1 Harm. Warm Camp, a roof, or insulated rolls prevents it.');
+    if(s.crew.some(p=>p.fever&&p.harm<4))values.push('Fever deals 1 Harm tonight unless treated.');
+    return values;
+  }
+  if(['outfit','arrival'].includes(s.phase))return [`Prices vary by post. Well water is free, and there’s room for ${waterRoom(s)} more Water.`];
+  if(s.phase==='gate')return ['An equipment option can bypass the check. A blocked crossing can cost a day.'];
+  return [];
 }
 function actions(s,panel){
   const leadId=lead();
@@ -205,17 +284,25 @@ function actions(s,panel){
   const add=(parent,list)=>{
     for(const x of list){
       const b=button(x.label,()=>move(x.id),'wide'+(['weather','embark','move','cross','camp','upkeep','night','done','keep'].includes(x.id)?' primary':''));
-      b.disabled=!x.ok;b.dataset.action=x.id;parent.append(b);
+      b.disabled=!x.ok;b.dataset.action=x.id;
+      const explanation=actionNote(s,x.id);
+      if(explanation){
+        const row=node('div',undefined,'action-note');
+        const detail=node('small',explanation);
+        detail.id='effect-'+x.id.replace(/[^a-z0-9_-]/gi,'-');
+        b.setAttribute('aria-describedby',detail.id);
+        row.append(b,detail);parent.append(row);
+      }else parent.append(b);
     }
   };
   const main=node('div',undefined,'actions');
   if(['outfit','arrival'].includes(s.phase)&&!s.interrupt){
-    add(main,all.filter(x=>/^(starter|offer|embark|camp)$/.test(x.id)&&(x.ok||['embark','camp'].includes(x.id))));
+    add(main,all.filter(x=>/^(starter|offer|embark|camp|refill|refill-small)$/.test(x.id)&&(x.ok||['embark','camp'].includes(x.id))));
     const trade=node('details');
     trade.open=s.phase==='arrival'||s.items.length===0;
     trade.append(node('summary',`Post trade · ${s.crowns} crowns`));
     const list=node('div',undefined,'actions');
-    add(list,all.filter(x=>!(/^(starter|offer|embark|camp|drop:|lose:|seed:)/.test(x.id))&&x.ok));
+    add(list,all.filter(x=>!(/^(starter|offer|embark|camp|refill|refill-small|drop:|lose:|seed:)/.test(x.id))&&x.ok));
     if(!list.children.length)list.append(node('p','No affordable trades.','muted'));
     trade.append(list);main.append(trade);
     const pack=node('details');pack.open=load(s)>capacity(s);
@@ -240,6 +327,7 @@ function render(focus=false){
   if(overloaded&&s.phase!=='end')panel.append(node('p',`Leave ${load(s)-capacity(s)} slot(s) of cargo before proceeding.`));
   const details=sceneText(s);
   if(details)panel.append(node('p',details));
+  for(const explanation of phaseNotes(s))panel.append(node('p',explanation,'muted'));
   const region=Math.min(2,s.region);
   if(s.reports[region]&&['outfit','arrival','pace'].includes(s.phase)){
     panel.append(node('p',`Trail report · ${regions[region]}: ${book.reports[region][s.reports[region]-1]}`,'muted'));

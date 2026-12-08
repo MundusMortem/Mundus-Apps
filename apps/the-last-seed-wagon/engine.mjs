@@ -1,4 +1,4 @@
-import {regions, posts, routes, weather, seasons, contracts, traits, professions, gear, labels, stock, paceInfo, starter, threats} from './data.mjs';
+import {regions, posts, routes, weather, seasons, contracts, traits, professions, gear, labels, stock, paceInfo, starter, threats, postPrices, peddlerPrices} from './data.mjs';
 export {regions, posts, routes, seasons, contracts, traits, professions, gear, labels};
 
 const supplies = ['food','water'];
@@ -9,6 +9,22 @@ export const branch = s => routes[s.region][s.branch];
 export const place = s => s.post ? posts[s.region] : branch(s)[0];
 export const capacity = s => s.wagon !== null ? 24 : Math.max(0,4*able(s).length - (s.crew.length-able(s).length) + (s.mule && s.team ? 4 : 0));
 export const load = s => Math.ceil(s.food/4)+Math.ceil(s.water/4)+2*s.seed.filter(x=>x!=='gone').length+s.items.reduce((a,x)=>a+gear[x.id][1],0);
+const priorChores = {Stay:2,Cautious:2,Steady:1,Push:0};
+export function upgradeSave(s) {
+  if (s.survivalRules === 2) return s;
+  const pendingFood = s.phase === 'upkeep' && s.campQueue.includes('Food shortage');
+  const activeChores = ['scoutResult','incident','advance','gate','crossed','haulCost','screeCost','arrival','camp','fight','fightEscape','cellar','cellarShelf','cellarCache','cellarVisitor','cellarDemand','bell','bellGift','bellNews'];
+  if (activeChores.includes(s.phase) && s.pace) s.chores += paceInfo[s.pace][2] - priorChores[s.pace];
+  if (pendingFood) {
+    s.campQueue = s.campQueue.filter(effect => effect !== 'Food shortage');
+    const {coldSafe,dry}=nightly(s);
+    s.campHealthy = coldSafe && dry && !s.campQueue.includes('Water shortage');
+  }
+  s.hunger = pendingFood ? 1 : 0;
+  s.survivalRules = 2;
+  return s;
+}
+
 export const has = (s,id) => s.items.some(x=>x.id===id);
 const ready = (s,id) => s.items.some(x=>x.id===id && x.charges>0);
 const report = (s,r,i) => s.reports[r]===i;
@@ -19,6 +35,35 @@ function loss(s,id,count) {
   if(actual) log(s,`−${actual} ${labels[id] ?? 'Team'}`);
 }
 function gain(s,id,count){s[id]+=count;log(s,`+${count} ${labels[id]}`);}
+export const waterRoom = s => Math.max(0,4*(capacity(s)-load(s)+Math.ceil(s.water/4))-s.water);
+export function waterSource(s) {
+  if (s.destination || s.region === 3) return 'No refill before scoring';
+  if (s.post) return 'Free well water';
+  const type = branch(s)[2];
+  if (type === 'Fresh' && !(s.region === 0 && report(s,0,1))) return 'Free fresh water';
+  if (type === 'Thin' || type === 'Fresh') return has(s,'cookpot') && type === 'Thin' ? 'Free water with boiling' : 'Limited source';
+  if (!has(s,'cookpot')) return 'Cookpot and Flint required';
+  return type === 'Tainted' ? 'Free water with boiling' : 'Search for water, then boil it';
+}
+function refillChoices(s) {
+  const source = waterSource(s);
+  const room = waterRoom(s);
+  const max = source.startsWith('Free') ? room : source === 'Limited source' ? Math.min(room,3) : 0;
+  if (!max || (source === 'Limited source' && s.refilledAt === place(s))) return [];
+  const options = [];
+  const refill = n => {gain(s,'water',n);if(source === 'Limited source')s.refilledAt=place(s);};
+  if (max > 4) options.push(choice('refill-small','Refill 4 Water · free',()=>refill(4)));
+  options.push(choice('refill',`Refill ${max} Water · free${source.endsWith('boiling')?' · boil first':''}`,()=>refill(max)));
+  return options;
+}
+export function nightly(s) {
+  const heat = s.weather === 'Hot';
+  const push = s.pace === 'Push';
+  const cold = s.snowDay || s.weather === 'Cold';
+  const coldSafe = !cold || s.post || s.warm || has(s,'rolls');
+  const dry = s.weather !== 'Rain' || s.post || s.shelter || has(s,'tarp');
+  return {water:1+Number(heat)+Number(push),heat,push,cold,coldSafe,dry};
+}
 function add(s,id,charges=gear[id][2]??0){s.items.push({id,charges});}
 function drop(s,id){
   const at=s.items.findIndex(x=>x.id===id);
@@ -77,7 +122,7 @@ function validateEnding(s){if(!s.interrupt && s.phase!=='end' && !able(s).length
 export function newGame({season='Standard',contract='Standard outfit',crew, reports=false},rng=Math.random){
   if(!Object.hasOwn(seasons,season)||!Object.hasOwn(contracts,contract)||!Array.isArray(crew)||crew.length<1||crew.length>4)throw new Error('Choose one to four travelers.');
   if(crew.some(x=>!x.name?.trim()||!professions.includes(x.profession)||![...Object.values(x.stats??{})].sort().every((v,i)=>v===[0,1,3][i])||traits.some(t=>!Object.hasOwn(x.stats??{},t))))throw new Error('Give every traveler a name and assign all three traits.');
-  return {v:1, day:1,season,contract,region:0,branch:0,post:true,phase:'outfit',weather:'',progress:0,step:0,
+  return {v:1, survivalRules:2, hunger:0, day:1,season,contract,region:0,branch:0,post:true,phase:'outfit',weather:'',progress:0,step:0,
     crew:crew.map(p=>({...p,name:p.name.trim().slice(0,40),original:true,harm:0,fever:false,exhaustion:false,used:false})),
     food:contract==='Hungry Start'?1:4,water:contract==='Hungry Start'?1:4,
     crowns:(contract==='Lean Purse'?15:22)+(season==='Learning'?3:0),
@@ -87,15 +132,15 @@ export function newGame({season='Standard',contract='Standard outfit',crew, repo
     supplies:[[null,null],[8,8],[10,8]],jobs:[false,false,false],trades:[true,false,false],sold:[false,false,false],
     reports:[reports?pick(6,rng):0,0,0], useReports:reports, reportUsed:{}, oracle:{}, histories:[]};
 }
-export function rollCheck(s,who,trait,{adv=false,dis=false,nav=false}={},rng=Math.random){
+export function rollCheck(s,who,trait,{adv=false,dis=false,nav=false,bonus=0}={},rng=Math.random){
   const p=s.crew[who];
   if(!p||p.harm>=4)throw new Error('Choose an able traveler.');
   dis=Boolean(dis||(p.exhaustion&&trait!=='Heart')||(nav&&s.weather==='Fog'));
   const dice=[pick(20,rng)];
   if(adv!==dis)dice.push(pick(20,rng));
-  const total=(adv?Math.max(...dice):Math.min(...dice))+p.stats[trait];
+  const total=(adv?Math.max(...dice):Math.min(...dice))+p.stats[trait]+bonus;
   const result=total>=12?2:total>=8?1:0;
-  log(s,`${p.name} • ${trait} ${dice.join('/')} + ${p.stats[trait]} = ${total} • ${['Setback','Success at a cost','Success'][result]}`);
+  log(s,`${p.name} • ${trait} ${dice.join('/')} + ${p.stats[trait]}${bonus?` + ${bonus} for foraging`:''} = ${total} • ${['Setback','Success at a cost','Success'][result]}`);
   return result;
 }
 export function askOracle(s,question,odds,rng=Math.random){
@@ -128,9 +173,9 @@ export function score(s){
 }
 const choice=(id,label,run,ok=true)=>({id,label,run,ok});
 function purchase(s,id,i){
-  const cost=id==='ammo'||supplies.includes(id)?1:gear[id][0];
+  const cost=postPrices[s.region][id]??gear[id]?.[0]??1;
   const lead=i===undefined?undefined:s.crew[i];
-  const discount=lead?.profession==='Peddler'&&!lead.used&&lead.harm<4 && cost>=2;
+  const discount=lead?.profession==='Peddler'&&!lead.used&&lead.harm<4 && cost>0;
   const price=discount?Math.max(0,cost-2):cost;
   if(s.crowns<price)return;
   loss(s,'crowns',price);
@@ -146,15 +191,15 @@ function purchase(s,id,i){
 }
 function shop(s){
   const result=[];
-  for(const id of [...stock[s.region],...supplies,...(s.region<2?['ammo']:[])]){
+  for(const id of [...stock[s.region],'food',...(s.region<2?['ammo']:[])]){
     const n=supplies.indexOf(id);
     const available=n<0||s.supplies[s.region][n]===null||s.supplies[s.region][n]>=2;
-    const price=gear[id]?.[0]??1;
+    const price=postPrices[s.region][id]??gear[id]?.[0]??1;
     const label=id==='ammo'?'3 Ammo':(n<0?labels[id]:`2 ${labels[id]}`);
     const canBuy=available&&(id!=='ammo'||s.items.some(x=>x.id==='bow'&&x.charges<6));
     result.push(choice('buy:'+id,`${label} · ${price} crown${price===1?'':'s'}`,()=>purchase(s,id),canBuy&&s.crowns>=price));
     const i=trick(s,'Peddler');
-    if(i!==undefined&&price>=2)result.push(choice('discount:'+id,`Peddler: ${label} · ${price-2} crowns`,()=>purchase(s,id,i),canBuy&&s.crowns>=price-2));
+    if(i!==undefined)result.push(choice('discount:'+id,`Peddler: ${label} · ${Math.max(0,price-2)} crowns`,()=>purchase(s,id,i),canBuy&&s.crowns>=Math.max(0,price-2)));
   }
   {
     const pay=(id,label,cost,fn,ok)=>{
@@ -180,7 +225,7 @@ function shop(s){
 function begin(s,rng){
   s.weather=weather[s.region][pick(6,rng)-1];
   s.phase='pace';
-  s.step=0;s.choreUsed=[];s.chores=0;s.shelter=false;s.warm=false;s.fuel=false;s.arrived=false;s.destination=false;s.waitKind='';
+  s.step=0;s.refilledAt=null;s.chores=0;s.shelter=false;s.warm=false;s.fuel=false;s.arrived=false;s.destination=false;s.waitKind='';
   s.snowDay=s.weather==='Snow';
   if(s.weather==='Cold'&&report(s,2,1)&&!s.reportUsed.freeze){s.snowDay=true;s.reportUsed.freeze=true;}
   log(s,`${s.weather} in ${regions[s.region]}.`);
@@ -344,16 +389,22 @@ function incident(s,ctx){
     c('damage','Take 1 marked wagon damage',()=>wagonDamage(s,true)),
     c('charge','Fix it now · 1 Repair',()=>charge(s,'repair'),has(s,'tools')&&ready(s,'repair')),
   ];
-  const buy=(id)=>c('trade:'+id,`Buy ${supplies.includes(id)?'2 '+labels[id]:labels[id]} · ${gear[id]?.[0]??1} crown(s)`,()=>{
-    loss(s,'crowns',gear[id]?.[0]??1);
-    if(supplies.includes(id))gain(s,id,2);else add(s,id);
-  },s.crowns>=(gear[id]?.[0]??1));
+  const buy=(id)=>{
+    const price=peddlerPrices[id];
+    return c('trade:'+id,`Buy ${id==='food'?'2 ':''}${labels[id]} · ${price} crown${price===1?'':'s'}`,()=>{
+      loss(s,'crowns',price);
+      if(id==='food')gain(s,id,2);else add(s,id);
+    },s.crowns>=price);
+  };
   const visit=(site)=>c('site','Investigate',()=>{s.phase=site;if(site==='bell')s.drain=Math.floor((pick(6,ctx.rng)-1)/2);},!s.claims[site]);
   switch(k){
     case 0: case 30: return wheel();
-    case 1: return [c('fill','Collect 2 Water',()=>gain(s,'water',2),s.branch===1||has(s,'cookpot')),pass()];
+    case 1: {
+      const amount=Math.min(5,waterRoom(s));
+      return [c('fill',`Collect ${amount} Water · free`,()=>gain(s,'water',amount),amount>0&&(s.branch===1||has(s,'cookpot'))),pass()];
+    }
     case 2: return [pay('appease','Give 1 Food','food',1),fight('jackals')];
-    case 3: return [check('fruit','Gather thorn fruit','Sense',{},x=>{if(x)gain(s,'food',x+1);if(x===1)harm();}),pass()];
+    case 3: return [check('fruit','Gather thorn fruit','Sense',{},x=>{gain(s,'food',[1,3,4][x]);if(x===1)harm();}),pass()];
     case 4: case 22: return has(s,'chart')?[c('chart','Follow the Trail Chart')]:[routeCheck()];
     case 5: return !s.team?[pass()]:has(s,'rope')?[c('rope','Secure the team with Rope')]:[
       check('team','Calm the team','Heart',{animal:true},x=>{if(x===1)lose(1);if(!x)teamDamage(s);})];
@@ -370,11 +421,11 @@ function incident(s,ctx){
       c('water','Trade 2 Food for 2 Water',()=>{loss(s,'food',2);gain(s,'water',2);},s.food>=2),pass()];
     case 16: return !s.water||has(s,'cookpot')?[c('pot',s.water?'Treat water with Cookpot and Flint':'Continue with empty containers')]:[
       c('pour','Pour out up to 2 Water',()=>loss(s,'water',2)),c('fever','Accept Fever',()=>condition(s,ctx.who,'fever'))];
-    case 17: return [c('salt','Trade 1 Salt for 3 Water',()=>{charge(s,'salt');gain(s,'water',3);},ready(s,'salt')),simple('Decline · −1 progress')];
+    case 17: return [c('salt','Trade 1 Salt for 4 Water',()=>{charge(s,'salt');gain(s,'water',4);},ready(s,'salt')),simple('Decline · −1 progress')];
     case 18: return [pay('pay','Pay 2 crowns','crowns',2),fight('toll')];
     case 19: return [visit('bell'),pass()];
     case 20: return foot?[pass()]:[simple('Free the axle · −1 progress'),c('axle','Take 1 marked wagon damage',()=>wagonDamage(s,true))];
-    case 21: return [check('cask','Recover the cask','Grit',{adv:has(s,'rope')},x=>{if(x)gain(s,'food',x+1);if(x===1)harm();if(!x)lose(1);}),pass()];
+    case 21: return [check('cask','Recover the cask','Grit',{adv:has(s,'rope')},x=>{gain(s,'food',[1,3,4][x]);if(x===1)harm();if(!x)lose(1);}),pass()];
     case 23: {
       const price=report(s,1,5)&&!s.reportUsed.ferry?0:1;
       const trade=res=>c(res,`Trade ${price} crown for 2 ${labels[res]}`,()=>{s.reportUsed.ferry=true;loss(s,'crowns',price);gain(s,res,2);},s.crowns>=price);
@@ -382,14 +433,14 @@ function incident(s,ctx){
     }
     case 24: return has(s,'rope')?[c('rope','Secure the load with Rope')]:[
       check('scree','Hold the load','Grit',{},x=>{if(x===1)lose(1);else if(!x){s.riskLead=ctx.who;s.phase='screeCost';}})];
-    case 25: return [c('water','Gather 3 Water',()=>gain(s,'water',3)),c('heal','Gather 2 Water and clear 1 Harm',()=>{gain(s,'water',2);heal(s,ctx.who);})];
+    case 25: return [c('water',`Fill from the spring · +${waterRoom(s)} Water`,()=>gain(s,'water',waterRoom(s)),waterRoom(s)>0),c('heal','Drink at the spring · clear 1 Harm and carry up to 3 Water',()=>{gain(s,'water',Math.min(3,waterRoom(s)));heal(s,ctx.who);})];
     case 26: return [c('spear','Brace with Spear and let it pass',()=>{},has(s,'spear')),fight('ram')];
     case 27: return [c('deal','Give 2 Food for 3 crowns',()=>{loss(s,'food',2);gain(s,'crowns',3);},s.food>=2),
       c('scout','Listen and gain a Scout token',()=>{s.scout=true;})];
     case 28: return foot&&has(s,'snow')?[c('snow','Cross with Snow Shoes')]:[
       check('ice','Cross the ice','Grit',{adv:has(s,'rope')},x=>{if(x<2)lose(1);if(!x)harm();})];
     case 29: return has(s,'tarp')?[c('tarp','Wait under the Tarp')]:[simple('Wait · −1 progress'),c('exhaust','Press on and take Exhaustion',()=>condition(s,ctx.who,'exhaustion'))];
-    case 32: return ready(s,'bow')?[c('hunt','Hunt with 1 Ammo · Sense',()=>{charge(s,'bow');runCheck(s,ctx,ctx.who,'Sense',{adv:true},x=>{if(x)gain(s,'food',x+1);});}),pass()]:[
+    case 32: return ready(s,'bow')?[c('hunt','Hunt with 1 Ammo · Sense',()=>{charge(s,'bow');runCheck(s,ctx,ctx.who,'Sense',{adv:true},x=>gain(s,'food',[1,3,5][x]));}),pass()]:[
       c('catch','Catch one · −1 progress',()=>{lose(1);gain(s,'food',1);},s.step>0),pass()];
     case 33: return has(s,'chart')?[c('chart','Avoid the bridge with Trail Chart')]:[
       check('ash','Cross the bridge','Sense',nav,x=>{if(x<2)lose(1);if(!x)loss(s,'water',2);})];
@@ -446,9 +497,7 @@ function combat(s,ctx){
   ];
 }
 
-function spendChore(s,id){
-  s.chores--;s.choreUsed.push(id);
-}
+function spendChore(s){s.chores--;}
 function choreChoices(s,ctx){
   const p=ctx.who;
   const atPost=s.post;
@@ -456,32 +505,35 @@ function choreChoices(s,ctx){
   const b=atPost?null:branch(s);
   const gatePending=b&&s.progress>=b[1];
   const safeRoof=atPost||s.shelter;
-  const differentSupply=s.pace==='Cautious'&&s.chores===1&&s.choreUsed.length&&!s.choreUsed.some(x=>supplies.includes(x));
-  const c=(id,label,fn,ok=true,group=id)=>choice(id,label,()=>{spendChore(s,group);fn();},
-    s.chores>0&&!s.choreUsed.includes(group)&&ok&&(!differentSupply||supplies.includes(group)));
-  const waterType=atPost?'Fresh':b[2];
-  const water=waterType==='Fresh'?(r===0&&!atPost&&report(s,0,1)?2:3):waterType==='Thin'||has(s,'cookpot')?2:0;
+  const c=(id,label,fn,ok=true)=>choice(id,label,()=>{spendChore(s);fn();},s.chores>0&&ok);
   const game=b&&(b[3]||(r===1&&report(s,1,4)&&!s.reportUsed.reedGame));
   const fuel=atPost||b[4]||s.fuel||(r===2&&report(s,2,4)&&!s.reportUsed.fuel);
   const repairable=has(s,'tools')&&ready(s,'repair');
-  const options=[];
+  const options=refillChoices(s);
   if(!s.destination){
-    options.push(c('water',`Gather Water · +${water}`,()=>{
-      if(!atPost&&r===0&&s.branch===0&&report(s,0,3)&&!s.reportUsed.well){
-        s.reportUsed.well=true;log(s,'The low wells were dry.');
-      }else gain(s,'water',water);
-    },water>0));
+    if(!atPost&&b[2]==='Dry'&&has(s,'cookpot')){
+      options.push(c('water','Search for water · 2–5 Water',()=>{
+        if(r===0&&report(s,0,3)&&!s.reportUsed.well){
+          s.reportUsed.well=true;log(s,'The first well was dry. You can search again.');
+        } else {
+          const die=pick(6,ctx.rng);
+          log(s,`Water search • d6 ${die}`);
+          gain(s,'water',Math.min(waterRoom(s),[2,3,3,4,4,5][die-1]));
+        }
+      },waterRoom(s)>0));
+    }
     const hunt=withBow=>()=>{
       if(withBow)charge(s,'bow');
       if(r===1&&!b[3])s.reportUsed.reedGame=true;
-      runCheck(s,ctx,p,'Sense',{adv:withBow},x=>{
-        if(x){const amount=x===2&&!(r===2&&report(s,2,2))?3:2;gain(s,'food',amount);}
+      runCheck(s,ctx,p,'Sense',{adv:withBow,bonus:1},x=>{
+        const amount=[1,3,r===2&&report(s,2,2)?3:4][x];
+        gain(s,'food',amount);
         if(x===1)hurt(s,p);
         const cook=trick(s,'Trail Cook');
         if(x&&cook!==undefined)s.interrupt={kind:'cook',i:cook,after:s.interrupt};
       });
     };
-    options.push(c('food','Gather Food · Sense',hunt(false),game),c('hunt','Hunt · 1 Ammo · Sense',hunt(true),game&&ready(s,'bow'),'food'));
+    options.push(c('food','Gather Food · Sense + 1',hunt(false),game),c('hunt','Hunt · 1 Ammo · Sense + 1',hunt(true),game&&ready(s,'bow')));
     options.push(c('survey','Survey · Sense',()=>runCheck(s,ctx,p,'Sense',{nav:true,adv:has(s,'chart')||ctx.scout},x=>{
       if(x)s.scout=true;if(x===1)hurt(s,p);
     }),!!b&&!s.scout));
@@ -497,39 +549,37 @@ function choreChoices(s,ctx){
   options.push(c('warm',`Warm camp${safeRoof?' (already sheltered)':''}`,()=>{
     s.warm=true;
     if(!atPost&&!b[4]&&!s.fuel)s.reportUsed.fuel=true;
-  },fuel&&has(s,'cookpot')&&!s.warm,'warm'));
+  },fuel&&has(s,'cookpot')&&!s.warm));
   s.crew.forEach((member,i)=>{
-    options.push(c('fever:'+i,`Treat ${member.name}’s Fever · 1 Medicine`,()=>{charge(s,'medicine');member.fever=false;},member.fever&&ready(s,'medicine'),'treat'));
-    options.push(c('treat:'+i,`Treat ${member.name} · clear 2 Harm`,()=>{charge(s,'medicine');heal(s,i,2);},member.harm>0&&ready(s,'medicine'),'treat'));
+    options.push(c('fever:'+i,`Treat ${member.name}’s Fever · 1 Medicine`,()=>{charge(s,'medicine');member.fever=false;},member.fever&&ready(s,'medicine')));
+    options.push(c('treat:'+i,`Treat ${member.name} · clear 2 Harm`,()=>{charge(s,'medicine');heal(s,i,2);},member.harm>0&&ready(s,'medicine')));
     const doctor=trick(s,'Hedge Doctor');
-    if(doctor!==undefined)options.push(c('doctor:'+i,`Hedge Doctor: clear ${member.name}’s Fever`,()=>{use(s,doctor);member.fever=false;},member.fever&&ready(s,'medicine'),'treat'));
+    if(doctor!==undefined)options.push(c('doctor:'+i,`Hedge Doctor: clear ${member.name}’s Fever`,()=>{use(s,doctor);member.fever=false;},member.fever&&ready(s,'medicine')));
   });
-  options.push(c('repair','Repair wagon · 1 Repair',()=>{charge(s,'repair');mend(s);},s.wagon>0&&repairable,'repair'));
-  options.push(c('repair-w','Repair marked damage · 1 Repair',()=>{charge(s,'repair');mend(s,true);},s.w>0&&s.w<s.wagon&&repairable,'repair'));
-  options.push(c('wheel','Fit Spare Wheel',()=>{drop(s,'wheel');mend(s,true);},s.w>0&&has(s,'wheel'),'repair'));
+  options.push(c('repair','Repair wagon · 1 Repair',()=>{charge(s,'repair');mend(s);},s.wagon>0&&repairable));
+  options.push(c('repair-w','Repair marked damage · 1 Repair',()=>{charge(s,'repair');mend(s,true);},s.w>0&&s.w<s.wagon&&repairable));
+  options.push(c('wheel','Fit Spare Wheel',()=>{drop(s,'wheel');mend(s,true);},s.w>0&&has(s,'wheel')));
   const carpenter=trick(s,'Carpenter');
-  if(carpenter!==undefined)options.push(c('carpenter','Carpenter: repair wagon',()=>{use(s,carpenter);mend(s);},s.wagon>0&&has(s,'tools'),'repair'));
+  if(carpenter!==undefined)options.push(c('carpenter','Carpenter: repair wagon',()=>{use(s,carpenter);mend(s);},s.wagon>0&&has(s,'tools')));
   const grazing=r===0&&report(s,0,4)&&!s.reportUsed.graze;
   options.push(c('animal',`Care for team · ${grazing?'1 Water':'1 Food and 1 Water'}`,()=>{
     if(!grazing)loss(s,'food',1);else s.reportUsed.graze=true;
     loss(s,'water',1);s.team++;
-  },s.pace==='Stay'&&s.wagon!==null&&s.team>0&&s.team<3&&s.water>0&&(grazing||s.food>0),'repair'));
+  },s.pace==='Stay'&&s.wagon!==null&&s.team>0&&s.team<3&&s.water>0&&(grazing||s.food>0)));
   if(gatePending&&s.pace==='Stay'&&!s.waitKind){
-    if(r===0&&s.branch===0)options.push(c('switchbacks','Prepare switchbacks · 1 Repair',()=>{charge(s,'repair');s.prep.switchbacks=true;},repairable&&!s.prep.switchbacks,'repair'));
-    if(r===2&&s.branch===0)options.push(c('backup','Survey the backup trail',()=>{s.prep.backup=true;},!s.prep.backup,'survey'));
+    if(r===0&&s.branch===0)options.push(c('switchbacks','Prepare switchbacks · 1 Repair',()=>{charge(s,'repair');s.prep.switchbacks=true;},repairable&&!s.prep.switchbacks));
+    if(r===2&&s.branch===0)options.push(c('backup','Survey the backup trail',()=>{s.prep.backup=true;},!s.prep.backup));
   }
   options.push(choice('upkeep','Pay nightly upkeep',()=>{
     if(gatePending&&s.pace==='Stay'&&!s.waitKind){s.prep.waited=true;s.prep.herdBlocked=false;}
-    const food=1;
-    const water=1+(s.weather==='Hot'?1:0)+(s.pace==='Push'?1:0);
-    const cold=s.snowDay||s.weather==='Cold';
-    const coldSafe=!cold||atPost||s.warm||has(s,'rolls');
-    const dry=s.weather!=='Rain'||safeRoof||has(s,'tarp');
-    const f=s.food<food;
-    const w=s.water<water;
-    loss(s,'food',food);loss(s,'water',water);
-    s.campQueue=[...(f?['Food shortage']:[]),...(w?['Water shortage']:[]),...(!coldSafe?['Cold exposure']:[])];
-    s.campHealthy=!f&&!w&&coldSafe&&dry;
+    const {water,coldSafe,dry}=nightly(s);
+    const hungry=s.food===0;
+    const thirsty=s.water<water;
+    loss(s,'food',1);loss(s,'water',water);
+    s.hunger=hungry?s.hunger+1:0;
+    if(hungry)log(s,`No meal • ${s.hunger} ${s.hunger===1?'day':'days'} without food.`);
+    s.campQueue=[...(s.hunger>=6?['Prolonged hunger']:[]),...(thirsty?['Water shortage']:[]),...(!coldSafe?['Cold exposure']:[])];
+    s.campHealthy=!thirsty&&coldSafe&&dry;
     s.feverIndex=0;s.phase='upkeep';
   }));
   return options;
@@ -537,7 +587,7 @@ function choreChoices(s,ctx){
 function upkeep(s,ctx){
   if(s.campQueue.length)return [choice('suffer',`Resolve ${s.campQueue[0].toLowerCase()} for ${s.crew[ctx.who]?.name}`,()=>{
     const effect=s.campQueue.shift();log(s,effect+'.');
-    if(effect!=='Cold exposure')condition(s,ctx.who,'exhaustion');
+    if(effect==='Water shortage')condition(s,ctx.who,'exhaustion');
     hurt(s,ctx.who);
   },ctx.who!==undefined)];
   return [choice('night','Resolve the night',()=>{
@@ -547,7 +597,7 @@ function upkeep(s,ctx){
     if(s.interrupt)return;
     if(s.campHealthy){
       for(const i of able(s))s.crew[i].exhaustion=false;
-      s.phase='recovery';
+      s.phase=s.hunger<3?'recovery':'nightEnd';
     }else s.phase='nightEnd';
   })];
 }
@@ -561,7 +611,7 @@ function nightEnd(s){
 function siteChoices(s,ctx){
   const finish=()=>trailDone(s);
   const refuse=choice('skip','Leave the site',finish);
-  function entry(id,count){if(id==='progress')progress(s,-1);else if(id==='chore')spendChore(s,'site');else charge(s,'salt');}
+  function entry(id,count){if(id==='progress')progress(s,-1);else if(id==='chore')spendChore(s);else charge(s,'salt');}
   if(s.phase==='cellar')return [
     choice('progress','Enter · 1 progress',()=>{entry('progress');s.phase='cellarShelf';},s.step>0&&s.pace!=='Stay'),
     choice('chore','Enter · 1 chore',()=>{entry('chore');s.phase='cellarShelf';},s.chores>0),refuse];
@@ -674,16 +724,17 @@ export function choices(s,ctx={}){
       return [c('starter','Buy starter outfit · 22 crowns',()=>{
         loss(s,'crowns',22);gain(s,'food',4);gain(s,'water',4);starter.forEach(id=>add(s,id));
       },standard),c('offer','Claim Salt Pouch · 0 crowns',()=>{add(s,'salt');s.reportUsed.salt=true;},report(s,0,6)&&!s.reportUsed.salt),
-      c('embark','Finish outfitting',()=>{s.phase='dawn';},!overloaded),...shop(s),...discards()];
+      c('embark','Finish outfitting',()=>{s.phase='dawn';},!overloaded),...refillChoices(s),...shop(s),...discards()];
     }
     case 'dawn':return [c('weather','Roll dawn weather',()=>begin(s,ctx.rng))];
     case 'pace':{
       const canMove=s.wagon===null||usable(s);
       const fromPost=s.post;
       const items=Object.keys(paceInfo).flatMap(id=>{
-        if(id==='Stay')return [c(id,'Stay · 2 different chores',()=>startPace(s,id,ctx.rng))];
+        const [distance,,chores]=paceInfo[id];
+        if(id==='Stay')return [c(id,`Stay · ${chores} chores`,()=>startPace(s,id,ctx.rng))];
         if(fromPost)return routes[s.region].map((b,i)=>c(id+':'+i,`${id} · ${b[0]} (length ${b[1]}, ${b[2]} water)`,()=>startPace(s,id,ctx.rng,i),canMove));
-        return [c(id,`${id} · ${paceInfo[id][0]} progress`,()=>startPace(s,id,ctx.rng),canMove)];
+        return [c(id,`${id} · ${distance} progress · ${chores} chores`,()=>startPace(s,id,ctx.rng),canMove)];
       });
       if(!fromPost&&(!canMove||s.progress>=branch(s)[1]||s.retreat>0)){
         items.push(c('retreat','Stay toward retreat · 2 days',()=>{s.waitKind='retreat';startPace(s,'Stay',ctx.rng);}));
@@ -691,7 +742,7 @@ export function choices(s,ctx={}){
       if(!fromPost&&!canMove&&!s.team&&s.crowns>=6)items.push(c('tow','Stay and send for a relief team · 6 crowns after 2 days',()=>{s.waitKind='tow';startPace(s,'Stay',ctx.rng);}));
       if(s.wagon!==null)items.push(c('walk','Abandon wagon and continue on foot',()=>walk(s)));
       if(s.post)items.push(c('quit','End expedition safely here',()=>failed(s,`The crew ended the expedition safely at ${posts[s.region]}.`)));
-      return items;
+      return [...items,...(fromPost?refillChoices(s):[])];
     }
     case 'scoutResult':return [c('keep','Keep incident roll',()=>resolveIncident(s,s.firstIncident,ctx.rng)), c('reroll','Spend Scout token to reroll',()=>{s.scout=false;startTrail(s,ctx.rng);})];
     case 'incident':return incident(s,ctx);
@@ -708,7 +759,7 @@ export function choices(s,ctx={}){
     case 'screeCost':return [
       c('damage',s.wagon===null?'Take 1 Harm':'Take 1 wagon damage',()=>{if(s.wagon===null)hurt(s,s.riskLead);else wagonDamage(s);trailDone(s);}),
       c('spoil','Spoil 1 sound crate',()=>{spoil(s);trailDone(s);},sound(s))];
-    case 'arrival':return [c('camp','Finish trading and make camp',()=>{s.phase='camp';},!overloaded),...shop(s),...discards()];
+    case 'arrival':return [c('camp','Finish trading and make camp',()=>{s.phase='camp';},!overloaded),...refillChoices(s),...shop(s),...discards()];
     case 'camp':return choreChoices(s,ctx);
     case 'upkeep':return upkeep(s,ctx);
     case 'recovery':return [
@@ -729,7 +780,7 @@ function resumeDrover(s,event,value){
   else{if(!value)s.prep.herdBlocked=true;s.phase='camp';log(s,'The gate is still blocked.');}
 }
 export function act(s,id,{who,scout=false,rng=Math.random}={}){
-  const next=structuredClone(s);
+  const next=upgradeSave(structuredClone(s));
   const lead=able(next).includes(who)?who:able(next)[0];
   const action=choices(next,{who:lead,scout:scout&&next.scout,rng,id}).find(x=>x.id===id);
   if(!action?.ok)throw new Error('That option is unavailable.');
@@ -740,7 +791,7 @@ export function act(s,id,{who,scout=false,rng=Math.random}={}){
 }
 export function decide(s,{question,odds,trait,who,edge,help,cost,setback},rng=Math.random){
   if(['end','outfit'].includes(s.phase)||s.interrupt)throw new Error('Resolve the current step first.');
-  const next=structuredClone(s);
+  const next=upgradeSave(structuredClone(s));
   if(odds){
     const answer=askOracle(next,question,odds,rng);
     return {next,answer:`${answer.yes?'Yes':'No'} · d20 ${answer.roll}`};

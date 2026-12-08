@@ -84,8 +84,9 @@
       "Outfitting",
       "! Buy before departure and at marked posts",
       "With the free supplies and 22 crowns, this starter outfit spends 22 crowns and fills 17 slots, including seed: 4 more Food, 4 more Water, rope, tarp, cookpot, carpenter’s tools, repair bundle, medicine roll, insulated rolls, and a bow kit. Pick a different load if you know which route you want.",
-      "| Gear | Crowns | Slots | Use",
-      "| Food or Water | 1 per 2 units | 1 per 4 units of each | Prices are for pairs. See limits at posts.",
+      "| Gear | Reedmarket crowns | Slots | Use",
+      "| Food | 1–3 per 2 units | 1 per 4 units | Prices vary by post. See local stock.",
+      "| Water | Free at usable sources | 1 per 4 units | Refillable containers come with your outfit.",
       "| Rope | 2 | 1 | Lash seed and cross specific obstacles. A cut rope is gone.",
       "| Tarp | 2 | 1 | Covers the wagon or a walking crew. Prevents listed rain effects.",
       "| Cookpot and flint | 2 | 1 | Process uncertain Water and make a warm camp where fuel is available.",
@@ -102,7 +103,7 @@
       "| Snow Shoes | 3 | 2 | One crew set. Prevents the Snow progress loss while walking.",
       "# Wheel and wear",
       "When a result names a wheel or axle, a Spare Wheel may cancel 1 damage as it happens, or clear 1 existing Wagon damage from that incident during a Repair chore. Mark such damage with a W. Each wheel is single-use. If any other repair clears a point, choose whether to clear a marked point. A lost item can be bought again with its normal starting charges. Multiple copies use separate slots.",
-      "$ Prices are the same at all posts except where listed. Posts have any number of listed durable goods unless an entry limits them. Supplies may have a stock limit per visit."
+      "$ Each post has its own goods and prices. A pack peddler may charge more. Food stock at intermediate posts is finite."
     ],
     [
       "The trail day",
@@ -114,12 +115,12 @@
       "| 4. Gate | Add today’s progress. On reaching the branch length, resolve its gate (pp. 13, 15, 17). Bank no excess. A blocked gate remains pending. A completed gate reaches the post. If a gate halts the wagon, finish on foot by unloading immediately or mark the gate pending, even if the crossing itself succeeded. Record a successful crossing and skip its test once you can move again.",
       "| 5. Camp | Take chores allowed by the pace chosen at dawn. If you reached a post, you can trade here before chores. At a pending gate your location is still on the branch. Pay Food and Water, resolve shortages and Fever, then resolve camp recovery (pp. 8–9). Finish the expedition if you reached Highbank and survived this camp. Otherwise mark off the day. End the expedition if you’ve used the last available day.",
       "| Pace | Base progress | Incident on d6 | Camp chores | Extra nightly cost",
-      "| Stay | 0 | 1 | 2 different chores | None",
-      "| Cautious | 1 | 1 | 1 + a different supply chore | None",
-      "| Steady | 2 | 1–2 | 1 | None",
+      "| Stay | 0 | 1 | 3 | None",
+      "| Cautious | 1 | 1 | 2 | None",
+      "| Steady | 2 | 1–2 | 2 | None",
       "| Push | 3 | 1–3 | 0 | +1 Water",
       "# Gate timing",
-      "The extra supply chore for Cautious is Gather Water or Gather Food. You cannot take the same chore twice in one day. At a pending gate, Stay spends the day at the obstacle and lets you work at camp. When a gate asks for a Stay day, mark it complete after any required chore or at the end of camp if no chore is required. Any travel pace attempts the gate once in Step 4 even if net progress is 0, provided you can move. On the first day you reach a gate, resolve it once. If an option says to wait or use Stay, you’re buying time as specified in that entry. Trade happens at Step 5 on arrival, before paid post chores. Save any crowns earned from chores for your next trade. Lugpost and Eelstairs offer one paid local chore each (p. 12). Post arrivals and waiting are on p. 12. Starting a new leg clears the progress track.",
+      "You can repeat chores while time remains, subject to any one-time limits on the activity. At a pending gate, Stay spends the day at the obstacle and lets you work at camp. When a gate asks for a Stay day, mark it complete after any required chore or at the end of camp if no chore is required. Any travel pace attempts the gate once in Step 4 even if net progress is 0, provided you can move. On the first day you reach a gate, resolve it once. If an option says to wait or use Stay, you’re buying time as specified in that entry. Trade happens at Step 5 on arrival, before paid post chores. Save any crowns earned from chores for your next trade. Lugpost and Eelstairs offer one paid local chore each (p. 12). Post arrivals and waiting are on p. 12. Starting a new leg clears the progress track.",
       "$ On a travel day, if a weather or incident penalty would make progress fall below 0, it never subtracts progress already recorded on a prior day."
     ],
     [
@@ -140,9 +141,10 @@
       "| Cold | Without insulated rolls or a roof, spend a Warm camp chore or one able traveler takes 1 Harm after nightly supply payments.",
       "| Snow | Apply Cold. Lose 1 progress on travel days unless the whole crew is walking with Snow Shoes.",
       "# Camp order",
-      "After taking chores, spend the full Food and Water costs. A chore requires at least one able traveler. Supply shortfalls are checked separately for Food and Water, even when a supply cost exceeds 1. If either falls short, spend what you have. For each shortage, one able traveler takes 1 Harm and Exhaustion. Allocate both at once if you have one able traveler. Then apply any uncovered Cold and resolve Fever. If all are down, the expedition ends before recovery. Only at a dry, sheltered camp with full Food and Water payments and protection against Cold does recovery apply. In Clear, Hot, Wind, or Fog a normal camp counts as dry and sheltered. A shelter prevents Rain penalties. A Warm camp prevents Cold. Every able traveler then clears Exhaustion, and one clears 1 Harm. A traveler who went down earlier needs Treat or an infirmary.",
+      "After chores, pay 1 Food and all Water due. A meal resets Hunger. Missing the first two meals has no penalty. Missing the third through fifth blocks natural healing. Starting with the sixth missed meal, one able traveler also takes 1 Harm each night. A Water shortage gives one able traveler 1 Harm and Exhaustion immediately. Apply any uncovered Cold and Fever. At a dry, warm camp with enough Water, all able travelers clear Exhaustion and one may clear 1 Harm if fewer than three meals were missed. A traveler who went down needs Treat or an infirmary.",
       "| Chore | Effect",
-      "| Gather Water | Use the branch water rating. Fresh gives 3 Water. Thin gives 2. Tainted water or a rough substitute on a Dry branch gives 2 only with Cookpot and Flint. No water check. At a post, use its listed water. A rough source might be dew, muddy seepage, or snow.",
+      "| Refill Water | Filling containers from a well or fresh water is free and takes no chore. Thin water gives up to 3 Water once per day unless you boil it. Boiling Thin or Tainted water with Cookpot and Flint allows refilling to cargo capacity.",
+      "| Search for Water | On Dry routes, spend a chore with Cookpot and Flint. Roll d6. On 1 find 2 Water, on 2–3 find 3, on 4–5 find 4, and on 6 find 5. Carry only what fits.",
       "| Treat | Spend 1 Medicine charge to clear Fever or 2 Harm from one person, including a down traveler. A traveler can treat themself if able.",
       "| Repair | With Carpenter’s Tools, spend 1 Repair charge to clear 1 Wagon damage. Or use a Spare Wheel on marked damage. On a Stay day only, you may raise Team from 1 or 2 by 1 instead by spending 1 Food and 1 Water. This animal care needs no tools.",
       "| Warm Camp | With Cookpot and Flint and usable fuel, protect the crew from Cold tonight. Each branch lists fuel. A post always has fuel.",
@@ -223,9 +225,9 @@
       "# Prices and provisions",
       "On arrival, the post replaces the branch for water, fuel, and shelter. Posts have no game. Departure weather still applies. On the next dawn choose whether to continue or linger. A Stay day at a post skips the trail incident and uses post chores as usual. Trades do not reset. Listed stock is finite per expedition at each post. At a post you occupy between legs, you may buy only on arrival, including the starting outfit at Reedmarket. Drop gear freely or sell one durable item on each arrival for 1 crown. Post services can be bought by a crew on foot.",
       "| Post | Water and shelter | Stock and services",
-      "| Reedmarket | Fresh, roof, fuel | All gear and both supplies. Infirmary, relief drivers, repairs, team for 6 crowns.",
-      "| Lugpost | Fresh, roof, fuel | Up to 8 Food and 8 Water. Rope, tools, repair bundles, wheels, bow kits, ammo, Trail Chart, Salt Pouch. Infirmary, relief drivers, repairs, team for 6 crowns.",
-      "| Eelstairs | Fresh, roof, fuel | Up to 10 Food and 8 Water. Tarp, cookpot, medicine, insulated rolls, rope, repair bundles, wheels, snow shoes, Salt Pouch. Infirmary, relief drivers, repairs, team for 6 crowns.",
+      "| Reedmarket | Fresh, roof, fuel | All gear and Food. Free well water. Infirmary, relief drivers, repairs, team for 6 crowns.",
+      "| Lugpost | Fresh, roof, fuel | Up to 8 Food. Free well water. Rope, tools, repair bundles, wheels, bow kits, ammo, Trail Chart, Salt Pouch. Infirmary, relief drivers, repairs, team for 6 crowns.",
+      "| Eelstairs | Fresh, roof, fuel | Up to 10 Food. Free well water. Tarp, cookpot, medicine, insulated rolls, rope, repair bundles, wheels, snow shoes, Salt Pouch. Infirmary, relief drivers, repairs, team for 6 crowns.",
       "| Highbank | Roof and fuel. Arrivals use their last carried supplies. | Resolve arrival on p. 19. No purchases or supply-gathering until after scoring.",
       "# Paid post chores",
       "One attempt per post per expedition, as a camp chore. Lugpost pays 3 crowns to shore the storehouse with Carpenter’s Tools. Without them, roll Grit. Eelstairs pays 3 crowns to mend the landing with Rope, which you keep. Without Rope, roll Heart for help. On either check, earn 3 crowns on success or 2 at cost. On a setback earn nothing. At Lugpost the lead also takes 1 Harm on a setback."
@@ -257,15 +259,15 @@
       "! Roll d6 for the row and d20 for the column",
       "Odd d20 uses the left entry. Even uses the right. All progress changes refer to today. If several prices are listed, choose one before rolling.",
       "| d6 | Odd d20 | Even d20",
-      "| 1 | Split wheel rim. Suffer 1 W Wagon damage. With tools, you may spend 1 Repair charge now to cancel it. On foot, lose 1 progress instead. | Long pools. Gain 2 Water on Willow Reach. On Dry Ruts, gain 2 only with Cookpot and Flint.",
-      "| 2 | Glassjackals at Far. Offer 1 Food to pass, fight, or Withdraw. A victory earns 1 Food. | Thorn fruit. Roll Sense. Success gains 3 Food. Cost gains 2 and the lead takes 1 Harm. Setback leaves you empty-handed.",
+      "| 1 | Split wheel rim. Suffer 1 W Wagon damage. With tools, you may spend 1 Repair charge now to cancel it. On foot, lose 1 progress instead. | Long pools. Collect up to 5 Water. On Dry Ruts you need Cookpot and Flint.",
+      "| 2 | Glassjackals at Far. Offer 1 Food to pass, fight, or Withdraw. A victory earns 1 Food. | Thorn fruit. Roll Sense. Success gains 4 Food. Cost gains 3 and the lead takes 1 Harm. Setback gains 1 Food.",
       "| 3 | Markers in the gully. A Trail Chart gets you through. Otherwise roll Sense (navigation). Success passes. Cost loses 1 progress. Setback loses 2. | Loose trace. With Rope, secure your team. Otherwise roll Heart. Success holds it. Cost loses 1 progress. Setback loses 1 Team. With no draft team or mule, this result is quiet.",
       "| 4 | Chalk salt. Take a Salt Pouch with 1 charge if you can carry it, or add 1 to a pouch with room. | Buried cistern. Go to the Tollhouse Cellar (p. 20) or pass it.",
-      "| 5 | High grass fire. Give up 2 Water to save time, or lose 1 progress by turning away. On Stay, instead choose 2 Water or one traveler takes 1 Harm. | Pack peddler. Buy one item from Rope, Salt Pouch, medicine, or 2 Food at its normal price. Roll reaction only if you want to ask for a favor beyond the sale.",
+      "| 5 | High grass fire. Give up 2 Water to save time, or lose 1 progress by turning away. On Stay, instead choose 2 Water or one traveler takes 1 Harm. | Pack peddler. Buy one item from Rope, Salt Pouch, medicine, or 2 Food at the peddler’s price. Roll reaction only if you want to ask for a favor beyond the sale.",
       "| 6 | Wagon rut. Roll Grit. With Rope, roll with advantage. Success frees it. Cost frees it for 1 progress. Setback loses 2 progress. On foot, walk around it. | Fence spirit. Pay 1 Salt to gain 2 Food. Decline and it leaves the path clear.",
       "# Field chores",
       "| Chore | Effect",
-      "| Gather Food | Only on a branch with game. Make a Sense check. Gain 3 Food on success, or 2 Food at a cost of 1 Harm to the lead. On a setback gain 0. You may spend 1 Ammo from a Bow Kit before rolling for advantage.",
+      "| Gather Food | Only on a branch with game. Make a Sense check with +1. Gain 4 Food on success, 3 Food and 1 Harm to the lead at cost, or 1 Food on a setback. Spend 1 Ammo for advantage if you have a Bow Kit.",
       "| Survey | On a branch, make a Sense navigation check. Trail Chart gives advantage. On success store 1 Scout token. Cost: gain the token and lead takes 1 Harm. Setback: no token. Maximum one token. Spend it for advantage on a later navigation check or to reroll a later incident trigger before rolling its incident. Keep the new result. Token expires on arrival at any post."
     ],
     [
@@ -295,9 +297,9 @@
       "| d6 | Odd d20 | Even d20",
       "| 1 | Reedback at Near. Surrender 2 Water to pass, fight, or Withdraw. After victory you may gather 2 Water with Cookpot and Flint. | Split sacks. Lose 2 Food unless you have a tarp.",
       "| 2 | Sinkhole. With Rope, pass. Otherwise roll Grit. Success passes. Cost deals 1 Harm to the lead. Setback costs 1 progress and spoils 1 crate. | Levee cousins. Trade 2 Food for 2 Water or 2 Water for 2 Food. They make one trade.",
-      "| 3 | Bad seep. Pour out 2 Water, or one traveler gains Fever. With Cookpot and Flint, treat the supply and ignore this result. With 0 Water the crew passes without harm. | Broken clay seal. A Salt Pouch with a charge keeps the local water spirit from interfering. Spend 1 Salt to gain 3 Water or decline and lose 1 progress.",
+      "| 3 | Bad seep. Pour out 2 Water, or one traveler gains Fever. With Cookpot and Flint, treat the supply and ignore this result. With 0 Water the crew passes without harm. | Broken clay seal. A Salt Pouch with a charge keeps the local water spirit from interfering. Spend 1 Salt to gain 4 Water or decline and lose 1 progress.",
       "| 4 | Toll crew at Far. Pay 2 crowns, fight, or Withdraw. Victory grants 2 crowns. | Flooded way shrine. Go to the Tide Bell (p. 21) or pass it.",
-      "| 5 | Muddy axle. Choose to lose 1 progress freeing it or take 1 W Wagon damage. On foot, follow the raised edge with no effect. | Drifting cask. Roll Grit. Rope gives advantage. Success gains 3 Food. Cost gains 2 and the lead takes 1 Harm. Setback loses 1 progress.",
+      "| 5 | Muddy axle. Choose to lose 1 progress freeing it or take 1 W Wagon damage. On foot, follow the raised edge with no effect. | Drifting cask. Roll Grit. Rope gives advantage. Success gains 4 Food. Cost gains 3 and the lead takes 1 Harm. Setback gains 1 Food and loses 1 progress.",
       "| 6 | Wrong bank. Ignore with Trail Chart. Otherwise roll Sense (navigation). Success holds the line. Cost loses 1 progress. Setback loses 2. | Ferry lantern. Trade 1 crown for 2 Food or 2 Water, once. If you lack coin, roll Heart for a gift. Success grants 1 Food. Cost grants 1 Food and loses 1 progress. Setback grants nothing.",
       "# Reactions when the encounter gives no answer",
       "| d6 | Reaction when uncertain",
@@ -332,11 +334,11 @@
       "Cinderback incidents",
       "! Roll d6 for the row and d20 for the column",
       "| d6 | Odd d20 | Even d20",
-      "| 1 | Scree roll. Rope secures the load. Otherwise roll Grit. Success holds. Cost loses 1 progress. On a setback, choose 1 Wagon damage or spoil 1 sound crate. On foot or with no wagon, choose 1 Harm to the lead instead of damage. If you have no sound crate, take damage or Harm as applicable. | Mineral spring. Gain 3 Water, or gain 2 Water and clear 1 Harm from one able traveler.",
+      "| 1 | Scree roll. Rope secures the load. Otherwise roll Grit. Success holds. Cost loses 1 progress. On a setback, choose 1 Wagon damage or spoil 1 sound crate. On foot or with no wagon, choose 1 Harm to the lead instead of damage. If you have no sound crate, take damage or Harm as applicable. | Mineral spring. Refill to capacity, or gain up to 3 Water and clear 1 Harm from one able traveler.",
       "| 2 | Ash ram at Near. With Spear, you can brace and let it take another path. Otherwise fight or Withdraw. Victory gains 2 Food. | Stranded messenger. Give 2 Food to receive 3 crowns payable now. Or listen to the route report for free and gain a Scout token, to the normal limit.",
       "| 3 | Ice ridges. On foot with Snow Shoes, pass. Otherwise roll Grit with advantage if using Rope. Success passes. Cost loses 1 progress. Setback loses 1 progress and gives the lead 1 Harm. | Soot cough. With a tarp, cover the load and wait for the worst to pass at no cost. Otherwise lose 1 progress or give one traveler Exhaustion.",
       "| 4 | Cracked hub. Take 1 W Wagon damage. With tools, spend 1 Repair charge now to cancel it. On foot, this is a quiet stretch. | Cold store. Go to the Tollhouse Cellar (p. 20), treating it as a different entrance to the same expedition-wide cache. Or pass it.",
-      "| 5 | Hill goats. Spend 1 Ammo for a Sense check with advantage. Success gains 3 Food. Cost gains 2 Food. Setback gains nothing. Without Ammo, lose 1 progress while catching one for 1 Food, or let them go. | Bridge of ash. Trail Chart lets you avoid it. Otherwise roll Sense (navigation). Success crosses. Cost loses 1 progress. Setback costs 1 progress and 2 Water.",
+      "| 5 | Hill goats. Spend 1 Ammo for a Sense check with advantage. Success gains 5 Food. Cost gains 3 Food. Setback gains 1 Food. Without Ammo, lose 1 progress while catching one for 1 Food, or let them go. | Bridge of ash. Trail Chart lets you avoid it. Otherwise roll Sense (navigation). Success crosses. Cost loses 1 progress. Setback costs 1 progress and 2 Water.",
       "| 6 | Kiln-child. Offer 1 Salt to receive a lift of 1 progress today. Lifts give no progress on a Stay day. Decline without penalty. | Roof sticks. Salvage fuel here. If you take Warm Camp as a chore today, it works even on High Notch. With Cookpot and Flint, also gain 1 Water immediately.",
       "# Tow and replacement",
       "If your wagon lacks a draft team between posts, take two consecutive Stay days and pay 6 crowns when you complete the second camp. A relief team from the last post reaches you and sets Team to 3. A Stay used for this cannot also prepare a gate or count toward retreat. If a post has a repair service, pay 2 crowns per Wagon damage cleared. If you abandoned the wagon, a post with teams can sell you a replacement wagon and draft team for 12 crowns. This never restores seed you left behind. A Pack Road crew cannot buy a wagon or team."
@@ -413,7 +415,7 @@
       "! A lone traveler on the open trail and a crew at a blocked crossing",
       "# Solo • A water decision",
       "Ada begins Day 4 on Dry Ruts at 6 of 13 progress with 5 Food, 3 Water, Rope, a tarp, and Cookpot and Flint. She rolls Hot. Push would cost 3 Water and give her no camp chore. She chooses Steady. The trail die is 2, so she rolls on Coppergrass. A 5 and an odd d20 give the grass fire. She takes the 1 progress loss and keeps the water. Progress goes from 6 to 7.",
-      "At camp she uses Cookpot and Flint to Gather Water on a Dry branch. She gains 2 Water, then pays 1 Food and 2 Water. She ends with 4 Food and 3 Water. She is sheltered in Hot weather, so if she had Exhaustion she would clear it now.",
+      "At camp she takes a Search for Water chore. She has Cookpot and Flint and rolls a 1, gaining 2 Water, then pays 1 Food and 2 Water. She ends with 4 Food and 3 Water. She is sheltered in Hot weather, so if she had Exhaustion she would clear it now.",
       "# Group • Holding a narrow crossing",
       "On Day 19 the crew reaches the Broken Span on the Flood Causeway after moving its last 2 progress. It has Rope and a tarp but no Carpenter’s Tools. It has 3 crowns, one short of the wagon punt price. Kit leads the downstream shelf check, with Sense +3. A 6 gives a total of 9. The crew passes with a cost. The tarp prevents the spoilage, so it arrives at Eelstairs with both crates.",
       "If the die had been 3, the result would be a setback. lose 1 Team and mark the gate pending. On the next dawn the crew could Stay, try again with a travel pace, retreat, or unload and pass on foot with Rope. If Team hit 0, the crew could abandon the wagon or send for help.",
@@ -492,15 +494,15 @@
       "| 4 | Trade on arrival at the post, then take chores.",
       "| 5 | Pay Food and Water. Apply cold, shortages, and Fever. Recover if able.",
       "| Pace | Progress | Incident | Chores",
-      "| Stay | 0 | 1 | 2 different",
-      "| Cautious | 1 | 1 | 1, plus a different supply chore",
-      "| Steady | 2 | 1–2 | 1",
+      "| Stay | 0 | 1 | 3",
+      "| Cautious | 1 | 1 | 2",
+      "| Steady | 2 | 1–2 | 2",
       "| Push | 3 | 1–3 | 0",
       "| Remember | Rule",
       "| Check | d20 + trait. 12+ success, 8–11 success with cost, 7 or less setback.",
       "| Dice | Advantage keeps the higher of 2d20. Disadvantage keeps the lower. Both cancel.",
       "| Upkeep | 1 Food and 1 Water. +1 Water for Hot, +1 Water for Push.",
-      "| Recovery | Fed, watered, sheltered, and warm. Clear Exhaustion on each able traveler. Clear 1 Harm from one able traveler.",
+      "| Recovery | Watered, dry and warm. Clear Exhaustion on each able traveler. Clear 1 Harm from one if the crew has missed fewer than three meals in a row.",
       "| Load | Wagon 24. On foot 4 per able traveler, less 1 per down traveler. Each Food or Water slot holds 4 units. A crate takes 2 slots.",
       "| One solo traveler | Reduce threat Guard by 1, minimum 1. Once per expedition use safety when you would go down.",
       "| Look up | Page",
@@ -520,9 +522,9 @@
       "If using reports, roll once when you first outfit for each region. Do it before buying gear there and choosing a branch. The report applies on both branches, including pending gates. Keep it if you retreat. Its bonuses and penalties are in addition to the printed weather and route rules. Put the three rolls on the sheet for anyone comparing scores with the same conditions.",
       "# Coppergrass",
       "| d6 | Report",
-      "| 1 | Dry year. Willow Reach gives 2 Water per Gather Water chore instead of 3.",
+      "| 1 | Dry year. Willow Reach has a limited water source during the dry year.",
       "| 2 | Sick herd. After any loss that would put Team at 1, lose 1 additional Team unless you spend 1 Food immediately.",
-      "| 3 | Low wells. Your first Gather Water on Dry Ruts gives no Water. Mark this once per expedition.",
+      "| 3 | Low wells. Your first Search for Water on Dry Ruts gives no Water. Mark this once per expedition.",
       "| 4 | Good grazing. The first time you spend a Stay chore on animal care in Coppergrass, you can skip the Food payment.",
       "| 5 | Marked road. Ignore the first Coppergrass progress loss from a navigation incident.",
       "| 6 | Salt survey. Before you leave Reedmarket, buy a Salt Pouch for 0 crowns if you can carry it.",
@@ -537,7 +539,7 @@
       "# Cinderback",
       "| d6 | Report",
       "| 1 | Early freeze. On the first Cold day in Cinderback, also apply Snow’s progress penalty.",
-      "| 2 | Scant forage. A Gather Food success on Kiln Road gives 2 Food. Success at a cost still gives 2.",
+      "| 2 | Scant forage. A Gather Food success on Kiln Road gives 3 Food. Success at a cost still gives 3.",
       "| 3 | Wind on the ridge. On the first Wind day in Cinderback, Rope is required to avoid losing 1 progress at any travel pace.",
       "| 4 | Abandoned fuel. You can use Warm Camp once on High Notch with Cookpot and Flint. Mark it when used.",
       "| 5 | Fresh ruts. A Trail Chart grants advantage on the first Haul Over the Lip check at Chain Stair.",
@@ -548,11 +550,11 @@
     [
       [
         "Split wheel rim. Suffer 1 W Wagon damage. With tools, you may spend 1 Repair charge now to cancel it. On foot, lose 1 progress instead.",
-        "Long pools. Gain 2 Water on Willow Reach. On Dry Ruts, gain 2 only with Cookpot and Flint."
+        "Long pools. Collect up to 5 Water. On Dry Ruts you need Cookpot and Flint."
       ],
       [
         "Glassjackals at Far. Offer 1 Food to pass, fight, or Withdraw. A victory earns 1 Food.",
-        "Thorn fruit. Roll Sense. Success gains 3 Food. Cost gains 2 and the lead takes 1 Harm. Setback leaves you empty-handed."
+        "Thorn fruit. Roll Sense. Success gains 4 Food. Cost gains 3 and the lead takes 1 Harm. Setback gains 1 Food."
       ],
       [
         "Markers in the gully. A Trail Chart gets you through. Otherwise roll Sense (navigation). Success passes. Cost loses 1 progress. Setback loses 2.",
@@ -564,7 +566,7 @@
       ],
       [
         "High grass fire. Give up 2 Water to save time, or lose 1 progress by turning away. On Stay, instead choose 2 Water or one traveler takes 1 Harm.",
-        "Pack peddler. Buy one item from Rope, Salt Pouch, medicine, or 2 Food at its normal price. Roll reaction only if you want to ask for a favor beyond the sale."
+        "Pack peddler. Buy one item from Rope, Salt Pouch, medicine, or 2 Food at the peddler’s price. Roll reaction only if you want to ask for a favor beyond the sale."
       ],
       [
         "Wagon rut. Roll Grit. With Rope, roll with advantage. Success frees it. Cost frees it for 1 progress. Setback loses 2 progress. On foot, walk around it.",
@@ -582,7 +584,7 @@
       ],
       [
         "Bad seep. Pour out 2 Water, or one traveler gains Fever. With Cookpot and Flint, treat the supply and ignore this result. With 0 Water the crew passes without harm.",
-        "Broken clay seal. A Salt Pouch with a charge keeps the local water spirit from interfering. Spend 1 Salt to gain 3 Water or decline and lose 1 progress."
+        "Broken clay seal. A Salt Pouch with a charge keeps the local water spirit from interfering. Spend 1 Salt to gain 4 Water or decline and lose 1 progress."
       ],
       [
         "Toll crew at Far. Pay 2 crowns, fight, or Withdraw. Victory grants 2 crowns.",
@@ -590,7 +592,7 @@
       ],
       [
         "Muddy axle. Choose to lose 1 progress freeing it or take 1 W Wagon damage. On foot, follow the raised edge with no effect.",
-        "Drifting cask. Roll Grit. Rope gives advantage. Success gains 3 Food. Cost gains 2 and the lead takes 1 Harm. Setback loses 1 progress."
+        "Drifting cask. Roll Grit. Rope gives advantage. Success gains 4 Food. Cost gains 3 and the lead takes 1 Harm. Setback gains 1 Food and loses 1 progress."
       ],
       [
         "Wrong bank. Ignore with Trail Chart. Otherwise roll Sense (navigation). Success holds the line. Cost loses 1 progress. Setback loses 2.",
@@ -600,7 +602,7 @@
     [
       [
         "Scree roll. Rope secures the load. Otherwise roll Grit. Success holds. Cost loses 1 progress. On a setback, choose 1 Wagon damage or spoil 1 sound crate. On foot or with no wagon, choose 1 Harm to the lead instead of damage. If you have no sound crate, take damage or Harm as applicable.",
-        "Mineral spring. Gain 3 Water, or gain 2 Water and clear 1 Harm from one able traveler."
+        "Mineral spring. Refill to capacity, or gain up to 3 Water and clear 1 Harm from one able traveler."
       ],
       [
         "Ash ram at Near. With Spear, you can brace and let it take another path. Otherwise fight or Withdraw. Victory gains 2 Food.",
@@ -615,7 +617,7 @@
         "Cold store. Go to the Tollhouse Cellar (p. 20), treating it as a different entrance to the same expedition-wide cache. Or pass it."
       ],
       [
-        "Hill goats. Spend 1 Ammo for a Sense check with advantage. Success gains 3 Food. Cost gains 2 Food. Setback gains nothing. Without Ammo, lose 1 progress while catching one for 1 Food, or let them go.",
+        "Hill goats. Spend 1 Ammo for a Sense check with advantage. Success gains 5 Food. Cost gains 3 Food. Setback gains 1 Food. Without Ammo, lose 1 progress while catching one for 1 Food, or let them go.",
         "Bridge of ash. Trail Chart lets you avoid it. Otherwise roll Sense (navigation). Success crosses. Cost loses 1 progress. Setback costs 1 progress and 2 Water."
       ],
       [
@@ -626,9 +628,9 @@
   ],
   "reports": [
     [
-      "Dry year. Willow Reach gives 2 Water per Gather Water chore instead of 3.",
+      "Dry year. Willow Reach has a limited water source during the dry year.",
       "Sick herd. After any loss that would put Team at 1, lose 1 additional Team unless you spend 1 Food immediately.",
-      "Low wells. Your first Gather Water on Dry Ruts gives no Water. Mark this once per expedition.",
+      "Low wells. Your first Search for Water on Dry Ruts gives no Water. Mark this once per expedition.",
       "Good grazing. The first time you spend a Stay chore on animal care in Coppergrass, you can skip the Food payment.",
       "Marked road. Ignore the first Coppergrass progress loss from a navigation incident.",
       "Salt survey. Before you leave Reedmarket, buy a Salt Pouch for 0 crowns if you can carry it."
@@ -643,7 +645,7 @@
     ],
     [
       "Early freeze. On the first Cold day in Cinderback, also apply Snow’s progress penalty.",
-      "Scant forage. A Gather Food success on Kiln Road gives 2 Food. Success at a cost still gives 2.",
+      "Scant forage. A Gather Food success on Kiln Road gives 3 Food. Success at a cost still gives 3.",
       "Wind on the ridge. On the first Wind day in Cinderback, Rope is required to avoid losing 1 progress at any travel pace.",
       "Abandoned fuel. You can use Warm Camp once on High Notch with Cookpot and Flint. Mark it when used.",
       "Fresh ruts. A Trail Chart grants advantage on the first Haul Over the Lip check at Chain Stair.",
