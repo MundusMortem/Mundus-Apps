@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0e">
+  <title>Frontier Campaigns · The Last Seed Wagon</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="../../theme.css">
+  <link rel="stylesheet" href="../../install.css">
+  <link rel="stylesheet" href="./trail.css">
+  <link rel="stylesheet" href="./frontier.css">
+  <script type="module" src="./frontier.mjs"></script>
+</head>
+<body>
+  <header class="topbar"><a href="./">← The Last Seed Wagon</a><button id="install" type="button">Install</button></header>
+  <main>
+    <div class="title"><h1>Frontier campaigns</h1><button id="slots" type="button">Save slots</button></div>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+    <section id="screen" aria-label="Frontier campaign"></section>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <header><h2 id="modal-title"></h2><button id="close" type="button">Close</button></header>
+    <div id="modal-body"></div>
+  </dialog>
+</body>
+</html>

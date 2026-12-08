@@ -1,0 +1,16 @@
+.frontier-grid{display:grid;gap:10px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);margin-top:10px;align-items:start}
+.frontier-card{margin-top:12px}
+.frontier-segment{color:#ffd2d9}
+.tool-row button{flex:1 1 auto}
+.actions .action-line small{display:block;margin:4px 0 2px 6px;line-height:1.4}
+.frontier-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.frontier-map button{text-align:left;font-size:.88rem}
+.frontier-map button[aria-current]{border-color:var(--accent)}
+.frontier-map button[data-destination]{background:#47222b}
+.frontier-map button[data-hint]{border-color:#86728c}
+.market select{font-size:1rem}
+.frontier-crew{display:grid;gap:6px}
+.frontier-crew li{margin-bottom:8px}
+.camp-breakdown{margin:2px 0;padding-left:18px}
+.frontier-setup .checkbox{padding:5px 0}
+@media(max-width:700px){.frontier-grid{grid-template-columns:minmax(0,1fr)}}
