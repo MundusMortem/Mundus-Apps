@@ -1,5 +1,7 @@
+import {freightManifest,marketNews,marketDevelopment} from './trail-trade.mjs';
+import {storyScene} from './trail-stories.mjs';
 import {setupInstallButton} from '../../install.mjs';
-import {newFrontier,scene,getOptions,step,plan,recommendations,location,season,nextWeather,load,capacity,upkeep,waterSpace,able,rule,challengeSeed,normalLimit,normalDelivery} from './frontier-engine.mjs';
+import {newFrontier,scene,getOptions,step,plan,recommendations,location,season,nextWeather,load,capacity,upkeep,waterSpace,able,rule,challengeSeed,normalLimit,deliveryMinimum} from './frontier-engine.mjs';
 import {goods,gear,towns,roads,terrain,adjacent,otherEnd,contracts,professions} from './frontier-world.mjs';
 
 const storage='mundus.seed-wagon.frontier.v1';
@@ -140,12 +142,12 @@ function bulkOptions(options,phase){
     line.append(b,el('small',option.detail));
     return line;
   };
-  if(phase!=='town'||load(state())>capacity(state())){
+  if(!['town','delivery'].includes(phase)||load(state())>capacity(state())){
     const form=el('div',undefined,'actions');for(const option of options)form.append(action(option));panel.append(form);return panel;
   }
   const main=el('div',undefined,'actions');
   const groups=[
-    ['Trade',/^(buy|sell):/],['Outfitting and team',/^(gear:|buy-team|pack-team|spare-team|wagon|repair-town)/],
+    ['Trade',/^(buy|sell):/],['Freight market',/^freight-(buy|sell):/],['Outfitting and team',/^(gear:|buy-team|pack-team|spare-team|wagon|repair-town)/],
     ['Guide and scout',/^(guide|survey):/],['Cache cargo',/^(stash|retrieve):/],
     ['Caravan contracts',/^contract:/],['Recruit travelers',/^hire:/],
   ];
@@ -158,7 +160,14 @@ function bulkOptions(options,phase){
     details.ontoggle=()=>{if(details.open)openGroups.add(name);else openGroups.delete(name);};
     const form=el('div',undefined,'actions');
     for(const item of match)form.append(action(item));
-    details.append(el('summary',name),form);panel.append(details);
+    details.append(el('summary',name));
+    if(name==='Freight market'){
+      const s=state(),news=marketNews(s,s.town);
+      if(news)details.append(el('p',news,'muted'));
+      details.append(el('p',marketDevelopment(s,s.town)>=12?
+        'A second stall is open. Larger lots are available.':'Sell freight here to help open a second stall.','muted'));
+    }
+    details.append(form);panel.append(details);
   }
   return panel;
 }
@@ -170,13 +179,14 @@ function overview(s){
   content.append(grid);
   const heading=`${s.job.name} → ${towns[s.job.dest].name}`;
   content.append(el('h3',heading),el('p',`${s.job.remaining}/${s.job.total} contract units · Due Day ${s.job.due}${s.job.finished?' · Delivered':''}`, 'muted'));
-  if(s.normalRules&&!s.job.finished)content.append(el('small',`Win: deliver at least ${normalDelivery} units by the contract deadline.`));
+  if(s.normalRules&&!s.job.finished)content.append(el('small',`Win: deliver at least ${deliveryMinimum(s)} units by the contract deadline.`));
   if(!s.job.picked)content.append(el('small','Look for the missing caravan’s marker on the travel screen.'));
   if(s.hunger)content.append(el('small',`Hunger ${s.hunger}. Natural healing stops at 3. Harm begins at 6.`));
   const pack=el('details');
   pack.append(el('summary','Other cargo and equipment'));
   const description=el('div');
   for(const [id,n] of Object.entries(s.cargo))if(n>0&&!['food','water'].includes(id))description.append(el('span',`${goods[id].name} × ${n}`,'pill'));
+  for(const freight of freightManifest(s))description.append(el('span',freight,'pill'));
   if(s.fresh)description.append(el('span',`Fresh game × ${s.fresh}`,'pill'));
   for(const item of s.gear)description.append(el('span',gear[item][0],'pill'));
   pack.append(description);content.append(pack);
@@ -244,7 +254,7 @@ function journal(){
 function records(){
   const slot=state();
   const panel=el('div',undefined,'stack');
-  panel.append(el('p',`Seed: ${slot.seed} · Renown: ${slot.renown} · Freight margin: ${slot.margin} crowns`));
+  panel.append(el('p',`Seed: ${slot.seed} · Renown: ${slot.renown} · Freight margin: ${slot.margin+(slot.commerce?.margin??0)} crowns`));
   for(const award of slot.awards)panel.append(el('span',award,'pill'));
   const all=data.slots.flatMap((s,i)=>(s?.records??[]).map(r=>({...r,slot:i+1,mode:s.mode})));
   const list=el('ul',undefined,'journal');
@@ -286,6 +296,8 @@ function help(){
     ['Survival','Refill free where water is safe or can be boiled. Dry roads require a search. Pay 1 Food and 1 Water for the crew, plus any weather, pace, or contract costs. At six consecutive missed meals, hunger starts dealing Harm.'],
     ['Normal difficulty',`Deliver at least ${normalDelivery} contract units on time. A second Push in a row raises incident risk and can strain the team. Use a slower pace to break the streak. Passengers and herds lose units after two consecutive water shortages or five consecutive missed meals.`],
     ['Checks','Roll d20 plus the leading traveler’s trait. 12+ succeeds, 8–11 succeeds at a cost, and 7 or lower is a setback. Advantage keeps the higher die, and disadvantage keeps the lower.'],
+    ['Seed relief','New Normal seed crossings need five sound units on time. Roadside stories can put cargo at risk, so consider buying freight that helps you make safer choices.'],
+    ['Freight','Buy where a product is plentiful and sell where it is wanted. Recent purchases raise prices and recent sales lower them. Sell twelve freight units at a post to open a second stall.'],
     ['Contracts and career','Delivery pays for what arrives. Late delivery earns less. A one-way Crossing has a season deadline. In Career, complete shorter jobs, trade, and overwinter. All save slots are local to this browser.'],
     ['Shared challenge','The seeded challenge fixes the starting crew, contract, and scenario seed. Compare time, score, survivors, and freight margin with another run of the same challenge. Different choices can change subsequent rolls.'],
   ])p.append(el('h3',heading),el('p',body));
@@ -307,9 +319,10 @@ function render(){
   bar.setAttribute('aria-label','Campaign tools');
   bar.append(btn('Route planner',map),btn('Journal',journal),btn('Records',records),btn('Oracle',oracle),btn('Rules',help));
   bar.children[3].disabled=s.phase==='end';
-  const statuses={town:'In town',trail:'Choose a pace',incident:'Trail incident',obstacle:'Crossing ahead',camp:'Make camp',end:'Campaign result'};
+  const statuses={town:'In town',trail:'Choose a pace',incident:'Trail incident',obstacle:'Crossing ahead',camp:'Make camp',delivery:'Final delivery',end:'Campaign result'};
   const panel=el('div',undefined,'stack');
-  const text=scene(s);
+  const narrative=storyScene(s);
+  const text=narrative?.text??scene(s);
   if(text)panel.append(el('p',text));
   if(s.phase==='end'){
     panel.append(el('p',s.endReason),btn('Open save slots',slots));
@@ -329,14 +342,15 @@ function render(){
     if(load(s)>capacity(s))panel.append(el('p',`Repack ${load(s)-capacity(s)} slots before continuing.`));
     panel.append(bulkOptions(getOptions(s,lead),s.phase));
   }
-  if(s.log.length)panel.append(el('small',s.log.at(-1).text));
+  if(s.stories?.aftermath&&s.phase!=='story')panel.append(el('p',s.stories.aftermath,'muted'));
+  else if(s.log.length)panel.append(el('small',s.log.at(-1).text));
   const sidebar=el('aside',undefined,'stack');
   sidebar.append(section('Supplies and contract',overview(s)),section('Crew',crew(s)));
   const quick=el('div',undefined,'stats');
   quick.append(stat('Food',s.cargo.food),stat('Water',s.cargo.water),stat('Crowns',s.crowns));
   header.append(quick);
   const grid=el('div',undefined,'frontier-grid');
-  grid.append(section(statuses[s.phase],panel),sidebar);
+  grid.append(section(narrative?.title??statuses[s.phase],panel),sidebar);
   screen.replaceChildren(header,bar,grid);
 }
 

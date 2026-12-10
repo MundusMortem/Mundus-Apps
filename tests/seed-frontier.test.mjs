@@ -67,6 +67,8 @@ test('careers can finish a local job, accept another, and overwinter into Thaw',
   const dest=s.job.dest;
   Object.assign(s,{phase:'camp',campTown:dest,weather:'Clear',chores:0});
   s=step(s,'night');
+  assert.equal(s.phase,'delivery');
+  s=step(s,'deliver');
   assert.equal(s.phase,'town');
   assert.equal(s.records.length,1);
   assert.equal(s.job.finished,true);
@@ -92,7 +94,9 @@ test('a stocked long crossing reaches Highbank using normal travel actions',()=>
     let id;
     if(load(s)>capacity(s))id=choose('discard:water','discard:timber','discard:food')??legal[0].id;
     else if(s.phase==='town'){
-      if(s.cargo.water<14&&ids.has('water:small'))id='water:small';
+      if(s.day===1&&!s.commerce.cargo.cloth&&ids.has('freight-buy:cloth'))id='freight-buy:cloth';
+      else if(s.day===1&&!s.commerce.cargo.toys&&ids.has('freight-buy:toys'))id='freight-buy:toys';
+      else if(s.cargo.water<14&&ids.has('water:small'))id='water:small';
       else if(s.cargo.food<8&&ids.has('buy:food'))id='buy:food';
       else if(s.day>40&&!s.gear.includes('blankets')&&ids.has('gear:blankets'))id='gear:blankets';
       else if(s.crew.some(p=>p.harm>=2)&&ids.has('inn'))id='inn';
@@ -100,6 +104,8 @@ test('a stocked long crossing reaches Highbank using normal travel actions',()=>
       else if(s.team<3&&ids.has('buy-team'))id='buy-team';
       else id='road:'+plan(s).next[0].road.id;
     }else if(s.phase==='trail')id='pace:Steady';
+    else if(s.phase==='story')id=[0,5].includes(s.stories.pending.index)?choose('story-follow','story:0','story:2'):choose('story-follow','story:2');
+    else if(s.phase==='delivery')id='deliver';
     else if(s.phase==='incident')id=choose('tool','accept','follow','avoid');
     else if(s.phase==='obstacle')id=choose('pass','shelter','parts','ferry','tribute','toll','waited','wait');
     else if(s.phase==='camp'){
@@ -146,8 +152,8 @@ test('Normal gives passengers a grace night and distinguishes a partial delivery
   s=step(s,'night');
   assert.equal(s.job.remaining,s.job.total-1);
   const final=steps=>({...s,...camp,cargo:{...s.cargo,water:10},campTown:s.job.dest,job:{...s.job,remaining:steps}});
-  const partial=step(final(1),'night');
+  const partial=step(step(final(1),'night'),'deliver');
   assert.equal(partial.records[0].won,false);
   assert.match(partial.endReason,/Partial delivery/);
-  assert.equal(step(final(2),'night').records[0].won,true);
+  assert.equal(step(step(final(2),'night'),'deliver').records[0].won,true);
 });

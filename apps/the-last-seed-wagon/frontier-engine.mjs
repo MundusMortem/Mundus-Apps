@@ -1,9 +1,12 @@
+import {newCommerce,freight,freightLoad,freightActions,freightDiscards,loseFreight} from './trail-trade.mjs';
+import {newStories,beginStory,storyActions,storyFollow} from './trail-stories.mjs';
 import {goods,gear,terrain,towns,roads,adjacent,otherEnd,nextToward,contracts,professions,incidents,trouble,variations} from './frontier-world.mjs';
 
 export const seasons=['Thaw','High Summer','Harvest','Winter'];
 export const pace={Careful:[1,3,1],Steady:[2,2,2],Push:[3,0,3],Stay:[0,3,1]};
 export const normalLimit=120;
 export const normalDelivery=2;
+export const deliveryMinimum=s=>s.stories&&s.mode==='Crossing'&&s.job.type==='seed'?5:normalRules(s)?normalDelivery:1;
 const normalRules=s=>s.normalRules===1;
 const limits={Crossing:normalLimit,Challenge:75,Career:null};
 export const challengeSeed='Highbank-75';
@@ -57,7 +60,7 @@ function makeJob(s,type,dest){
   const [name,description,count,reward]=contracts[type];
   const days=s.mode==='Career'?(type==='medicine'?23:30):type==='medicine'?(normalRules(s)?s.limit-12:74):s.limit;
   return {type,name,description,dest,origin:s.town,total:count,remaining:type==='salvage'?0:count,count,reward,
-    due:s.mode==='Career'?s.day+days-1:days,openMargin:s.margin,picked:type!=='salvage',start:s.day,diverted:false,
+    due:s.mode==='Career'?s.day+days-1:days,openMargin:s.margin+(s.commerce?.margin??0),picked:type!=='salvage',start:s.day,diverted:false,
     milestones:s.mode==='Career'?[]:[{stage:4,done:false},{stage:7,done:false}],
   };
 }
@@ -84,6 +87,7 @@ export function newFrontier(mode,type,seed,config={}){
     gear:['pot','tarp','wheel','tools'],fresh:0,forecast:{},favors:[],leads:{},caches:{},visits:[from],markets:{},
     crew:rosterIds.map(traveler),log:[],delivered:0,renown:0,records:[],awards:[],margin:0,notes:{},endReason:'',
   };
+  if(mode!=='Challenge'&&config.tradeStories!==false){s.commerce=newCommerce();s.stories=newStories();}
   Object.assign(s.cargo,{food:10,water:8,parts:2,fuel:2,salt:2});
   s.job=makeJob(s,type,dest);
   markArrival(s,from);
@@ -96,7 +100,7 @@ function cargoSize(s){
   if(has(s,'barrel')&&s.cart){bonus+=Math.min(8,water);water-=Math.min(8,water);}
   if(has(s,'bladder')){bonus+=Math.min(6,water);water-=Math.min(6,water);}
   const used=Object.entries(s.cargo).reduce((total,[id,n])=>total+Math.ceil((id==='water'?water:n)/goods[id].pack),0);
-  return {used:used+s.gear.reduce((n,id)=>n+gear[id][2],0)+Math.ceil(s.job.remaining/2)+Math.ceil(s.fresh/4),bonus};
+  return {used:used+s.gear.reduce((n,id)=>n+gear[id][2],0)+Math.ceil(s.job.remaining/2)+Math.ceil(s.fresh/4)+freightLoad(s),bonus};
 }
 export const load=s=>cargoSize(s).used;
 export const capacity=cargoLimit;
@@ -157,7 +161,7 @@ function deliver(s){
   const recovered=s.job.picked?s.job.remaining:0;
   const days=s.day-s.job.start+1;
   const onTime=s.day<=s.job.due;
-  const won=onTime&&recovered>=(normalRules(s)?normalDelivery:1);
+  const won=onTime&&recovered>=deliveryMinimum(s);
   const payment=recovered?Math.floor(s.job.reward*recovered/s.job.total*(onTime?1:0.55)):0;
   const intact=able(s).length===s.crew.length;
   const score=recovered*4+(onTime?10:0)+(intact?6:0)+Math.max(0,Math.min(8,s.job.due-s.day))+
@@ -167,17 +171,18 @@ function deliver(s){
   if(intact&&!s.awards.includes('Crew intact'))s.awards.push('Crew intact');
   if(onTime&&recovered===s.job.total&&!s.awards.includes('Full delivery'))s.awards.push('Full delivery');
   if(s.margin>=15&&!s.awards.includes('Freight trader'))s.awards.push('Freight trader');
-  s.records.push({name:s.job.name,seed:s.seed,days,score,payment,recovered,total:s.job.total,survivors:able(s).length,onTime,won,freight:s.margin-(s.job.openMargin??0)});
+  s.records.push({name:s.job.name,seed:s.seed,days,score,payment,recovered,total:s.job.total,survivors:able(s).length,onTime,won,freight:s.margin+(s.commerce?.margin??0)-(s.job.openMargin??0)});
   note(s,`${recovered}/${s.job.total} contract units delivered for ${payment} crowns and ${score} points.`);
   s.job.remaining=0;s.job.finished=true;
   if(s.mode!=='Career'){
     const outcome=!recovered?'The caravan arrived, but no contract cargo survived.':
-      normalRules(s)&&!won?(onTime?`Partial delivery: a Normal win requires at least ${normalDelivery} contract units.`:'The caravan arrived after the contract deadline.'):
+      normalRules(s)&&!won?(onTime?`Partial delivery: a Normal win requires at least ${deliveryMinimum(s)} contract units.`:'The caravan arrived after the contract deadline.'):
       `Crossing complete: ${score} points.`;
     stop(s,outcome);
   }
 }
 function beginTravel(s,id){
+  if(s.stories)s.stories.aftermath=null;
   const road=roads[id];
   s.road=id;s.to=otherEnd(road,s.town);s.distance=0;s.phase='trail';s.guide=false;s.prepared=false;
   note(s,`Set out toward ${towns[s.to].name}.`);
@@ -191,6 +196,7 @@ function travelRisk(s,id){
   return pace[id][2]+Number(normalRules(s)&&id==='Push'&&(s.pushStreak??0)>0);
 }
 function beginDay(s,id){
+  if(s.stories)s.stories.aftermath=null;
   const risk=travelRisk(s,id);
   s.weather=weatherFor(s);s.pace=id;s.chores=pace[id][1];s.warm=false;s.spring=false;s.campTown=null;
   const snow=Number(s.weather==='Snow'&&!s.guide);
@@ -207,6 +213,9 @@ function beginDay(s,id){
   }
   note(s,`${s.weather}. ${id}: ${s.today} progress before incidents, ${s.chores} chores.`);
   const road=roads[s.road];
+  const district=Math.min(towns[s.town].stage,towns[s.to].stage);
+  const index=Math.min(5,Math.floor(district*2/3));
+  if(s.distance+s.today>=Math.ceil(road.distance/3)&&s.distance<road.distance&&beginStory(s,index,'story-travel',s.to))return;
   const thread=s.leads[s.road];
   if(thread&&s.day>=thread.due){s.event={...thread,type:'follow'};delete s.leads[s.road];s.phase='incident';return;}
   if(s.favors.length&&die(s,6)===1){
@@ -259,9 +268,26 @@ function endNight(s,member){
   if(!able(s).length){stop(s,'The crew can no longer travel.');return;}
   if(s.campTown!==null){
     s.town=s.campTown;s.road=null;s.to=null;s.distance=0;s.phase='town';markArrival(s,s.town);
-    if(s.town===s.job.dest&&!s.job.finished)deliver(s);
+    if(storyFollow(s,s.town,'town')){
+      s.campTown=null;
+      return;
+    }
+    if(reachContractTown(s))return;
   }else s.phase='trail';
   s.campTown=null;
+  if(s.phase==='end')return;
+  advanceDate(s);
+}
+function reachContractTown(s){
+  if(s.town!==s.job.dest||s.job.finished)return false;
+  if(s.commerce){
+    s.phase='delivery';
+    return true;
+  }
+  deliver(s);
+  return false;
+}
+function advanceDate(s){
   if(s.phase==='end')return;
   if(s.limit&&s.day>=s.limit){stop(s,'The crossing season ended before delivery.');return;}
   s.day++;
@@ -448,7 +474,7 @@ function townOptions(s,member){
       pay(s,3);beginTravel(s,road.id);s.guide=true;
     }));
   }
-  return options;
+  return [...options,...freightActions(s,s.town,Math.floor(t.stage/3),text=>note(s,text))];
 }
 function routeObstacleOptions(s,member){
   const kind=obstacle(s);
@@ -503,9 +529,13 @@ function incidentOptions(s,member){
   const [,type]=incidents[s.event.land][s.event.event];
   const [,action,trait]=trouble[type];
   const item={supply:'rope',camp:'tarp',path:'chart',water:'pot',wheel:'tools'}[type];
+  const barter={deal:'tea',injury:'wax',people:'cups',animal:'bells',wheel:'nails',supply:'cloth'}[type];
   return [
     option('check',`${action} · ${trait}`,'12+ succeeds. 8–11 succeeds at the cost of 1 progress. A setback triggers the incident’s cost.',()=>resolveEvent(s,member,false)),
     ...(item?[option('tool',`Use ${gear[item][0]}`,'Resolve it without a check.',()=>resolveEvent(s,member,true),has(s,item))]:[]),
+    ...(barter&&s.commerce?.cargo[barter]>0?[option('barter',`Use 1 ${freight[barter].name}`,'Spend freight to settle the incident without a check.',()=>{
+      loseFreight(s,barter,1);resolveEvent(s,member,true);
+    })]:[]),
     option('avoid','Avoid the incident','Give up 1 progress to keep your crew and cargo out of it.',()=>{s.today=Math.max(0,s.today-1);continueTrail();}),
   ];
 }
@@ -601,6 +631,7 @@ function cacheOptions(s){
 }
 function repack(s){
   return [
+    ...freightDiscards(s,text=>note(s,text)),
     ...Object.keys(goods).filter(id=>s.cargo[id]>0).map(id=>{
       const n=Math.min(goods[id].pack,s.cargo[id]);
       return option('discard:'+id,`Leave ${n} ${goods[id].name}`,'Frees cargo space.',()=>stock(s,id,-n));
@@ -644,6 +675,35 @@ export function getOptions(s,leadId) {
   const member=able(s).find(p=>p.id===leadId)??able(s)[0];
   if(!member)return [];
   if(load(s)>capacity(s))return repack(s);
+  if(s.phase==='story'){
+    const cameFromTrail=s.stories.pending.resume==='story-travel';
+    return storyActions(s,{
+      canPay:(id,n)=>(id==='crowns'?s.crowns:s.cargo[id]??s.commerce.cargo[id]??0)>=n,
+      pay:(id,n)=>{if(id==='crowns')pay(s,n);else if(id in s.cargo)stock(s,id,-n);else loseFreight(s,id,n);},
+      gain:(id,n)=>{if(id==='crowns')s.crowns+=n;else stock(s,id,n);},
+      check:trait=>check(s,member,trait),
+      log:text=>note(s,text),
+      delay:n=>{s.today=Math.max(0,s.today-n);},
+      risk:kind=>{
+        if(kind==='cargo')takeLoss(s,'wet shipment');
+        if(kind==='wagon')s.cart?s.damage=Math.min(3,s.damage+1):harm(s,member,1,'moving the load');
+        if(kind==='harm')harm(s,member,1,'the roadside incident');
+        if(kind==='delay')s.today=Math.max(0,s.today-1);
+      },
+    }).map(({apply,...entry})=>({...entry,apply:()=>{
+      apply();
+      if(cameFromTrail)moveAhead(s);
+      else {
+        if(!reachContractTown(s))advanceDate(s);
+      }
+    }}));
+  }
+  if(s.phase==='delivery'){
+    const market=freightActions(s,s.town,Math.floor(towns[s.town].stage/3),text=>note(s,text));
+    return [option('deliver','Hand over the contract shipment','Record the final delivery for this contract.',()=>{
+      s.phase='town';deliver(s);advanceDate(s);
+    }),...market.filter(x=>x.id.startsWith('freight-sell:'))];
+  }
   if(s.phase==='town'){
     return [...townOptions(s,member),...cacheOptions(s)];
   }

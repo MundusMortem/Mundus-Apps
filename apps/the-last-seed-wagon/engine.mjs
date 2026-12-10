@@ -1,6 +1,10 @@
+import {newCommerce,freightLoad,freightActions,freightDiscards,loseFreight,gainFreight} from './trail-trade.mjs';
+import {newStories,beginStory,storyActions,storyFollow} from './trail-stories.mjs';
 import {regions, posts, routes, weather, seasons, contracts, traits, professions, gear, labels, stock, paceInfo, starter, threats, postPrices, peddlerPrices} from './data.mjs';
 export {regions, posts, routes, seasons, contracts, traits, professions, gear, labels};
 
+export const storyDeadline=25;
+export const deadline=s=>s.stories&&s.season==='Standard'?storyDeadline:seasons[s.season][0];
 const supplies = ['food','water'];
 const pick = (n, rng) => 1 + Math.floor(rng()*n);
 export const usable = s => s.wagon !== null && s.wagon < 3 && s.team > 0;
@@ -8,7 +12,7 @@ export const able = s => s.crew.map((p,i) => p.harm < 4 ? i : -1).filter(i => i 
 export const branch = s => routes[s.region][s.branch];
 export const place = s => s.post ? posts[s.region] : branch(s)[0];
 export const capacity = s => s.wagon !== null ? 24 : Math.max(0,4*able(s).length - (s.crew.length-able(s).length) + (s.mule && s.team ? 4 : 0));
-export const load = s => Math.ceil(s.food/4)+Math.ceil(s.water/4)+2*s.seed.filter(x=>x!=='gone').length+s.items.reduce((a,x)=>a+gear[x.id][1],0);
+export const load = s => Math.ceil(s.food/4)+Math.ceil(s.water/4)+2*s.seed.filter(x=>x!=='gone').length+s.items.reduce((a,x)=>a+gear[x.id][1],0)+freightLoad(s);
 const priorChores = {Stay:2,Cautious:2,Steady:1,Push:0};
 export function upgradeSave(s) {
   if (s.survivalRules === 2) return s;
@@ -119,11 +123,12 @@ function heal(s,i,n=1){const p=s.crew[i];if(p)p.harm=Math.max(0,p.harm-n);}
 function condition(s,i,id){if(s.crew[i]){s.crew[i][id]=true;log(s,`${s.crew[i].name} gained ${id==='fever'?'Fever':'Exhaustion'}.`);}}
 function failed(s,reason){s.phase='end';s.won=false;s.end=reason;s.interrupt=null;s.revisionReason=null;log(s,reason);}
 function validateEnding(s){if(!s.interrupt && s.phase!=='end' && !able(s).length)failed(s,'Every traveler is down.');}
-export function newGame({season='Standard',contract='Standard outfit',crew, reports=false},rng=Math.random){
+export function newGame({season='Standard',contract='Standard outfit',crew, reports=false, tradeStories=true},rng=Math.random){
   if(!Object.hasOwn(seasons,season)||!Object.hasOwn(contracts,contract)||!Array.isArray(crew)||crew.length<1||crew.length>4)throw new Error('Choose one to four travelers.');
   if(crew.some(x=>!x.name?.trim()||!professions.includes(x.profession)||![...Object.values(x.stats??{})].sort().every((v,i)=>v===[0,1,3][i])||traits.some(t=>!Object.hasOwn(x.stats??{},t))))throw new Error('Give every traveler a name and assign all three traits.');
   return {v:1, survivalRules:2, hunger:0, day:1,season,contract,region:0,branch:0,post:true,phase:'outfit',weather:'',progress:0,step:0,
     crew:crew.map(p=>({...p,name:p.name.trim().slice(0,40),original:true,harm:0,fever:false,exhaustion:false,used:false})),
+    ...(tradeStories?{commerce:newCommerce(),stories:newStories()}:{}),
     food:contract==='Hungry Start'?1:4,water:contract==='Hungry Start'?1:4,
     crowns:(contract==='Lean Purse'?15:22)+(season==='Learning'?3:0),
     wagon:contract==='Pack Road'?null:contract==='Broken Outfit'?2:0,w:contract==='Broken Outfit'?1:0,
@@ -220,9 +225,11 @@ function shop(s){
   if(!s.sold[s.region])s.items.forEach((item,i)=>{
     if(gear[item.id][2]===undefined||item.id==='bow')result.push(choice('sell:'+i,`Sell ${labels[item.id]} · +1 crown`,()=>{s.sold[s.region]=true;s.items.splice(i,1);gain(s,'crowns',1);}));
   });
-  return result;
+  return [...result,...asClassic(freightActions(s,s.region,s.region,text=>log(s,text)))];
 }
+const asClassic = options=>options.map(({id,label,detail,apply,enabled})=>({...choice(id,label,apply,enabled),detail}));
 function begin(s,rng){
+  if(s.stories)s.stories.aftermath=null;
   s.weather=weather[s.region][pick(6,rng)-1];
   s.phase='pace';
   s.step=0;s.refilledAt=null;s.chores=0;s.shelter=false;s.warm=false;s.fuel=false;s.arrived=false;s.destination=false;s.waitKind='';
@@ -233,10 +240,14 @@ function begin(s,rng){
 function enterPost(s,rng){
   s.progress=0;s.scout=false;s.prep={};s.passed=false;s.post=true;s.arrived=true;s.retreat=0;s.tow=0;
   s.region++;
-  if(s.region===3){s.destination=true;s.phase='camp';log(s,'Reached Highbank. Survive the final camp.');return;}
+  if(s.region===3){
+    s.destination=true;s.phase='camp';log(s,'Reached Highbank. Survive the final camp.');
+    storyFollow(s,s.region,'camp');return;
+  }
   if(s.useReports&&!s.reports[s.region])s.reports[s.region]=pick(6,rng);
   s.phase='arrival';s.trades[s.region]=true;
   log(s,`Reached ${posts[s.region]}.`);
+  storyFollow(s,s.region,'arrival');
 }
 function walk(s){if(s.wagon!==null){s.wagon=null;s.team=0;s.w=0;s.step=Math.min(2,s.step);log(s,'The crew abandoned the wagon and draft team.');}}
 function progress(s,n){
@@ -288,12 +299,16 @@ function startPace(s,id,rng,route){
   }
   if(s.region===1&&report(s,1,2)&&s.weather==='Rain'&&id==='Push'&&!has(s,'tarp'))loss(s,'food',1);
   if(s.post){s.phase='camp';return;}
+  if(s.progress+s.step>=5&&s.progress<branch(s)[1]&&beginStory(s,s.region*2+s.branch,'advance',s.region+1))return;
   s.scoutRolled=false;
   startTrail(s,rng);
 }
 function nextDay(s){
-  if(s.destination){s.phase='end';s.won=true;s.end='Highbank reached alive and on time.';log(s,s.end);return;}
-  if(s.day>=seasons[s.season][0]){failed(s,'The pass closed before the crew reached Highbank.');return;}
+  if(s.destination){
+    if(s.stories&&!sound(s)){failed(s,'The crew reached Highbank, but no sound seed survived.');return;}
+    s.phase='end';s.won=true;s.end='Highbank reached alive and on time.';log(s,s.end);return;
+  }
+  if(s.day>=deadline(s)){failed(s,'The pass closed before the crew reached Highbank.');return;}
   s.day++;s.phase='dawn';
 }
 
@@ -510,6 +525,7 @@ function choreChoices(s,ctx){
   const fuel=atPost||b[4]||s.fuel||(r===2&&report(s,2,4)&&!s.reportUsed.fuel);
   const repairable=has(s,'tools')&&ready(s,'repair');
   const options=refillChoices(s);
+  if(s.destination)options.push(...asClassic(freightActions(s,s.region,2,text=>log(s,text)).filter(item=>item.id.startsWith('freight-sell:'))));
   if(!s.destination){
     if(!atPost&&b[2]==='Dry'&&has(s,'cookpot')){
       options.push(c('water','Search for water · 2–5 Water',()=>{
@@ -682,6 +698,7 @@ export function choices(s,ctx={}){
   const c=choice;
   if(s.phase==='end')return [];
   const discards=()=>[
+    ...asClassic(freightDiscards(s,text=>log(s,text))),
     ...s.items.map((x,i)=>c('drop:'+i,`Leave ${labels[x.id]}`,()=>{s.items.splice(i,1);},true)),
     ...supplies.flatMap(id=>[1,2,4].filter(n=>n<=s[id]).map(n=>c(`lose:${id}:${n}`,`Discard ${n} ${labels[id]}`,()=>loss(s,id,n)))),
     ...s.seed.map((x,i)=>c('seed:'+i,`Leave crate ${i+1} (${x})`,()=>{s.seed[i]='gone';},x!=='gone')),
@@ -719,9 +736,25 @@ export function choices(s,ctx={}){
   const overloaded=load(s)>capacity(s);
   if(overloaded&&!['arrival','outfit'].includes(s.phase))return discards();
   switch(s.phase){
+    case 'story':return asClassic(storyActions(s,{
+      canPay:(id,n)=>((id in s?s[id]:s.commerce.cargo[id])??0)>=n,
+      pay:(id,n)=>{if(id in s)loss(s,id,n);else loseFreight(s,id,n);},
+      gain:(id,n)=>gain(s,id,n),
+      delay:n=>progress(s,-n),
+      check:trait=>rollCheck(s,ctx.who,trait,{},ctx.rng),
+      log:text=>log(s,text),
+      risk:kind=>{
+        if(kind==='cargo')spoil(s);
+        if(kind==='wagon')s.wagon===null?hurt(s,ctx.who):wagonDamage(s,true);
+        if(kind==='harm')hurt(s,ctx.who);
+        if(kind==='delay')progress(s,-1);
+      },
+    }));
     case 'outfit': {
       const standard=s.items.length===0&&s.food===4&&s.water===4&&s.crowns>=22&&s.wagon!==null;
-      return [c('starter','Buy starter outfit · 22 crowns',()=>{
+      return [c('samples','Take a sample lot of 2 Brick tea · free',()=>{
+        gainFreight(s,'tea',2);s.commerce.sampleClaimed=true;log(s,'Reedmarket supplied 2 Brick tea. Sell or barter it down the road.');
+      },s.commerce&&!s.commerce.sampleClaimed),c('starter','Buy starter outfit · 22 crowns',()=>{
         loss(s,'crowns',22);gain(s,'food',4);gain(s,'water',4);starter.forEach(id=>add(s,id));
       },standard),c('offer','Claim Salt Pouch · 0 crowns',()=>{add(s,'salt');s.reportUsed.salt=true;},report(s,0,6)&&!s.reportUsed.salt),
       c('embark','Finish outfitting',()=>{s.phase='dawn';},!overloaded),...refillChoices(s),...shop(s),...discards()];

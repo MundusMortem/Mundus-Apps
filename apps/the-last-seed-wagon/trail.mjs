@@ -1,5 +1,7 @@
+import {freightManifest,marketNews,marketDevelopment} from './trail-trade.mjs';
+import {storyScene} from './trail-stories.mjs';
 import {setupInstallButton} from '../../install.mjs';
-import {act, newGame, decide, choices, upgradeSave, nightly, waterRoom, waterSource, has, score, place, branch, routes, capacity, load, able, labels, traits, contracts, seasons, professions, regions, posts, gear} from './engine.mjs';
+import {deadline,storyDeadline,act, newGame, decide, choices, upgradeSave, nightly, waterRoom, waterSource, has, score, place, branch, routes, capacity, load, able, labels, traits, contracts, seasons, professions, regions, posts, gear} from './engine.mjs';
 import {names, threats, paceInfo} from './data.mjs';
 
 const SAVE='mundus.seed-wagon.v1';
@@ -33,6 +35,7 @@ let draft={season:'Standard',contract:'Standard outfit',crew:[template(0),templa
 let game=null;
 let leader=0;
 let scout=false;
+let freightOpen=false;
 let book;
 function note(text){
   const n=$('notice');n.textContent=text;n.hidden=!text;
@@ -59,6 +62,7 @@ function move(id){
   try{
     const was=game.phase;
     save(act(game,id,{who:lead(),scout}));
+    if(game.phase!==was)freightOpen=false;
     scout=false;
     render(game.phase!==was);
   }catch(err){note(err.message);}
@@ -70,11 +74,11 @@ function open(title,content){
 }
 function renderSetup(){
   const form=node('form',undefined,'panel stack');
-  form.append(node('h2','New expedition'),node('p','Take two seed crates to Highbank. Survive the last camp before the pass closes.','muted'));
+  form.append(node('h2','New expedition'),node('p','Deliver at least one sound seed crate to Highbank and survive the last camp before the pass closes.','muted'));
   const grid=node('div',undefined,'traits');
   for(const [label,key,values] of [
     ['Play mode','mode',['Solo','Co-op','Guided']],
-    ['Season','season',Object.entries(seasons).map(([k,[d]])=>[k,`${k} · Day ${d}`])],
+    ['Season','season',Object.entries(seasons).map(([k,[d]])=>[k,`${k} · Day ${k==='Standard'?storyDeadline:d}`])],
     ['Travelers','size',[1,2,3,4]],
   ]){
     const input=select(values,key==='size'?draft.crew.length:draft[key]);
@@ -134,7 +138,7 @@ const stat=(name,value)=>{const a=node('div');a.append(node('span',name),node('s
 function summary(s){
   const outer=node('section',undefined,'panel route');
   const current=node('div',undefined,'row');
-  current.append(node('strong',`Day ${s.day} / ${seasons[s.season][0]}`),node('span',place(s),'pill'));
+  current.append(node('strong',`Day ${s.day} / ${deadline(s)}`),node('span',place(s),'pill'));
   if(s.weather)current.append(node('span',s.weather,'pill'));
   if(s.scout)current.append(node('span','Scout token','pill'));
   const way=node('div',undefined,'route-list');
@@ -163,6 +167,8 @@ function inventory(s){
   bag.append(node('summary',`Gear (${s.items.length})`));
   for(const item of s.items)bag.append(node('span',labels[item.id]+(gear[item.id].length===3?` · ${item.charges}`:''),'pill'));
   supplies.append(bag);
+  const cargo=freightManifest(s);
+  if(cargo.length)supplies.append(node('p',cargo.join(' · '),'muted'));
   const group=node('section',undefined,'panel');
   group.append(node('h2','Travelers'));
   for(const p of s.crew){
@@ -177,6 +183,7 @@ function inventory(s){
 }
 function sceneText(s){
   if(s.interrupt)return '';
+  if(s.phase==='story')return storyScene(s)?.text;
   if(s.phase==='incident')return book.incidents[s.region][Math.floor(s.incident/2)][s.incident%2];
   if(s.phase==='gate'){
     const page=[11,13,15][s.region];
@@ -271,7 +278,7 @@ function phaseNotes(s){
 }
 function actions(s,panel){
   const leadId=lead();
-  if(s.crew.length>1&&['incident','gate','camp','upkeep','fight','cellarShelf','bell','bellNews','cellarDemand'].includes(s.phase)&&!s.interrupt){
+  if(s.crew.length>1&&['story','incident','gate','camp','upkeep','fight','cellarShelf','bell','bellNews','cellarDemand'].includes(s.phase)&&!s.interrupt){
     const input=select(able(s).map(i=>[i,`${s.crew[i].name} · ${traits.map(t=>s.crew[i].stats[t]).join('/')}`]),leadId);
     input.onchange=()=>{leader=Number(input.value);render();screen.querySelector('.stage select')?.focus();};
     panel.append(field('Lead traveler (Grit / Sense / Heart)',input));
@@ -285,7 +292,7 @@ function actions(s,panel){
     for(const x of list){
       const b=button(x.label,()=>move(x.id),'wide'+(['weather','embark','move','cross','camp','upkeep','night','done','keep'].includes(x.id)?' primary':''));
       b.disabled=!x.ok;b.dataset.action=x.id;
-      const explanation=actionNote(s,x.id);
+      const explanation=x.detail||actionNote(s,x.id);
       if(explanation){
         const row=node('div',undefined,'action-note');
         const detail=node('small',explanation);
@@ -297,19 +304,31 @@ function actions(s,panel){
   };
   const main=node('div',undefined,'actions');
   if(['outfit','arrival'].includes(s.phase)&&!s.interrupt){
-    add(main,all.filter(x=>/^(starter|offer|embark|camp|refill|refill-small)$/.test(x.id)&&(x.ok||['embark','camp'].includes(x.id))));
+    add(main,all.filter(x=>/^(samples|starter|offer|embark|camp|refill|refill-small)$/.test(x.id)&&(x.ok||['embark','camp'].includes(x.id))));
     const trade=node('details');
     trade.open=s.phase==='arrival'||s.items.length===0;
     trade.append(node('summary',`Post trade · ${s.crowns} crowns`));
     const list=node('div',undefined,'actions');
-    add(list,all.filter(x=>!(/^(starter|offer|embark|camp|refill|refill-small|drop:|lose:|seed:)/.test(x.id))&&x.ok));
+    add(list,all.filter(x=>!(/^(samples|starter|offer|embark|camp|refill|refill-small|drop:|lose:|seed:|freight-)/.test(x.id))&&x.ok));
     if(!list.children.length)list.append(node('p','No affordable trades.','muted'));
     trade.append(list);main.append(trade);
+    if(s.commerce){
+      const market=node('details');
+      market.open=freightOpen;
+      market.ontoggle=()=>{freightOpen=market.open;};
+      market.append(node('summary',`Freight market · ${s.commerce.margin} crowns net on sales`));
+      const news=marketNews(s,s.region);
+      if(news)market.append(node('p',news,'muted'));
+      if(marketDevelopment(s,s.region)>=12)market.append(node('p','A second stall is open. Larger lots are available.','muted'));
+      const goods=node('div',undefined,'actions');
+      add(goods,all.filter(x=>/^freight-(buy|sell):/.test(x.id)));
+      market.append(goods);main.append(market);
+    }
     const pack=node('details');pack.open=load(s)>capacity(s);
     pack.append(node('summary','Repack or leave cargo'));
     const packList=node('div',undefined,'actions');
-    add(packList,all.filter(x=>/^(drop:|lose:|seed:)/.test(x.id)&&x.ok));pack.append(packList);main.append(pack);
-  }else add(main,all.filter(x=>x.ok));
+    add(packList,all.filter(x=>/^(drop:|lose:|seed:|freight-drop:)/.test(x.id)&&x.ok));pack.append(packList);main.append(pack);
+  }else add(main,all.filter(x=>x.ok||s.phase==='story'));
   panel.append(main);
 }
 function render(focus=false){
@@ -322,7 +341,7 @@ function render(focus=false){
   toolbar.firstChild.disabled=['end','outfit'].includes(s.phase)||!!s.interrupt;
   const panel=node('section',undefined,'panel stack stage');panel.tabIndex=-1;
   const overloaded=load(s)>capacity(s);
-  const titleText=s.interrupt?interruptTitle[s.interrupt.kind]:overloaded&&s.phase!=='end'?'Repack the load':title[s.phase];
+  const titleText=s.interrupt?interruptTitle[s.interrupt.kind]:overloaded&&s.phase!=='end'?'Repack the load':s.phase==='story'?storyScene(s)?.title:title[s.phase];
   panel.append(node('h2',titleText));
   if(overloaded&&s.phase!=='end')panel.append(node('p',`Leave ${load(s)-capacity(s)} slot(s) of cargo before proceeding.`));
   const details=sceneText(s);
@@ -343,7 +362,8 @@ function render(focus=false){
     panel.append(button('New expedition',reset,'primary'));
   }else actions(s,panel);
   const recent=s.log.at(-1);
-  if(recent&&!['outfit','dawn'].includes(s.phase))panel.append(node('small',recent.message));
+  if(s.stories?.aftermath&&!['outfit','dawn','story'].includes(s.phase))panel.append(node('p',s.stories.aftermath,'muted'));
+  else if(recent&&!['outfit','dawn'].includes(s.phase))panel.append(node('small',recent.message));
   const grid=node('div',undefined,'grid');grid.append(panel,inventory(s));
   screen.replaceChildren(status,toolbar,grid);
   if(focus)panel.focus({preventScroll:true});
@@ -434,6 +454,9 @@ function reset(){
 }
 function rulebook(){
   const body=node('div');
+  const appRules=node('details');
+  appRules.append(node('summary','Current campaign rules'),node('p','New Standard expeditions have 25 days and need at least one sound seed crate. Roadside stories can change post prices and demand. A full freight lot uses one cargo slot. Selling to a post increases its trade over time.'));
+  body.append(appRules);
   for(const [page,lines] of book.rules.entries()){
     const sub=node('details',undefined,'rule-page');
     sub.append(node('summary',`${page+2}. ${lines[0]}`));

@@ -110,18 +110,18 @@ export const trouble = {
   water:['Water hazard','Find a safe source', 'Sense'],
 };
 export const incidents = {
-  prairie:[['A funnel cloud cuts across the grass.', 'camp'],['A lost steer bellows from a sinkhole.', 'animal'],['A survey stake points to a buried cistern.', 'water']],
-  willow:[['A storm brings a willow down over the trail.', 'path'],['A deer snagged in a fence thrashes near the mules.', 'animal'],['A fisher offers a basket of smoked carp.', 'deal']],
-  salt:[['The crust cracks beneath a wheel.', 'wheel'],['A salt spirit asks for its missing measure.', 'deal'],['A skin of hard mud covers a shallow pool.', 'water']],
-  fen:[['The water rises around an old toll post.', 'path'],['A fen fever leaves a passenger shaking.', 'injury'],['A river spirit wants salt for passing its bell.', 'deal']],
-  orchard:[['A windfall lies beyond a broken orchard gate.', 'find'],['An orchard worker waves from a collapsed cart.', 'people'],['A branch cracks across the wagon cover.', 'supply']],
-  coal:[['A coal wagon leaves a deep rut in the road.', 'wheel'],['A shift of miners asks for a ride out.', 'people'],['Dust gets into the stoppered water cask.', 'water']],
-  pine:[['A snapped pine leaves a dry hollow beneath its roots.', 'camp'],['A sawyer has left a marked stack of scrap.', 'find'],['A wolf pack shadows the last animal.', 'animal']],
-  stone:[['A loose bridge plank begins to tip.', 'wheel'],['A giant asks for repair parts to keep the bridge open.', 'deal'],['Old stone steps lead up to a sheltered ledge.', 'camp']],
-  ash:[['Ash rams are crossing to their seasonal pasture.', 'animal'],['Ash darkens the sky before sunset.', 'camp'],['A herder lost in the ash calls out from a ditch.', 'people']],
-  alpine:[['A whiteout buries the next route marker.', 'path'],['A load strap snaps on the grade.', 'supply'],['A traveler slips on black ice.', 'injury']],
-  river:[['A stranded flatboat crew ties up beside your camp.', 'people'],['A wicker basket washes up on the bank.', 'find'],['A river spirit demands rent for the towpath.', 'deal']],
-  coast:[['The tide cuts off the marked ford.', 'path'],['Salt spray gets under a crate lid.', 'supply'],['A tide pool feeds a small freshwater seep.', 'water']],
+  prairie:[['The drover ahead cuts his lead rope and points at a funnel cloud. Two of his mules bolt toward a dry creek. Your crew has about a minute to get the wagon below the bank.', 'camp'],['A lost steer bellows from a sinkhole.', 'animal'],['A survey stake points to a buried cistern.', 'water']],
+  willow:[['A storm has brought a willow across the road. A woman in a ferry apron is balancing a crate of eggs on the far side. She knows a way through, but the gap won’t take an axle.', 'path'],['A deer snagged in a fence thrashes near the mules.', 'animal'],['A fisher offers a basket of smoked carp.', 'deal']],
+  salt:[['A wheel punches through the white crust. Your driver can hear water moving below the hub. A pair of old ruts bend away from the spot and stop beside a broken axle.', 'wheel'],['A salt spirit asks for its missing measure.', 'deal'],['A skin of hard mud covers a shallow pool.', 'water']],
+  fen:[['The ferryman’s daughter has painted the flood marks on the old toll post. This morning’s line is already under water. She tells you her father left the punt tied behind the reeds last night.', 'path'],['A fen fever leaves a passenger shaking.', 'injury'],['A river spirit wants salt for passing its bell.', 'deal']],
+  orchard:[['A grower named Ren is knocking the bruised apples from a wagonload before they rot the rest. He’ll let you rake up the windfalls if you can reach the other side of his broken gate.', 'find'],['An orchard worker waves from a collapsed cart.', 'people'],['A branch cracks across the wagon cover.', 'supply']],
+  coal:[['A coal wagon leaves a deep rut in the road.', 'wheel'],['A pay clerk is leading a whole shift of miners down the road. Their company wagon left during the night. One of them offers you his pay voucher if you can take him as far as the next post.', 'people'],['Dust gets into the stoppered water cask.', 'water']],
+  pine:[['A snapped pine leaves a dry hollow beneath its roots.', 'camp'],['Someone has stacked offcuts in the lee of a fallen pine. One board has a repair-yard stamp and a note scratched in charcoal. A sawyer is offering to trade good timber for news of her apprentice.', 'find'],['A wolf pack shadows the last animal.', 'animal']],
+  stone:[['A loose bridge plank begins to tip.', 'wheel'],['The bridge keeper is a giant with a carpenter’s apron made from sailcloth. She lowers a snapped hinge into the road where you can see it. “I can keep it open for the next wagon,” she says, “if this one brings me something better.”', 'deal'],['Old stone steps lead up to a sheltered ledge.', 'camp']],
+  ash:[['A herder has tied strips of red cloth to the fence posts. The ash rams are taking their usual path down the valley, but one lamb is on the wrong side. Its mother has stopped the whole herd in the road.', 'animal'],['Ash darkens the sky before sunset.', 'camp'],['A herder lost in the ash calls out from a ditch.', 'people']],
+  alpine:[['Your wheel tracks disappear before the rear traveler can reach them. A snowline courier is hammering on a marker buried at his waist. He says the next one ought to have a brass cap. He’s been looking for an hour.', 'path'],['A load strap snaps on the grade.', 'supply'],['A traveler slips on black ice.', 'injury']],
+  river:[['A flatboat crew ties up beside your camp with half a rudder. Their youngest hand recognizes the flour stamp on your bags. His sister baked for the convoy that went through before the flood.', 'people'],['A wicker basket washes up on the bank.', 'find'],['A river spirit demands rent for the towpath.', 'deal']],
+  coast:[['A fish cart is standing axle-deep in the ford. Its owner is still trying to fetch his scales while the tide comes in. The road stakes beyond him look like they were put in at low tide.', 'path'],['Salt spray gets under a crate lid.', 'supply'],['A tide pool feeds a small freshwater seep.', 'water']],
 };
 
 export const variations = [

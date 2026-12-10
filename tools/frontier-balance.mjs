@@ -85,7 +85,7 @@ for(const style of ['good','random','poor']){
  stats[style]={win:0,late:0,drained:0,down:0,timeout:0,days:0,by:{}};
  for(let i=0;i<count;i++){
    const contract=Object.keys(contracts)[i%6];
-   const s=newFrontier('Crossing',contract,seedGroup+'-'+i);
+   const s=newFrontier('Crossing',contract,seedGroup+'-'+i,{tradeStories:false});
    const r=random(i+765345);
    for(let j=0;j<1300&&s.phase!=='end';j++){
      const crew=able(s);

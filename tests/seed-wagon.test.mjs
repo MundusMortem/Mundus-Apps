@@ -23,11 +23,13 @@ test('finish a complete expedition across all three regions',()=>{
   while(s.phase!=='end'){
     s=doIt(s,'weather');
     s=doIt(s,s.post?'Steady:1':'Steady');
+    if(s.phase==='story')s=doIt(s,'story:2');
     s=doIt(s,'move');
     if(s.phase==='gate'){
       const action=['clear','food','offer-food'][s.region];
       s=doIt(s,action);
       s=doIt(s,'cross');
+      if(s.phase==='story')s=doIt(s,'story-follow');
     }
     if(s.phase==='arrival'){
       if(s.chores && s.region!==3 && s.crowns===0 && !s.jobs[s.region]){
