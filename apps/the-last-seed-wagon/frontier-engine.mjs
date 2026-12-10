@@ -58,7 +58,9 @@ function takeLoss(s,why){
 }
 function makeJob(s,type,dest){
   const [name,description,count,reward]=contracts[type];
-  const days=s.mode==='Career'?(type==='medicine'?23:30):type==='medicine'?(normalRules(s)?s.limit-12:74):s.limit;
+  const days=s.mode==='Career'?(type==='medicine'?23:30):
+    type==='medicine'?(normalRules(s)?s.limit-12:74):
+    type==='seed'&&s.stories&&s.mode==='Crossing'?96:s.limit;
   return {type,name,description,dest,origin:s.town,total:count,remaining:type==='salvage'?0:count,count,reward,
     due:s.mode==='Career'?s.day+days-1:days,openMargin:s.margin+(s.commerce?.margin??0),picked:type!=='salvage',start:s.day,diverted:false,
     milestones:s.mode==='Career'?[]:[{stage:4,done:false},{stage:7,done:false}],

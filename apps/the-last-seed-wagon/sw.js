@@ -1,5 +1,5 @@
 const PREFIX = 'mundus-seed-wagon-';
-const CACHE = PREFIX + 'v5';
+const CACHE = PREFIX + 'v6';
 const FILES = [
   './', './index.html', './trail.css', './trail.mjs', './engine.mjs', './data.mjs', './book.json', './old-wagon.svg',
   './frontier.html', './frontier.css', './frontier.mjs', './frontier-engine.mjs', './frontier-world.mjs',

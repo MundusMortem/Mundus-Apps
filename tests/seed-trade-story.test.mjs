@@ -54,6 +54,7 @@ test('a classic choice survives reload, resolves later, and changes local demand
 test('frontier can sell freight at arrival before the harder seed win is scored',()=>{
   const s=newFrontier('Crossing','seed','freight-final');
   assert.equal(deliveryMinimum(s),5);
+  assert.equal(s.job.due,96);
   Object.assign(s,{phase:'delivery',town:s.job.dest});
   gainFreight(s,'cups',3);
   assert.ok(getOptions(s).some(a=>a.id==='freight-sell:cups'));
