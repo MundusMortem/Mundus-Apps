@@ -81,15 +81,17 @@ export async function downloadStudyPdf(model) {
     paragraph(`${label}  ${text}`, { color: verse === model.passage.focus ? RED : DARK, after: .85 });
   }
 
-  heading('Commentary');
-  if (model.notes.length) {
-    paragraph(model.source.name, { size: 9, fontName: 'helvetica', style: 'bold', height: 4.4 });
-    for (const note of model.notes) {
+  for (const [title, source, notes] of [
+    ['Commentary', model.source.name, model.notes],
+    ['Second perspective', model.perspective.name, model.perspective.notes],
+  ]) {
+    heading(title);
+    paragraph(source, { size: 9, fontName: 'helvetica', style: 'bold', height: 4.4 });
+    for (const note of notes) {
       paragraph(note.ref, { size: 9.5, color: RED, height: 4.4 });
       for (const text of note.paragraphs) paragraph(text);
     }
-  } else {
-    paragraph('No Tyndale note covers this passage.');
+
   }
 
   heading('Study guide');
@@ -97,9 +99,10 @@ export async function downloadStudyPdf(model) {
 
   heading('Sources and reading link');
   paragraph('Scripture: Berean Standard Bible, public domain.', { size: 8.5, height: 4, link: 'https://berean.bible/downloads.htm' });
-  if (model.source.publicDomain) {
-    paragraph('Commentary: Matthew Henry’s Concise Commentary on the Whole Bible, public domain.', { size: 8.5, height: 4, link: model.source.url });
-  } else {
+  if (model.source.publicDomain || model.perspective.name.startsWith('Matthew Henry')) {
+    paragraph('Commentary: Matthew Henry’s Concise Commentary on the Whole Bible, public domain.', { size: 8.5, height: 4, link: 'https://github.com/lyteword/mhenry-concise' });
+  }
+  if (!model.source.publicDomain) {
     paragraph('Adapted from Tyndale Open Study Notes © 2022 Tyndale House Publishers, CC BY-SA 4.0. The original work is available free at tyndaleopenresources.com. Reference labels and text formatting have been adapted.', { size: 8.5, height: 4, link: model.source.url });
     paragraph('Creative Commons Attribution-ShareAlike 4.0', { size: 8.5, color: RED, height: 4, link: 'https://creativecommons.org/licenses/by-sa/4.0/' });
   }

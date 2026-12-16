@@ -1,3 +1,5 @@
+import { closeReading } from './close-readings.mjs';
+
 const DAY = 86_400_000;
 const EPOCH = Date.UTC(2026, 0, 1);
 const UINT32 = 0x1_0000_0000;
@@ -80,7 +82,7 @@ export function reference(name, first, last = first) {
 
 const position = (chapter, verse) => chapter * 1000 + verse;
 
-export function commentaryFor(notes, passage) {
+function rankedNotes(notes, passage) {
   const [a, b] = passage.verses[0];
   const [c, d] = passage.verses.at(-1);
   const start = position(a, b);
@@ -100,7 +102,11 @@ export function commentaryFor(notes, passage) {
     const focusMatch = note.start <= focus && note.end >= focus;
     return (focusMatch ? 4_000_000 : 0) + overlap * 2 - (note.end - note.start);
   };
-  const ordered = matching.sort((left, right) => score(right) - score(left));
+  return matching.sort((left, right) => score(right) - score(left));
+}
+
+export function commentaryFor(notes, passage) {
+  const ordered = rankedNotes(notes, passage);
   const best = ordered[0];
   if (!best) return [];
   // Prefer a second note with a different range and a narrower, local reading.
@@ -108,6 +114,24 @@ export function commentaryFor(notes, passage) {
     (note.start !== best.start || note.end !== best.end) && note.end - note.start <= 1000
   ));
   return [best.note, ...(second ? [second.note] : [])];
+}
+
+export function secondPerspective(code, name, passage, henry) {
+  const reading = closeReading(code, passage);
+  if (reading) {
+    return { name: 'A close reading', notes: [{
+      ref: reference(name, passage.verses[0], passage.verses.at(-1)), paragraphs: [reading],
+    }] };
+  }
+  const notes = [];
+  let length = 0;
+  // Combine short entries (especially proverbs) within the displayed passage.
+  for (const { note: [a, b, c, d, paragraphs] } of rankedNotes(henry, passage)) {
+    notes.push({ ref: reference(name, [a, b], [c, d]), paragraphs });
+    length += paragraphs.join(' ').length;
+    if (length >= 600) break;
+  }
+  return { name: 'Matthew Henry’s Concise Commentary', notes };
 }
 
 function lens(book, passage) {
@@ -126,23 +150,126 @@ function lens(book, passage) {
   return 'narrative';
 }
 
-const LENSES = {
-  list: 'What pattern do you see in who or what is listed? Which detail breaks that pattern, or receives extra attention?',
-  law: 'Which detail helps you see why these instructions were given? What purpose can you infer, and where are you less certain?',
-  poetry: 'Which image, contrast, or repeated phrase carries the most weight here? What would change if you restated it as plain prose?',
-  vision: 'Which details does the passage explain for you, and which does it leave open? How does that distinction affect your reading of its images?',
-  prophecy: 'Who is being addressed, and what response does the passage seek from them? Which words help you infer that?',
-  letter: 'What concern might have prompted these words? Trace how the author moves from a reason or example to what the readers are asked to believe or do.',
-  narrative: 'How does this scene move from its opening to its ending? Which action, statement, or detail most changes how you understand what happened?',
+// Prefer complete clauses. Keep long extracts short enough to read alongside the verse.
+function excerpt(text, limit = 14) {
+  const words = text.trim().replace(/[“”]/g, '').split(/\s+/);
+  const fragment = words.slice(0, limit).join(' ').replace(/[,;:.!?—]+$/, '');
+  return `“${fragment}${words.length > limit ? '…' : ''}”`;
+}
+
+function observation(text, ref, genre) {
+  const quote = excerpt(text.replace(/^\.\.\.\s*/, "").split(/(?<=[.!?])\s/)[0], 21);
+  if (/cubits?|shekels?|ephahs?|talents?/.test(text)) return `Which details in ${ref} can you reconstruct from the quantities given? What might go wrong if someone had to estimate them?`;
+  if (/\b(?:good|bad) fruit\b/i.test(text)) return `What does the fruit in ${ref} tell you about the tree that produced it? How would you apply that test to the people described here?`;
+  if (/\b(?:blessed|blessings?)\b/i.test(text)) return `Who gives or receives the blessing in ${ref}? How does ${quote} shape what you understand a blessing to be?`;
+  if (/\b(?:how long|why have you)\b/i.test(text)) return `What does the speaker already expect of the listener in ${ref} to be able to ask ${quote}?`;
+  const question = text.match(/[^.?!“”]*\?/u)?.[0].trim();
+  if (question?.length > 12) return `Who is expected to answer ${excerpt(question, 24)} in ${ref}? What would an honest answer reveal?`;
+  const contrast = text.match(/^(.{8,}?)[,;.!]?\s+(?:but|yet|rather)\s+(.{6,})/is);
+  if (contrast) return `In ${ref}, what changes between ${excerpt(contrast[1], 16)} and ${excerpt(contrast[2], 16)}? Who or what accounts for the difference?`;
+  const comparison = text.match(/\blike (?!to\b)([^,.;!?\n]+)/i);
+  if (comparison) return `In ${ref}, which qualities of ${excerpt(comparison[1])} carry over in the comparison? Where would you stop pressing the image?`;
+  const reason = text.match(/\b(because|so that|in order (?:to|that)|for fear that)\s+(.+)/is);
+  if (reason) return `What does ${excerpt(reason[0])} explain in ${ref}? How would you read the preceding words without that explanation?`;
+  if (/^(?:Therefore|Thus|For this reason|So then)\b/i.test(text)) return `What earlier event or argument leads to ${excerpt(text)} in ${ref}? Which step in that connection is easiest to miss?`;
+  if (/\bif\b/i.test(text)) return `In ${ref}, where does the condition beginning ${excerpt(text.slice(text.search(/\bif\b/i)), 9)} end? What depends on it?`;
+  if (/\b(?:do not|must not|shall not|never)\b/i.test(text)) return `What possibility does ${ref} rule out with ${quote}? Who would be affected if it happened?`;
+  if (/\b(?:said|replied|answered|asked|cried|declared)\b/i.test(text) && /[“”]/.test(text)) return `In ${ref}, who speaks the words ${excerpt(text.replace(/^\.\.\.\s*/, "").split('“').at(-1))}? What does the listener know at this point?`;
+  return {
+    list: `Where does ${quote} fit in the sequence in ${ref}? What ties this entry to the ones around it?`,
+    law: `Who would have to act on ${quote} in ${ref}? What practical difference would changing one detail make?`,
+    poetry: `Read ${ref} aloud. Which words echo or challenge ${quote}, and how does that shape the tone?`,
+    letter: `What might a reader have believed before hearing ${quote} in ${ref}? How does the writer address that belief?`,
+    vision: `In ${ref}, what could an observer actually see or hear in ${quote}? Which parts require interpretation?`,
+    prophecy: `Who has most at stake in ${quote} in ${ref}? What in the surrounding message tells you that?`,
+    narrative: [
+      `What does ${quote} in ${ref} lead you to expect next? Which detail in the passage confirms or upsets that expectation?`,
+      `What would a reader miss about this scene if the words ${quote} in ${ref} were left out?`,
+      `In ${ref}, what does ${quote} tell us directly? What might we be tempted to assume about the people involved?`,
+    ][text.length % 3],
+  }[genre];
+}
+
+// Key editorial questions to section boundaries so similar imagery elsewhere
+// (e.g. poles for the table and the ark) cannot trigger the wrong question.
+const sectionQuestions = {
+  'GEN 8:6': 'Compare what Noah learns from the raven, the dove’s empty return, the olive leaf, and the final silence. Why might he need more than one sign?',
+  'EXO 25:10': 'Why might the poles have to stay in the rings even when the ark is at rest? How does that instruction fit the life of a traveling people?',
+  'EXO 25:23': 'The table has fittings for travel, yet the bread must be before God continually. How do those details fit together?',
+  'JOS 9:1': 'How do the bread and wineskins become evidence for a false story? What other way of testing the story does the narrator mention?',
+  'PSA 1:1': 'How do the water that feeds the tree and the wind that carries the chaff shape the two images of stability and vulnerability?',
+  'PSA 23:1': 'As the path leads into the valley, how does the speaker address the shepherd? What difference does that change in address make?',
+  'PSA 119:1': 'What does the speaker ask God to do that the speaker also resolves to do? How do those prayers and promises fit together?',
+  'PRO 31:10': 'Which parts of the woman’s work are visible at the city gates? Which would only her household be likely to see?',
+  'AMO 1:1': 'What effect does the repeated count of three offenses and then four have as the accusations move from nation to nation?',
+  'MAT 7:15': 'Why might fruit be a better test of a prophet than outward appearance? How much time would that test require?',
+  'MAT 13:1': 'What stays the same as the seed lands in different places? At what stage does each unsuccessful planting fail?',
+  'MAT 13:18': 'Which hearers show signs of growth at first? How does Jesus distinguish a quick response from a fruitful one?',
+  'MRK 4:1': 'How does the size of the final harvest affect the way you reckon the seed lost along the path, among rocks, and among thorns?',
+  'MRK 4:13': 'Where does the pressure on each hearer come from? Which dangers to growth might initially look desirable?',
+  'LUK 8:4': 'What difference does perseverance make for the seed in good soil? Compare how long the other hearers hold on to the word.',
+  'ROM 4:1': 'Why does it matter to Paul whether Abraham was counted righteous before or after circumcision? Who can now claim him as a father?',
+  'ROM 8:1': 'What does Paul say the law could not do, and how does he connect God’s action in Christ with the way people walk?',
+  '1CO 15:12': 'Follow Paul’s argument if the dead are never raised. Which consequence affects his own credibility, and which affects those who have died?',
+  '1CO 15:20': 'What does the image of firstfruits imply about the timing and certainty of the rest of the harvest?',
+  '1CO 15:35': 'What continuity does Paul see between a seed and the plant that grows from it? What changes when he applies the image to the body?',
+  'EPH 2:1': 'Why does Paul exclude works as a ground for boasting and then describe good works as the purpose of our creation in Christ?',
+  'JAS 2:14': 'What does the example of a neighbor without clothes or food reveal about the difference between speaking a blessing and meeting a need?',
 };
 
-export function studyQuestions(book, passage, focusRef, hasNotes) {
-  const place = passage.verses.length > 1 ? 'How do the surrounding verses shape what it means?' : 'What clues in the wording help you understand it?';
-  return [
-    `What word or detail in ${focusRef} would you give extra attention to on a second reading? ${place}`,
-    LENSES[lens(book, passage)],
-    hasNotes
-      ? 'Choose one claim from the commentary. Which words in the passage support that reading, and what question does the note leave open?'
-      : 'What would you want to know about the setting, speaker, or audience before drawing a conclusion from this passage?',
+function connection(book, passage, genre) {
+  const { verses, focus } = passage;
+  const start = verses[0], end = verses.at(-1);
+  const label = verse => `${verse[0]}:${verse[1]}`;
+  const editorial = sectionQuestions[book + ' ' + label(start)];
+  if (editorial) return editorial;
+
+  // Find a shared word and the most distant verse that uses it.
+  const words = focus[2].match(/[\p{L}]{4,}/gu) || [];
+  const links = words.filter(word => !/^(?:according|between|himself|themselves|yourselves|another|anything|everything|something|because|without|around|again|away|down|back|even|throughout|until|many|though|while|would|therefore|that|this|these|those|there|their|they|them|what|when|where|which|with|from|have|been|will|shall|your|into|then|also|were|said|about|before|after|would|because|through|among|against|upon|other|every|over|some|more|than|only|must|whom|come|came|went|made|does|each|thus|unto|like)$/i.test(word))
+    .map(word => {
+      const pattern = new RegExp(`\\b${word}\\b`, 'i');
+      const matches = verses.filter(v => v !== focus && pattern.test(v[2]));
+      return { word, matches };
+    }).filter(link => link.matches.length)
+    .sort((a, b) => a.matches.length - b.matches.length || b.word.length - a.word.length);
+  if (links.length) {
+    const { word, matches } = links[0];
+    const distance = v => Math.abs(verses.indexOf(v) - verses.indexOf(focus));
+    const other = distance(matches[0]) > distance(matches.at(-1)) ? matches[0] : matches.at(-1);
+    const refs = [focus, other].sort((a,b) => a[0]-b[0] || a[1]-b[1]).map(label).join(' and ');
+    if (genre === 'poetry') return `Compare “${word}” in ${refs}. How does the image or idea develop between the two lines?`;
+    if (genre === 'list') return `Compare the entries in ${refs}. Why does “${word}” appear in both, and what distinguishes them?`;
+    if (/^(?:days?|months?|years?|times?|hours?)$/i.test(word)) return `Trace the time markers in ${refs}. What happens in the interval, and why might the length of the wait matter?`;
+    if (genre === 'law') return `How do the two instructions involving “${word}” in ${refs} work together? What would be left uncertain if you had only one of them?`;
+    if (genre === 'letter') return `Follow the word “${word}” through ${refs}. Does the second use supply a reason, a consequence, or a new part of the argument?`;
+    if (genre === 'prophecy') return `Compare the two mentions of “${word}” in ${refs}. What response might the repetition draw from the original audience?`;
+    if (/^[A-Z]/.test(word)) return `What does each mention of “${word}” in ${refs} add to the account? How does your understanding change between them?`;
+    return `When “${word}” reappears in ${refs.split(' and ')[1]}, what does it bring to mind from ${refs.split(' and ')[0]}? Why might that connection matter?`;
+  }
+  const other = focus === end ? start : end;
+  const detail = excerpt(other[2], 10);
+  if (genre === 'law') return `How does ${detail} (${label(other)}) affect the way the instruction in ${label(focus)} would be carried out?`;
+  if (genre === 'poetry') return `How does the contrast or echo between ${label(focus)} and ${detail} (${label(other)}) affect the mood of the poem?`;
+  if (genre === 'letter') return `How would you explain the link between ${label(focus)} and ${detail} (${label(other)}) to someone hearing this letter for the first time?`;
+  return `How does ${detail} (${label(other)}) change the way you understand ${label(focus)}? What connection does the reader have to supply?`;
+}
+
+export function studyQuestions(book, passage, focusRef, notes) {
+  const genre = lens(book, passage);
+  const [chapter, verse, text] = passage.focus;
+  const claim = notes.flatMap(note => note.paragraphs).join(' • ').split(/ • |(?<=[.!?])\s+(?=[A-Z“])/)
+    .map(line => line.replace(/^[^:.]{1,45}: /, ''))
+    .find(line => !/\b(?:NLT|KJV|Hebrew text|Greek text)\b/.test(line) && line.length >= 30 && line.length <= 155 && !/[(:]$/.test(line));
+  const subject = claim ? excerpt(claim, 30) : excerpt(text);
+  const reflection = claim ? [
+    `The commentary says ${subject}. Which detail in the reading best supports this interpretation? What would you qualify?`,
+    `How does the commentary’s statement ${subject} affect your reading of ${focusRef}? What would you still want to check?`,
+    `Consider the commentary’s observation ${subject}. How much could you infer from the passage alone, and what depends on background knowledge?`,
+    `If someone questioned the commentary’s point ${subject}, which verse would you discuss with them first, and why?`,
+  ] : [
+    `How would you explain ${subject} to someone today? Which detail from the commentary would help you avoid a misunderstanding?`,
+    `Where might a reader today misapply ${subject}? How does the commentary help you test that application?`,
   ];
+  return [observation(text, focusRef, genre), connection(book, passage, genre), reflection[(chapter + verse) % reflection.length]];
 }

@@ -1,10 +1,10 @@
 import { setupInstallButton } from '../../install.mjs';
-import { commentaryFor, findPassage, parseDay, reference, shiftDay, studyQuestions, utcDate, verseForDay } from './study.mjs';
+import { commentaryFor, secondPerspective, findPassage, parseDay, reference, shiftDay, studyQuestions, utcDate, verseForDay } from './study.mjs';
 
 const byId = id => document.getElementById(id);
 const view = Object.fromEntries([
   'readingDate', 'openDate', 'previousDay', 'today', 'nextDay', 'loading', 'reading', 'failed', 'retry',
-  'passageReference', 'passageHeading', 'focusReference', 'verseText', 'esvLink', 'notes', 'sourceLabel', 'sourceLink', 'questions',
+  'passageReference', 'passageHeading', 'focusReference', 'verseText', 'esvLink', 'notes', 'sourceLabel', 'sourceLink', 'questions', 'perspectiveLabel', 'perspective',
   'dateDialog', 'dateForm', 'dateInput', 'shareButton', 'shareDialog', 'sharePassage', 'shareHeading',
   'shareDate', 'nativeShare', 'copyLink', 'downloadPdf', 'shareAddress', 'shareStatus',
 ].map(id => [id, byId(id)]));
@@ -66,24 +66,14 @@ function displayScripture(passage) {
   view.verseText.replaceChildren(fragment);
 }
 
-function displayNotes(notes) {
-  if (!notes.length) {
-    view.notes.replaceChildren(textElement('p', 'No Tyndale note covers this passage.', 'note'));
-    return;
-  }
-  view.notes.replaceChildren(...notes.map(({ ref, paragraphs }, index) => {
+function displayNotes(container, notes) {
+  container.replaceChildren(...notes.map(({ ref, paragraphs }) => {
     const entry = document.createElement('div');
     entry.className = 'note';
     const content = document.createElement('div');
     content.className = 'note-content';
     content.append(...paragraphs.map(paragraph => textElement('p', paragraph)));
-    if (index === 0) {
-      entry.append(textElement('p', ref, 'note-range'), content);
-    } else {
-      const details = document.createElement('details');
-      details.append(textElement('summary', ref, 'note-range'), content);
-      entry.append(details);
-    }
+    entry.append(textElement('p', ref, 'note-range'), content);
     return entry;
   }));
 }
@@ -98,7 +88,9 @@ function render(model) {
   displayScripture(model.passage);
   view.sourceLabel.textContent = model.source.name;
   view.sourceLink.href = model.source.url;
-  displayNotes(model.notes);
+  displayNotes(view.notes, model.notes);
+  view.perspectiveLabel.textContent = model.perspective.name;
+  displayNotes(view.perspective, model.perspective.notes);
   view.questions.replaceChildren(...model.questions.map(question => textElement('li', question)));
 }
 
@@ -124,13 +116,14 @@ async function loadDay(day) {
     const data = lastBook?.code === code ? lastBook.data : await Promise.all([
       json(`./data/${code}.json`),
       json(`./data/${code}-notes.json`),
+      json(`./data/${code}-henry.json`),
     ]);
     if (requestedDay !== day) return;
     lastBook = { code, data };
     navigator.serviceWorker?.ready.then(registration => {
       registration.active?.postMessage({ type: 'cache-book', code });
     });
-    const [sections, allNotes] = data;
+    const [sections, allNotes, henry] = data;
     const passage = findPassage(sections, index);
     const focusRef = reference(name, passage.focus);
     const ref = reference(name, passage.verses[0], passage.verses.at(-1));
@@ -143,7 +136,8 @@ async function loadDay(day) {
       paragraphs,
     }));
     current = { day, dateLabel: fullDate.format(time), ref, focusRef, passage, notes, source, url: urlFor(day),
-      questions: studyQuestions(code, passage, focusRef, notes.length > 0) };
+      perspective: secondPerspective(code, name, passage, henry),
+      questions: studyQuestions(code, passage, focusRef, notes) };
     render(current);
     view.loading.hidden = true;
     view.reading.hidden = false;

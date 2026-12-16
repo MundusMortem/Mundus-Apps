@@ -52,8 +52,7 @@ h1, h2, p { margin: 0; }
 .note-range { margin-bottom: .45rem; color: #f5b4bf; font-size: .875rem; font-weight: 650; }
 .note p:not(.note-range), .note-content p { color: #e1d8df; font-size: 1rem; line-height: 1.62; }
 .note-content p + p { margin-top: .65rem; }
-.note summary, .page-footer summary { cursor: pointer; }
-.note details .note-content { margin-top: .6rem; }
+.page-footer summary { cursor: pointer; }
 .source-link { display: inline-block; margin-top: .6rem; }
 .questions ol { list-style: none; counter-reset: question; display: grid; gap: .85rem; margin: 1.1rem 0 0; padding: 0; }
 .questions li { counter-increment: question; display: grid; grid-template-columns: 1.45rem minmax(0, 1fr); align-items: start; gap: .65rem; color: #e8dfe4; font-size: 1rem; line-height: 1.5; }

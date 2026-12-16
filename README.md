@@ -50,7 +50,10 @@ section. One-verse sections include their immediate neighbors.
   separately, and flattens inline links and formatting to plain text.
 - [Matthew Henry’s Concise Commentary on the Whole Bible](https://github.com/lyteword/mhenry-concise/tree/a6203191a402166dc3be5286aaf66e4ce3c3f4aa)
   is in the public domain. The app uses this CC0 Markdown edition for passages
-  without a matching Tyndale note.
+  without a matching Tyndale note and for the second perspective elsewhere.
+  Original close readings supply the second perspective when Henry is already
+  the primary commentary or the entry is brief or absent. Study questions use
+  local rules based on verse language, section references and commentary.
 - The app vendors jsPDF 4.2.0 and DejaVu Serif for local PDF downloads. Their
   notices are in `apps/passage-of-the-day/vendor/`.
 

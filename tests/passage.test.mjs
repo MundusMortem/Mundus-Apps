@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { commentaryFor, findPassage, parseDay, reference, studyQuestions, utcDate, verseForDay } from '../apps/passage-of-the-day/study.mjs';
+import { commentaryFor, findPassage, parseDay, reference, secondPerspective, shiftDay, studyQuestions, utcDate, verseForDay } from '../apps/passage-of-the-day/study.mjs';
 
 function data(name) {
   return JSON.parse(readFileSync(new URL(`../apps/passage-of-the-day/data/${name}.json`, import.meta.url)));
@@ -23,6 +23,8 @@ test('every published numbered verse is drawn once per full UTC cycle', () => {
     assert.equal(seen.size, total);
   }
   assert.deepEqual(verseForDay(books, '2026-11-21'), { code: 'NEH', name: 'Nehemiah', index: 402, count: total });
+  assert.equal(shiftDay('2026-01-01', total), '2111-02-11');
+  assert.notDeepEqual(verseForDay(books, '2026-01-01'), verseForDay(books, '2111-02-11'));
   assert.equal(parseDay('2026-02-29'), null);
   assert.notEqual(parseDay('2028-02-29'), null);
 });
@@ -32,6 +34,7 @@ test('each reading contains its selected verse and commentary with an overlappin
   for (const [code, name, count] of books) {
     const sections = data(code);
     const notes = data(`${code}-notes`);
+    const henry = data(`${code}-henry`);
     const all = sections.flatMap(([, verses]) => verses);
     assert.equal(all.length, count);
     assert.equal(new Set(all.map(verse => reference(name, verse))).size, count);
@@ -42,7 +45,12 @@ test('each reading contains its selected verse and commentary with an overlappin
       assert.ok(passage.verses.length > 1);
       const selected = commentaryFor(notes, passage);
       assert.ok(selected.length >= 1 && selected.length <= 2, reference(name, verse));
-      if (selected[0][5] === 'henry') henryReadings++;
+      const perspective = secondPerspective(code, name, passage, henry);
+      assert.ok(perspective.notes.length && perspective.notes.flatMap(n => n.paragraphs).join('').trim().length >= 200, reference(name, verse));
+      if (selected[0][5] === 'henry') {
+        henryReadings++;
+        assert.equal(perspective.name, 'A close reading');
+      }
     }
   }
   assert.equal(henryReadings, 32);
@@ -50,10 +58,13 @@ test('each reading contains its selected verse and commentary with an overlappin
 
 test('study questions include the focus reference and respond to the reading genre', () => {
   const passage = findPassage(data('PSA'), 3);
-  const questions = studyQuestions('PSA', passage, 'Psalms 1:4', true);
+  const notes = commentaryFor(data('PSA-notes'), passage).map(note => ({ paragraphs: note[4] }));
+  const questions = studyQuestions('PSA', passage, 'Psalms 1:4', notes);
   assert.equal(questions.length, 3);
   assert.match(questions[0], /Psalms 1:4/);
-  assert.match(questions[1], /image|contrast|repeated phrase/);
+  assert.match(questions[0], /chaff driven off by the wind/);
+  assert.match(questions[1], /tree.*chaff/);
+  assert.match(questions[2], /wisdom psalm/);
   assert.match(questions[2], /commentary/);
   assert.equal(reference('Genesis', [1, 28], [2, 3]), 'Genesis 1:28–2:3');
 });

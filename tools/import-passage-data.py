@@ -20,7 +20,7 @@ HENRY_CHAPTERS = {
     "EZR": ("ezra", (7,)),
     "EST": ("esther", (2,)),
 }
-HENRY_RANGE = re.compile(r"^## Verses? (\d+)(?:[-–, ]+(\d+))? *$", re.MULTILINE)
+HENRY_RANGE = re.compile(r"^## (?:Verses?|Chapter) (\d+)(?:[-–, ]+(\d+))? *$", re.MULTILINE)
 NOTE_RANGE = re.compile(r"[A-Za-z0-9]+\.(\d+)\.(\d+)[a-z]?(?:-(?:(\d+)\.)?(\d+)[a-z]?)?")
 
 
@@ -114,15 +114,28 @@ def note_data(root):
 
 def henry_notes(archive, slug, chapters):
     for chapter in chapters:
-        suffix = f"/{slug}/chapter-{chapter}.md"
+        prefix = "psalm" if slug == "psalms" else "chapter"
+        suffix = f"/{slug}/{prefix}-{chapter}.md"
         path = next(path for path in archive.namelist() if path.endswith(suffix))
         text = archive.read(path).decode("utf-8")
         headings = list(HENRY_RANGE.finditer(text))
+        if slug == "amos" and chapter == 1:
+            # This chapter has a single unnumbered entry.
+            yield [1, 1, 1, 15, [clean(p) for p in text.split("# Chapter 1")[1].strip().split("\n\n")], "henry"]
         for index, heading in enumerate(headings):
             start, end = heading.groups()
             limit = headings[index + 1].start() if index + 1 < len(headings) else len(text)
             paragraphs = [clean(part) for part in text[heading.end():limit].strip().split("\n\n") if clean(part)]
             yield [chapter, int(start), chapter, int(end or start), paragraphs, "henry"]
+
+
+def import_perspectives(archive, index):
+    for code, name, _ in index:
+        slug = "song-of-solomon" if code == "SNG" else name.lower().replace(" ", "-")
+        sections = json.loads((OUTPUT / f"{code}.json").read_text(encoding="utf-8"))
+        # The pinned edition starts 2 Kings at chapter 2.
+        chapters = range(2 if code == "2KI" else 1, sections[-1][1][-1][0] + 1)
+        save(OUTPUT / f"{code}-henry.json", list(henry_notes(archive, slug, chapters)))
 
 
 def save(path, value):
@@ -151,6 +164,8 @@ def main():
         save(OUTPUT / f"{code}.json", sections)
         save(OUTPUT / f"{code}-notes.json", notes[note_code] + fallback.get(code, []))
     save(OUTPUT / "index.json", index)
+    with ZipFile(args.henry_zip) as archive:
+        import_perspectives(archive, index)
     print(f"{len(index)} books, {sum(book[2] for book in index):,} verses, {sum(map(len, notes.values())):,} notes")
 
 

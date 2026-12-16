@@ -1,7 +1,7 @@
 const PREFIX = 'mundus-passage-of-the-day-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const SHELL = [
-  './', './index.html', './passage.css', './passage.mjs', './study.mjs', './pdf.mjs', './cover.webp',
+  './', './index.html', './passage.css', './passage.mjs', './study.mjs', './close-readings.mjs', './pdf.mjs', './cover.webp',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', '../../theme.css', '../../install.css',
   '../../install.mjs', './data/index.json', './vendor/jspdf.umd.min.js', './vendor/DejaVuSerif.ttf',
 ];
@@ -19,7 +19,7 @@ self.addEventListener('message', event => {
   if (type !== 'cache-book' || !/^[A-Z1-3][A-Z0-9]{2}$/.test(code)) return;
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    for (const path of [`./data/${code}.json`, `./data/${code}-notes.json`]) {
+    for (const path of [`./data/${code}.json`, `./data/${code}-notes.json`, `./data/${code}-henry.json`]) {
       if (!await cache.match(path)) await cache.add(path);
     }
   })().catch(() => {}));
