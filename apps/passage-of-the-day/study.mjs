@@ -158,11 +158,14 @@ function excerpt(text, limit = 14) {
 }
 
 function observation(text, ref, genre) {
-  const quote = excerpt(text.replace(/^\.\.\.\s*/, "").split(/(?<=[.!?])\s/)[0], 21);
+  const quote = excerpt(text.replace(/^\.\.\.\s*/, '').split(/(?<=[.!?])\s/)[0], 21);
   if (/cubits?|shekels?|ephahs?|talents?/.test(text)) return `Which details in ${ref} can you reconstruct from the quantities given? What might go wrong if someone had to estimate them?`;
   if (/\b(?:good|bad) fruit\b/i.test(text)) return `What does the fruit in ${ref} tell you about the tree that produced it? How would you apply that test to the people described here?`;
   if (/\b(?:blessed|blessings?)\b/i.test(text)) return `Who gives or receives the blessing in ${ref}? How does ${quote} shape what you understand a blessing to be?`;
   if (/\b(?:how long|why have you)\b/i.test(text)) return `What does the speaker already expect of the listener in ${ref} to be able to ask ${quote}?`;
+  if (/it is (?:easier|better|harder|more difficult)\b.*\bthan\b/i.test(text)) return `In ${ref}, which two possibilities are being weighed? What would the listener have expected before hearing the comparison?`;
+  if (/\bdid not repent\b/i.test(text)) return `According to ${ref}, what would repentance have required people to give up? Why might they cling to those things even after what they witnessed?`;
+  if (/\b(?:sat|fell|knelt) at .{1,24} feet/i.test(text)) return `What does the posture described in ${ref} communicate about the relationship between the two people? How do their actions bear that out?`;
   const question = text.match(/[^.?!“”]*\?/u)?.[0].trim();
   if (question?.length > 12) return `Who is expected to answer ${excerpt(question, 24)} in ${ref}? What would an honest answer reveal?`;
   const contrast = text.match(/^(.{8,}?)[,;.!]?\s+(?:but|yet|rather)\s+(.{6,})/is);
@@ -174,7 +177,7 @@ function observation(text, ref, genre) {
   if (/^(?:Therefore|Thus|For this reason|So then)\b/i.test(text)) return `What earlier event or argument leads to ${excerpt(text)} in ${ref}? Which step in that connection is easiest to miss?`;
   if (/\bif\b/i.test(text)) return `In ${ref}, where does the condition beginning ${excerpt(text.slice(text.search(/\bif\b/i)), 9)} end? What depends on it?`;
   if (/\b(?:do not|must not|shall not|never)\b/i.test(text)) return `What possibility does ${ref} rule out with ${quote}? Who would be affected if it happened?`;
-  if (/\b(?:said|replied|answered|asked|cried|declared)\b/i.test(text) && /[“”]/.test(text)) return `In ${ref}, who speaks the words ${excerpt(text.replace(/^\.\.\.\s*/, "").split('“').at(-1))}? What does the listener know at this point?`;
+  if (/\b(?:said|replied|answered|asked|cried|declared)\b/i.test(text) && /[“”]/.test(text)) return `In ${ref}, who speaks the words ${excerpt(text.replace(/^\.\.\.\s*/, '').split('“').at(-1))}? What does the listener know at this point?`;
   return {
     list: `Where does ${quote} fit in the sequence in ${ref}? What ties this entry to the ones around it?`,
     law: `Who would have to act on ${quote} in ${ref}? What practical difference would changing one detail make?`,
@@ -193,6 +196,22 @@ function observation(text, ref, genre) {
 // Key editorial questions to section boundaries so similar imagery elsewhere
 // (e.g. poles for the table and the ark) cannot trigger the wrong question.
 const sectionQuestions = {
+  '1SA 17:12': 'Jesse sends David to find out how his brothers are doing. How does the question David asks about Goliath change the purpose of that visit?',
+  '2CH 35:25': 'Compare the laments for Josiah with the record of his deeds. What could a song preserve about a king that a list of achievements might miss?',
+  'GEN 10:6': 'Why might the writer pause a list of descendants to repeat a saying about Nimrod? What kind of reputation survives in those words?',
+  'REV 9:13': 'The survivors refuse to repent twice in the closing lines. How does the first list of things they worship relate to the second list of things they do?',
+  'JDG 18:14': 'What choices does the priest have when the Danites offer him a larger role? What does his response suggest about his loyalty to Micah?',
+  'MRK 10:17': 'Why does Jesus’ image of a camel passing through the eye of a needle lead the disciples to ask who can be saved? How does His answer shift the question?',
+  'LUK 13:18': 'Why might Jesus end the story with birds nesting in the branches? What does that detail add to the contrast between the seed and the tree?',
+  'ROM 7:13': 'How does Paul distinguish what the law does from what sin does? Why is that distinction necessary for him to call the law good?',
+  'LUK 10:38': 'Martha asks Jesus to tell Mary what to do. What concern does Jesus hear beneath that request, and how does His reply address it?',
+  'JHN 6:59': 'The disciples call the teaching hard. Does their difficulty seem to be understanding it or accepting it? What in Jesus’ reply helps you decide?',
+  '1TH 5:12': 'Why would Paul give different instructions for responding to the idle, the discouraged, and the weak? What might happen if you confused those needs?',
+  'EZK 40:47': 'Trace the route from the court to the portico. How do the position of the altar and the steps affect what someone approaching the temple would encounter?',
+  '2KI 4:8': 'What does the woman offer Elisha before he asks what he can do for her? Why might her first answer make Gehazi’s observation especially important?',
+  '2KI 14:23': 'How does the account hold together Jeroboam’s wrongdoing and the restoration of Israel’s borders? Whose suffering moves the LORD to act?',
+  'LUK 11:5': 'Compare the reluctant neighbor with the father who gives good gifts. What does each example contribute to Jesus’ invitation to ask?',
+  'DAN 9:1': 'Daniel finds a promise about the length of Jerusalem’s desolation. Why might reading that promise lead him to confess in the first person plural?',
   'GEN 8:6': 'Compare what Noah learns from the raven, the dove’s empty return, the olive leaf, and the final silence. Why might he need more than one sign?',
   'EXO 25:10': 'Why might the poles have to stay in the rings even when the ark is at rest? How does that instruction fit the life of a traveling people?',
   'EXO 25:23': 'The table has fittings for travel, yet the bread must be before God continually. How do those details fit together?',

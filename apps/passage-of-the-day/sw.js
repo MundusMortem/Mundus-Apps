@@ -1,5 +1,5 @@
 const PREFIX = 'mundus-passage-of-the-day-';
-const CACHE = PREFIX + 'v2';
+const CACHE = PREFIX + 'v3';
 const SHELL = [
   './', './index.html', './passage.css', './passage.mjs', './study.mjs', './close-readings.mjs', './pdf.mjs', './cover.webp',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', '../../theme.css', '../../install.css',

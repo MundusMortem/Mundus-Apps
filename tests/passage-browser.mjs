@@ -56,7 +56,7 @@ try {
       assert.ok(bytes.length > 12_000);
       await pdf.saveAs('/tmp/mundus-passage-test.pdf');
       await page.waitForFunction(async () => {
-        const cache = await caches.open('mundus-passage-of-the-day-v2');
+        const cache = await caches.open('mundus-passage-of-the-day-v3');
         return !!await cache.match('data/EXO.json') && !!await cache.match('data/EXO-notes.json') && !!await cache.match('data/EXO-henry.json');
       });
       await context.setOffline(true);
