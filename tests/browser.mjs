@@ -32,5 +32,41 @@ try {
     assert.deepEqual(errors,[]);
     await page.close();
   }
+  for (const width of [360, 1280]) {
+    const page=await browser.newPage({viewport:{width,height:800},serviceWorkers:'block'});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.goto('http://127.0.0.1:8000/apps/forge/');
+    const click = name=>page.getByRole('button',{name,exact:true}).first().click();
+    const slide = (name,n)=>page.getByRole('slider',{name,exact:true}).evaluate((el,n)=>{
+      el.value=n;el.dispatchEvent(new Event('change'));
+    },n);
+    for(const name of ['Today','Train','Library','Progress','Plan']){
+      await click(name);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    }
+    await slide('Baseline for all muscles',20);
+    await slide('Chest',15);
+    await slide('Heavy sets',360);
+    await slide('Plan intensity',85);
+    await click('Today');
+    await click('Start workout →');
+    await page.getByLabel('Weight 1',{exact:true}).first().fill('190');
+    await click('○');
+    assert.equal(await page.locator('#restLabel').textContent(),'Heavy rest');
+    const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mundus-forge-1')));
+    assert.deepEqual(saved.targets,[15,...Array(9).fill(20)]);
+    assert.equal(saved.load,85);
+    assert.equal(saved.active.timer.until-saved.active.timer.id,360000);
+    await page.reload();
+    await click('Resume workout →');
+    await click('Finish');
+    await click('Save workout');
+    await click('Today');
+    await page.getByText('1 / 15 sets',{exact:true}).waitFor();
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
   console.log('Passed: mobile/desktop layout, published app, empty catalog, removed requests, safe cards, refresh failure and recovery.');
 } finally { await browser.close(); }
+

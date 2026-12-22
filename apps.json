@@ -16,5 +16,11 @@
     "name": "The Last Seed Wagon",
     "description": "Lead a wagon expedition in a fantasy survival RPG. Play solo or with a group and save your trail progress locally.",
     "url": "./apps/the-last-seed-wagon/"
+  },
+  {
+    "id": "forge",
+    "name": "Mundus Forge",
+    "description": "Plan workouts, log sets and track weekly muscle targets and personal records.",
+    "url": "./apps/forge/"
   }
 ]
