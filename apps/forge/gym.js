@@ -105,7 +105,7 @@ function openGymImport(){
  popup('Import gym',`<p>Scan a Forge gym QR code with your phone camera, paste a link, or choose a gym file.</p>
  ${typeof BarcodeDetector!=='undefined'&&navigator.mediaDevices?.getUserMedia?btn('Scan QR code','scanGym()','full')+'<video id="gymCamera" playsinline muted hidden></video>':''}
  <label>Gym link<input id="gymPaste" type="url" placeholder="Paste a shared link" autocomplete="off"></label>
- ${btn('Preview link',"receiveGymLink(value('gymPaste'))",'primary full')}
+ ${btn('Preview link',"receiveGymLink($('gymPaste').value)",'primary full')}
  <label>Gym file (.json)<input type="file" accept=".json,application/json" onchange="readGymFile(this.files[0])"></label>
  <small role="status" id="importStatus"></small>`)
 }
