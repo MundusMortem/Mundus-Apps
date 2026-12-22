@@ -7,3 +7,22 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:3;background:#16151bf7;backdr
 dialog#modal{width:min(450px,94%);max-height:86dvh;background:#1b1a20;color:white;border-radius:20px;border:1px solid #ffffff25;padding:20px}dialog::backdrop{background:#000b}#notice,#warn{position:fixed;bottom:98px;left:50%;transform:translateX(-50%);background:#f8f6f8;color:#141317;padding:13px 18px;border-radius:14px;z-index:6;width:max-content;max-width:90%}#warn{bottom:0}.sets{display:grid;grid-template-columns:23px 1.2fr 1fr .92fr 44px;gap:5px;align-items:center;margin:7px 0}.sets input,.sets button{width:100%;padding:11px 1px;text-align:center;font-size:16px}.done input,.done button{color:#8ce0bd;background:#14372e}.sticky{position:sticky;top:3px;z-index:2;background:#26232b;padding:11px;border:1px solid #ffffff20;border-radius:14px;margin:12px 0}.chart{display:flex;gap:6px;align-items:end;height:105px}.chart div{flex:1;background:linear-gradient(#ff6372,#982334);border-radius:5px 5px 0 0}#results{max-height:53vh;overflow:auto}
 @media(min-width:740px){.grid{grid-template-columns:1fr 1fr}.hero:before{background-size:auto 244px}.hero{padding:28px}.hero h2{font-size:38px}.hero .primary{max-width:55%}nav{border-radius:22px 22px 0 0}}
 @media(max-width:480px){.hero:before{background-size:68% auto;background-position:right -50px top 8px}.hero{padding:18px}section{padding:15px}.hero h2{font-size:25px}.stats strong{font-size:20px}.row{gap:6px}small{font-size:12px}}
+main .anatomy{height:236px;display:block;width:100%;margin:0 auto;background:radial-gradient(ellipse,#30252d,transparent 70%)}
+.maplist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;font-size:13px;margin:16px 0 6px}
+.maplist div{display:flex;align-items:center;gap:6px}.maplist b{margin-left:auto;font-size:12px}
+.maplist i{height:8px;width:8px;border-radius:50%;flex-shrink:0}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:4px 10px}
+.checks label{margin:5px 0;min-width:0}
+.sets .kind{border:0;background:#ffffff0b;color:#ff8894;font-size:13px}
+.savedPhoto{display:block;width:100%;max-height:50dvh;object-fit:contain;border-radius:12px}
+#modal .row>*{min-width:0}
+main input,main textarea,main select,#modal input,#modal select{font-size:16px}
+#modal,#app,.line,.grid,.grid>*,.row,section,details,summary,article,.maplist div{min-width:0;overflow-wrap:anywhere}
+#modal .checks input[type=checkbox],main .checks input[type=checkbox]{margin:0 5px 0 0}
+#modal input[type=file],main input[type=file]{font-size:13px}
+details[open]>summary{margin-bottom:12px}details>summary::marker{color:#ff6374}
+#intervalClock{text-align:center;margin:25px auto;font-size:30px}
+#intervalBadge{color:#95efcf}
+main h1+details{margin-top:20px}
+@media(max-width:390px){.maplist{gap:9px;font-size:12px}.sticky button{padding:8px}.maplist div{gap:4px}main details{padding:14px}main .row button{padding:10px 4px}.checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+

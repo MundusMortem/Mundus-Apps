@@ -1,4 +1,4 @@
-const id='mundus-forge-v1', assets=['./','index.html','forge.css','forge.js','bar.svg','manifest.webmanifest','../../install.css','../../install.mjs','../../theme.css','../../icon-192.png','../../icon-512.png']
+const id='mundus-forge-v2', assets=['./','index.html','forge.css','forge.js','training.js','insights.js','session.js','storage.js','bar.svg','manifest.webmanifest','../../install.css','../../install.mjs','../../theme.css','../../icon-192.png','../../icon-512.png']
 self.oninstall=e=>e.waitUntil(caches.open(id).then(c=>c.addAll(assets)).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mundus-forge-')&&k!==id).map(k=>caches.delete(k)))).then(()=>clients.claim()))
 self.onfetch=e=>{if(e.request.method==='GET')e.respondWith(caches.open(id).then(async c=>(await c.match(e.request,{ignoreSearch:true}))||fetch(e.request)))}

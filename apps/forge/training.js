@@ -1,0 +1,253 @@
+// Movement families and equipment variants
+const families=[
+ [0,[5,7],'Barbell','Close-grip bench press|Paused bench press|Decline bench press|Spoto press|Pin bench press|Wide-grip bench press|Larsen press|Barbell floor press'],
+ [0,[5,7],'Bodyweight','Incline push-up|Decline push-up|Knee push-up|Archer push-up|Wide push-up|Paused push-up|Staggered push-up|Close-hand push-up'],
+ [0,[5,7],'Dumbbell','Neutral-grip press|Decline dumbbell press|Alternating bench press|Squeeze press|Single-arm chest press|Incline neutral press'],
+ [0,[],'Gym','Low cable fly|High cable fly|Standing cable fly|Single-arm cable fly|Incline pec deck|Incline cable fly'],
+ [0,[5,7],'Band','Band chest press|Band incline press|Banded push-up'],
+ [1,[6],'Gym','Neutral pulldown|Underhand pulldown|Wide pulldown|Kneeling pulldown|Single-arm pulldown|High row|Machine low row|Wide cable row|T-bar row|Meadows row|Seal row|Kneeling cable row|Rope row|Assisted pull-up|Assisted chin-up'],
+ [1,[6],'Barbell','Pendlay row|Underhand barbell row|Wide barbell row|Landmine row|Yates row|Paused barbell row'],
+ [1,[6],'Bodyweight','Neutral pull-up|Wide pull-up|Commando pull-up|Paused chin-up|Scapular pull-up|Underhand inverted row'],
+ [1,[6],'Dumbbell','Renegade row|Two-arm row|Gorilla row|Incline wide row|Elbows-out row'],
+ [1,[6],'Band','Band pulldown|Low band row|High band row|Single-arm band row'],
+ [2,[4],'Barbell','Paused squat|Box squat|High-bar squat|Low-bar squat|Zercher squat|Barbell split squat|Barbell reverse lunge|Barbell walking lunge|Pin squat|Tempo squat'],
+ [2,[4],'Dumbbell','Bulgarian split squat|Dumbbell front squat|Dumbbell step-up|Walking lunge|Dumbbell split squat|Lateral lunge|Heel-elevated goblet squat|Dumbbell box squat'],
+ [2,[4],'Bodyweight','Forward lunge|Step-down|Heel-elevated squat|Chair squat|Cossack squat|Assisted pistol squat|Pistol squat|Bodyweight reverse lunge|Bodyweight lateral lunge|Skater squat'],
+ [2,[4],'Gym','Belt squat|Pendulum squat|Smith squat|Horizontal leg press|Single-leg press|Smith split squat|Smith lunge|V-squat'],
+ [2,[4],'Band','Band squat|Band split squat'],
+ [3,[4],'Barbell','Stiff-leg deadlift|B-stance Romanian deadlift|Paused Romanian deadlift|Snatch-grip Romanian deadlift|Seated good morning'],
+ [3,[4],'Dumbbell','Single-leg dumbbell RDL|Dumbbell stiff-leg deadlift|Dumbbell good morning|Staggered dumbbell hinge'],
+ [3,[],'Gym','Lying leg curl|Standing leg curl|Seated leg curl|Single-leg seated curl|Cable leg curl|Glute-ham raise|Single-leg lying curl'],
+ [3,[4],'Bodyweight','Hamstring walkout|Single-leg sliding curl|Long-lever bridge|Bodyweight good morning'],
+ [3,[4],'Band','Band good morning|Band RDL|Standing band curl'],
+ [4,[3],'Barbell','Barbell bridge|Paused hip thrust|Block pull|Deficit deadlift|Rack pull|B-stance hip thrust'],
+ [4,[],'Bodyweight','Single-leg bridge|Frog pump|Fire hydrant|Side-lying hip raise|Donkey kick|Single-leg hip thrust|Quadruped hip extension|Clamshell'],
+ [4,[],'Gym','Hip abduction|Cable pull-through|Glute drive|Smith hip thrust|Reverse hyperextension|Cable hip abduction|Back extension'],
+ [4,[],'Band','Monster walk|Lateral band walk|Band kickback|Band bridge|Band clamshell'],
+ [5,[7],'Barbell','Push press|Seated overhead press|Z press|Single-arm landmine press|Kneeling landmine press|Strict press from pins'],
+ [5,[7],'Dumbbell','Arnold press|Seated neutral press|Single-arm overhead press|Half-kneeling press|Dumbbell push press|Alternating overhead press'],
+ [5,[],'Dumbbell','Front raise|Incline rear fly|Scaption raise|Leaning lateral raise|Seated lateral raise|Prone Y raise|Cuban rotation'],
+ [5,[],'Gym','Cable front raise|Machine lateral raise|Reverse pec deck|Cable rear fly|Cable Y raise|Cable external rotation|Cable upright row'],
+ [5,[],'Band','Band face pull|Band lateral raise|Band front raise|Band external rotation|Band overhead press'],
+ [6,[],'Dumbbell','Incline curl|Concentration curl|Spider curl|Zottman curl|Cross-body hammer curl|Alternating curl|Seated hammer curl|Dumbbell preacher curl|Reverse dumbbell curl'],
+ [6,[],'Barbell','Reverse curl|Drag curl|EZ-bar curl|Wide-grip curl|Close-grip curl|Barbell preacher curl'],
+ [6,[],'Gym','Bayesian curl|Rope hammer curl|Cable reverse curl|High cable curl|Cable preacher curl|Machine curl|Single-arm cable curl'],
+ [7,[],'Gym','Rope pushdown|Cable overhead extension|Reverse-grip pushdown|Single-arm pushdown|Cable skull crusher|Cable kickback extension|Machine dip|Cross-body extension|Straight-bar pushdown'],
+ [7,[],'Dumbbell','Triceps kickback|Lying dumbbell extension|Tate press|Single-arm overhead extension|Rolling extension'],
+ [7,[],'Bodyweight','Bodyweight triceps extension|Bench dip|Kneeling triceps extension|Close-grip knee push-up'],
+ [7,[],'Band','Overhead band extension|Band triceps kickback'],
+ [8,[],'Gym','Leg press calf raise|Smith calf raise|Donkey calf raise|Single-leg seated calf raise|Hack squat calf raise'],
+ [8,[],'Bodyweight','Bent-knee calf raise|Deficit calf raise|Paused calf raise|Wall calf raise|Pike calf raise'],
+ [8,[],'Dumbbell','Seated dumbbell calf raise|Unilateral dumbbell calf raise|Bent-knee dumbbell calf raise'],
+ [8,[],'Band','Band plantar flexion'],
+ [9,[],'Bodyweight','Bird dog|Crunch|Sit-up|Lying leg raise|Hollow rock|V-up|Heel tap|Side plank dip|Plank shoulder tap|Mountain climber|Hanging leg raise|Flutter kick|Toe touch|Cross crunch|Knee tuck|Reverse sit-up|Bear crawl step|Heel slide'],
+ [9,[],'Gym','Pallof press|Cable chop|Cable lift|Machine crunch|Decline crunch|Captain chair knee raise|Cable side bend'],
+ [9,[],'Band','Band Pallof press|Band wood chop|Band crunch'],
+ [9,[],'Dumbbell','Dumbbell side bend|Weighted sit-up|Dumbbell dead bug|Dumbbell plank drag']
+]
+for(const [m,other,e,names] of families)for(const name of names.split('|'))if(!catalog.some(x=>x.name===name))catalog.push({name,m,e,other})
+const modes=['Auto','Linear','Double progression','Percentage','RIR based','Volume','Rep goal','Manual']
+const splits=['Full body','Upper / lower','Push / pull / legs','Custom rotation']
+const seed={rules:{},checks:[],experiments:[],profiles:[],split:0,cycle:0,rotation:[],mode:0,block:4,deload:0,extra:0,level:true,weekdays:[1,3,5],photoIds:[],goals:{},windows:[],low:1,high:50,cardioTime:0}
+function upgrade(){for(const [k,v] of Object.entries(seed))if(d[k]===undefined)d[k]=structuredClone(v)}
+upgrade()
+const value=id=>$(id).value, num=id=>+value(id)||0, checked=id=>$(id).checked
+const pick=(id,label,items,i=0,fn='')=>`<label>${label}<select id="${id}" onchange="${fn}">${opts(items,i)}</select></label>`
+const box=(id,label,v=false)=>`<label><input id="${id}" type="checkbox" ${v?'checked':''}> ${esc(label)}</label>`
+const rule=x=>d.rules[x.name]||{},nday=86400000,today=()=>localDate(Date.now()),latest=()=>d.checks.find(c=>c.day===today())
+function blockWeek(){return 1+Math.max(0,Math.round((startWeek()-(d.anchor||startWeek()))/(7*nday)))}
+function lightWeek(){return !!d.deload&&!(blockWeek()%d.block)}
+function allowed(x){
+ let p=d.profiles[d.gear-5]
+ return !d.excluded.includes(x.name)&&(p?p.gears.includes(x.e):!d.gear||x.e===equip[d.gear]||x.e==='Bodyweight')
+}
+function creditList(x){
+ let a=[[x.m,1]]
+ if(d.fraction)muscles.forEach((_,i)=>{let v=rule(x).weights?.[i]??(x.other.includes(i)?.5:0);if(i!==x.m&&v>0)a.push([i,v])})
+ return a
+}
+function focusGroup(){
+ let i=d.cycle
+ if(d.split===1)return i%2?[2,3,4,8,9]:[0,1,5,6,7]
+ if(d.split===2)return [[0,5,7],[1,6],[2,3,4,8,9]][i%3]
+ return muscles.map((_,j)=>j)
+}
+function nextTemplate(){return d.split===3&&d.rotation.length?d.templates.find(t=>t.title===d.rotation[d.cycle%d.rotation.length]):null}
+function splitName(){return nextTemplate()?.title||(['Full body',['Upper','Lower'][d.cycle%2],['Push','Pull','Legs'][d.cycle%3],'Full body'][d.split])}
+function progression(x){
+ let cfg=rule(x),method=cfg.mode??d.mode,a=completed(past(x)[0]||{sets:[]}),base=prescription(x),max=maxFor(x)
+ let s={...base},lo=cfg.lo||6,hi=cfg.hi||10,step=cfg.step||d.step,pct=cfg.pct||d.load
+ let reason='Plan target',bonus=0
+ if(method===3||cfg.pct){s.w=max?round(max*pct/100):base.w;reason=pct+'% of max'}
+ if(method===2)s.r=lo
+ if(a.length&&method&&method!==3){
+ let ok=a.every(t=>t.r>=lo),last=a[0];s.w=last.w;s.r=last.r
+ let advance=method===1&&ok||method===2&&a.every(t=>t.r>=hi)||method===4&&a.every(t=>t.rir!==''&&t.rir>=2&&t.r>=lo)||method===6&&sum(a.map(t=>t.r))>=(cfg.total||24)
+ if(advance){s.w+=step;s.r=lo;reason='Target met · add '+step+' '+d.unit}
+ else if(method===2){s.r=clamp(Math.min(...a.map(t=>t.r))+1,lo,hi);reason='Build toward '+hi+' reps'}
+ else if(method===4&&a.some(t=>t.rir!==''&&t.rir<1)){s.w=Math.max(0,last.w-step);reason='Lower load after 0 RIR'}
+ else if(method===5){bonus=ok?1:0;reason=ok?'Add a set if time permits':'Repeat volume'}
+ else reason='Repeat last effort'
+ }else if(!method&&a.length&&base.w!==a[0].w)reason='Updated from last session'
+ if(d.goal===2){s.r=3;pct=clamp(pct,30,70);if(max)s.w=round(max*pct/100)}
+ if(lightWeek()){s.w=+(s.w*.9).toFixed(2);reason='Deload · 10% lighter'}
+ return {s,reason,bonus,pct}
+}
+function makeExercise(x,n=2){
+ let {s,reason,bonus,pct}=progression(x)
+ return {...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason}
+}
+function buildPlan(finish=false,limit=d.limit,counts=totals()){
+ let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-sessions())
+ let a=[],budget=(limit-d.cardioTime)*60*(check?.easy?.75:1)
+ const fit=y=>{while(y.sets.length&&duration(y)>budget)y.sets.pop();if(y.sets.length){a.push(y);budget-=duration(y)}}
+ let t=nextTemplate()
+ if(t&&!finish){
+ for(let x of t.items)if(allowed(x)&&!creditList(x).some(([m])=>skip.includes(m))){
+ let y=makeExercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
+ if((rule(x).mode??d.mode)===7)y.sets=structuredClone(x.sets).map(s=>({...s,done:false}))
+ fit(y)}
+ return a}
+ let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
+ let score=i=>(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
+ order.sort((a,b)=>score(b)-score(a))
+ let pool=db().filter(allowed).filter(x=>!creditList(x).some(([m])=>skip.includes(m)))
+ let due=left.map(n=>finish?n:Math.ceil(n/days))
+ let used=new Set()
+ for(let round=0;round<10&&budget>=120;round++){
+ for(let i of order){
+ if(due[i]<=0||left[i]<=0)continue
+ let choices=pool.filter(z=>z.m===i&&!used.has(z.name))
+ let rank=z=>(rule(z).favorite?20:0)+(past(z).length?4:0)+sum(creditList(z).slice(1).map(([m,v])=>due[m]>0?v:0))-(z.name==='Deadlift'&&a.some(x=>x.m===3)?2:0)
+ choices.sort((u,v)=>rank(v)-rank(u))
+ if(!choices.length)continue
+ let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
+ if(lightWeek())n=Math.ceil(n/2)
+ let y=makeExercise(choices[0],n);y.sets=y.sets.slice(0,Math.min(d.goal===2?8:4,Math.ceil(left[i])))
+ y.reason=muscles[i]+' · '+left[i]+' sets left this week. '+y.reason
+ used.add(y.name);fit(y)
+ for(let [m,v] of creditList(y)){left[m]-=v*y.sets.length;due[m]-=v*y.sets.length}
+ if(lightWeek())due[i]=0
+ }}
+ return a
+}
+function athletePlan(){
+ let days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+ return `<details><summary>Program · ${esc(splitName())} · week ${blockWeek()}</summary>
+ ${pick('rotationMode','Split',splits,d.split)}${pick('defaultRule','Default progression',modes,d.mode)}
+ <p>Rotations advance after a saved lifting day. A missed day keeps the same workout next. For a custom split, save routines in Train and enter their numbers in order.</p>
+ ${d.templates.map((x,i)=>'<small>'+(i+1)+' · '+esc(x.title)+'</small>').join('')}
+ ${fields([['orderField','Custom sequence (e.g. 1,2,1)',d.rotation.map(n=>d.templates.findIndex(t=>t.title===n)+1).join(','),'text'],['blockSize','Block length in weeks',d.block],['reserveTime','Minutes reserved for cardio',d.cardioTime]])}
+ ${box('deloadOn','Deload in the last week of each block',d.deload)}
+ <p>Calendar reminders</p><div class="checks">${days.map((s,i)=>box('wd'+i,s,d.weekdays.includes(i))).join('')}</div>
+ ${btn('Save program','setProgram()','primary full')}${btn('Export next four weeks · calendar','calendarFile()','full')}${btn('Restart rotation and block','restartProgram()','full')}
+ ${btn('New equipment profile','newProfile()','full')}${btn('Share program','sharePlan()','full')}
+ <label>Import Forge program<input type="file" accept=".json" onchange="importProgram(this.files[0])"></label></details>
+ <details><summary>Volume bounds & rep filters</summary><p>Minimum / weekly target / warning threshold. Upper bounds flag volume and do not prevent logging.</p>
+ ${muscles.map((m,i)=>`<small>${m}</small><div class="row">${fields([['min'+i,'Min',d.windows[i]?.[0]??1],['goal'+i,'Target',d.targets[i]],['max'+i,'Max',d.windows[i]?.[1]??20]])}</div>`).join('')}
+ <div class="row">${fields([['loReps','Min reps',d.low],['hiReps','Max reps',d.high]])}</div>
+ ${btn('Save ranges','bounds()','full')}</details>`
+}
+function bounds(){
+ d.targets=muscles.map((_,i)=>clamp(Math.round(num('goal'+i)),1,20))
+ d.windows=d.targets.map((n,i)=>[clamp(num('min'+i),0,n),clamp(num('max'+i),n,100)])
+ d.low=clamp(num('loReps'),1,9999);d.high=clamp(num('hiReps'),d.low,9999);closeSave()
+}
+function restartProgram(){d.cycle=0;d.anchor=startWeek();closeSave()}
+function setProgram(){
+ let names=value('orderField').split(',').map(x=>d.templates[+x-1]?.title).filter(Boolean)
+ if(num('rotationMode')===3&&!names.length)return alert('Choose at least one saved routine.')
+ if(d.split!==num('rotationMode'))d.cycle=0
+ d.split=num('rotationMode');d.mode=num('defaultRule');d.rotation=names;d.anchor??=startWeek()
+ d.block=clamp(Math.round(num('blockSize')),2,52);d.deload=+checked('deloadOn');d.cardioTime=clamp(num('reserveTime'),0,d.limit-5)
+ d.weekdays=[0,1,2,3,4,5,6].filter(i=>checked('wd'+i))
+ if(d.weekdays.length>=2)d.days=d.weekdays.length
+ closeSave();say('Program saved')
+}
+function newProfile(){popup('Equipment profile',fields([['profileName','Location','','text']])+['Gym',...equip.slice(1,5)].map((s,i)=>box('gear'+i,s,i===1)).join('')+btn('Save & use','saveProfile()','full primary'))}
+function saveProfile(){
+ let name=value('profileName').trim(),gears=['Gym',...equip.slice(1,5)].filter((_,i)=>checked('gear'+i))
+ if(!name||!gears.length)return alert('Name the location and select equipment.')
+ d.profiles.push({name,gears});d.gear=d.profiles.length+4;closeSave()
+}
+function calendarFile(){
+ let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mundus//Forge//EN']
+ for(let i=0;i<28;i++){let t=new Date();t.setDate(t.getDate()+i);if(!d.weekdays.includes(t.getDay()))continue
+ let day=localDate(t).replaceAll('-','')
+ lines.push('BEGIN:VEVENT','UID:forge-'+day+'@mundus','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+day,'SUMMARY:Forge '+types[d.goal]+' training','END:VEVENT')}
+ if(lines.length===3)return say('Select calendar days first')
+ exportFile('forge.ics',lines.concat('END:VCALENDAR','').join('\r\n'),'text/calendar')
+}
+function movement(x){
+ const n=x.name.toLowerCase()
+ if(/row|pull-up|chin-up|pulldown/.test(n))return ['Pull','Lead with your elbows. Keep the torso steady and return under control.']
+ if(/squat|leg press|lunge|step-up/.test(n))return ['Knee dominant','Keep pressure across the foot and let knees follow the toes.']
+ if(/deadlift|hinge|good morning/.test(n))return ['Hinge','Move the hips back and keep the resistance close.']
+ if(/fly|pec deck/.test(n))return ['Fly','Hold a soft elbow bend as your arms move in an arc.']
+ if(/press|push-up|dip/.test(n))return ['Push','Brace the torso and keep wrists aligned with the forearms.']
+ return [['Chest','Pull','Knee extension','Knee flexion','Hip work','Shoulder work','Elbow flexion','Elbow extension','Ankle extension','Trunk'][x.m],['Control the stretch and bring the arms together.','Keep shoulders away from ears.','Extend the knee without swinging.','Move through a controlled range without bouncing.','Keep ribs stacked over your pelvis.','Lead with elbows and avoid shrugging.','Hold upper arms steady and bend the elbows.','Keep upper arms stable as elbows extend.','Pause at the top and lower the heel smoothly.','Breathe steadily and control the pelvis.'][x.m]]
+}
+function coach(i){
+ let x=db()[i],c=rule(x),[pattern,cue]=movement(x)
+ let alt=db().filter(z=>z.m===x.m&&z.name!==x.name&&allowed(z)).sort((a,b)=>Number(movement(b)[0]===pattern)-Number(movement(a)[0]===pattern))
+ return `<p>${pattern} · ${/pistol|archer|nordic|push press/i.test(x.name)?'Advanced':x.e==='Barbell'?'Intermediate':'General'}<br>${cue}</p><small>Alternatives · ${alt.slice(0,3).map(z=>esc(z.name)).join(', ')||'None for this profile'}</small>
+ <details><summary>Progression & cues</summary>${pick('method','Method',['Use plan',...modes],(c.mode??-1)+1)}
+ ${fields([['cueField','My cue or machine ID',c.cue||'','text'],['ruleStep','Weight step',c.step||d.step],['rulePct','Override % (0 follows plan)',c.pct||0],['ruleRest','Rest seconds (0 follows plan)',c.rest||0]])}
+ <div class="row">${fields([['floorR','Rep floor',c.lo||6],['ceilR','Ceiling',c.hi||10],['sumR','Total',c.total||24]])}</div>
+ ${box('fave','Prefer in workouts',c.favorite)}<p>Secondary set credits · 0–1</p>
+ <div class="checks">${muscles.map((m,j)=>j===x.m?'':fields([['coef'+j,m,c.weights?.[j]??(x.other.includes(j)?.5:0)]])).join('')}</div>
+ <label>Reference image<input type="file" accept="image/*" onchange="attachImage(this.files[0],'exercise',${i})"></label>${imageSlot('exercise',x.name)}</details>`
+}
+function saveCoach(i){
+ let x=db()[i],lo=clamp(num('floorR'),1,100)
+ d.rules[x.name]={mode:num('method')?num('method')-1:null,step:clamp(num('ruleStep'),.1,100),pct:clamp(num('rulePct'),0,100),rest:clamp(num('ruleRest'),0,360),lo,hi:clamp(num('ceilR'),lo,100),total:clamp(num('sumR'),1,500),favorite:checked('fave'),cue:value('cueField'),weights:muscles.map((_,j)=>x.m===j?1:clamp(num('coef'+j),0,1))}
+}
+function restFor(x,s){return heavy(x,s)?clamp(rule(x).rest||d.rest,180,360):clamp(rule(x).rest||d.other,30,180)}
+
+function preferenceScore(z,x){
+ if(!x)return Number(!!rule(z).favorite)
+ return 100*Number(z.m===x.m)+20*Number(movement(z)[0]===movement(x)[0])+5*Number(!!rule(z).favorite)+2*Number(!!past(z).length)+creditList(z).filter(([m])=>creditList(x).some(([j])=>j===m)).length
+}
+function setDuration(x){
+ let samples=past(x).slice(0,8).flatMap(completed).map(s=>s.seconds).filter(n=>n>0&&n<300)
+ let seconds=samples.length?avg(samples):45
+ let cost=sum(x.sets.map((s,i)=>seconds+(i?restFor(x,x.sets[i-1]):0)))
+ return cost+Math.max(75,restFor(x,x.sets.at(-1)))
+}
+function goalProfile(i){
+ d.byGoal??={}
+ d.byGoal[d.goal]={base:d.base,targets:d.targets.slice(),load:d.load,windows:structuredClone(d.windows)}
+ let profile=d.byGoal[i]
+ if(profile)Object.assign(d,structuredClone(profile))
+ else{d.load=[80,70,50][i];if(i===1&&d.targets.every(v=>v===6)){d.base=10;d.targets.fill(10)}}
+ change('goal',i)
+}
+function smartShorten(){
+ let h=d.active,n=+prompt('Minutes remaining')
+ if(!(n>0))return
+ let a=structuredClone(h.items).sort((x,y)=>(y.m===d.priority)-(x.m===d.priority)||creditList(y).length-creditList(x).length)
+ for(let x of a)x.sets=x.sets.filter(s=>{if(s.done)return true;let cost=(45+restFor(x,s))/60;if(n<cost)return false;n-=cost;return true})
+ a=a.filter(x=>x.sets.length)
+ let available=a.filter(x=>!x.group&&x.sets.some(s=>!s.done&&!heavy(x,s))),u=available[0],v=available.find(y=>u&&creditList(u).every(([m])=>!creditList(y).some(([j])=>j===m)))
+ if(!confirm('Keep '+sum(a.map(x=>x.sets.filter(s=>!s.done).length))+' pending sets, with priority and compound exercises first?'))return
+ if(v&&u&&confirm('Pair '+u.name+' and '+v.name+' as a superset?'))u.group=v.group=1
+ h.items=a;save();render()
+}
+function paceReport(h){
+ let steps=h.items.flatMap((x,i)=>x.sets.filter(s=>s.id&&s.done).map(s=>({...s,index:i}))).sort((a,b)=>a.id-b.id)
+ let switches=0,recovery=0
+ for(let i=1;i<steps.length;i++){
+ let prev=steps[i-1],now=steps[i],gap=Math.max(0,(now.id-prev.id)/1000-(now.seconds||45))
+ let rest=Math.min(prev.restSeconds??restFor(h.items[prev.index],prev),gap)
+ recovery+=rest
+ if(prev.index!==now.index)switches+=gap-rest
+ }
+ return steps.length<2?'':('Estimated rest '+clock(recovery)+' · Transitions '+clock(switches)+'<br>')
+}
+function planNotice(items){
+ if(d.active)return ''
+ let existing=totals(),weeksLeft=Math.max(1,d.days-sessions()),remaining=sum(d.targets.map((v,i)=>Math.max(0,v-existing[i])))
+ let shortfall=remaining>sum(items.map(x=>sum(creditList(x).map(([m,v])=>v))*x.sets.length))*weeksLeft
+ return shortfall?'<p class="note">This pace may leave sets unfinished. Review your time budget, weekly targets and equipment.</p>':''
+}
+
