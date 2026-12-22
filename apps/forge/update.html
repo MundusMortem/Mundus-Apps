@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0e"><title>Update Mundus Forge</title>
+<style>
+body{background:#0b0b0e;color:white;margin:0;min-height:100svh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif}
+main{margin:16px;padding:26px;max-width:390px;background:#1b1a20;border:1px solid #ffffff17;border-radius:20px}
+b,a{color:#ff6072}h1{font-size:28px;margin:0}p{color:#d4cfd7}button{font:inherit;color:white;border:0;background:#e42b41;padding:12px 18px;border-radius:12px}a{margin-left:16px}
+</style></head>
+<body><main><h1>Mundus <b>Forge</b></h1><p id="status" role="status">Checking for an update…</p>
+<p>Workouts, settings and photos stay in this browser.</p>
+<button id="retry" hidden>Try again</button><a href="./">Open Forge</a></main>
+<script>
+const message=document.getElementById('status'),retry=document.getElementById('retry')
+async function refresh(){
+ retry.hidden=true
+ message.textContent='Refreshing offline files…'
+ try{
+ if(!('serviceWorker' in navigator)){location.replace('./');return}
+ const reg=await navigator.serviceWorker.register('./sw.js?release=3',{scope:'./',updateViaCache:'none'})
+ const worker=reg.installing||reg.waiting||reg.active
+ if(!worker)throw Error()
+ if(worker.state!=='activated')await new Promise((resolve,reject)=>{
+ const timeout=setTimeout(reject,30000)
+ function changed(){
+ if(worker.state==='activated'){clearTimeout(timeout);resolve()}
+ if(worker.state==='redundant'){clearTimeout(timeout);reject()}
+ }
+ worker.addEventListener('statechange',changed);changed()
+ })
+ if(!worker.scriptURL.endsWith('release=3'))throw Error()
+ location.replace('./')
+ }catch{message.textContent='The update could not finish. Check your connection and retry.';retry.hidden=false}
+}
+retry.onclick=refresh
+refresh()
+</script></body></html>
