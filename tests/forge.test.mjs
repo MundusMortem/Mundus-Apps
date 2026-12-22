@@ -2,11 +2,11 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
- runInNewContext(src+'\n'+body,{assert,console,structuredClone,document:{getElementById:el,querySelectorAll:()=>[]},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v},navigator:{},scrollTo(){},scrollY:0,setInterval(){},setTimeout(){},clearTimeout(){},confirm:()=>true})
+ runInNewContext(src+'\n'+body,{assert,console,structuredClone,crypto:{randomUUID:()=> 'unit-test-gym'},TextEncoder,TextDecoder,btoa,atob,document:{getElementById:el,querySelectorAll:()=>[]},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v},navigator:{},scrollTo(){},scrollY:0,setInterval(){},setTimeout(){},clearTimeout(){},confirm:()=>true})
 }
 test('Forge screens, dialogs and control handlers',()=>run(`
 function check(html){
@@ -119,4 +119,47 @@ d.templates=[t];d.rotation=['Test'];d.split=3;d.mode=7
 assert.equal(generate().length,1);assert.equal(generate()[0].sets[0].w,52.91)
 repeat(t);assert.equal(d.active.items.length,1);assert.equal(d.active.items[0].sets[0].w,52.91)
 assert.equal(t.items[0].sets[0].w,60)
+`))
+test('One gym round trips without training data and supports renamed updates',()=>run(`
+d.profiles=[{name:'Gym 1 · 家',itemsGear:['kb','db','bench','Rower 2'],unit:'kg',loads:{kb:[16,20,24],db:parseWeights('5-50/5')},privateNote:'SECRET'}]
+d.gear=5;d.records={'Bench press':255};d.checks=[{ache:'SECRET'}]
+let g=snapshotGym(),url=gymUrl(g)
+assert(!JSON.stringify(g).includes('SECRET'))
+assert.equal(JSON.stringify(g),JSON.stringify(readGymUrl(url)))
+assert(gymQR(url).includes('<svg'))
+openGymShare();assert(modal.innerHTML.includes('Download gym file'))
+d=structuredClone(defaults);upgrade();d.rest=330;d.targets[0]=19;d.records={'Bench press':175}
+d.profiles=[{name:'Other',itemsGear:['bb'],unit:'lb',loads:{}}]
+start([exercise(db()[0])],'Existing session')
+const before=JSON.stringify({...d,profiles:[],gear:0})
+receiveGymLink(url)
+assert.equal(d.profiles.length,1)
+$('gymImportName').value=g.name;$('gymActivate').checked=true;importGym(false)
+assert.equal(d.gear,6);assert.equal(d.profiles.length,2)
+assert.equal(locationProfile().unit,'kg');assert.equal(d.unit,'lb')
+assert.equal(locationProfile().loads.kb.join(','),'16,20,24')
+assert.equal(JSON.stringify({...d,profiles:[],gear:0}),before)
+let revised=validGym({...g,name:'Garage',items:['kb'],weights:{kb:[24]}})
+reviewGym(revised);assert.equal(pendingGym.match,1)
+$('gymImportName').value='Garage';importGym(true)
+assert.equal(d.profiles.length,2);assert.equal(gearLabel(),'Garage')
+assert.equal(equipped().join(','),'kb')
+assert.equal(JSON.stringify({...d,profiles:[],gear:0}),before)
+testState(JSON.parse(JSON.stringify(d)))
+`))
+test('Gym input validation, preset sharing and same-name conflict',()=>run(`
+for(let gear of [-1,0,1,2,3,4]){
+ d.gear=gear
+ let g=snapshotGym();assert.equal(readGymUrl(gymUrl(g)).items.join(','),equipped().join(','))
+}
+let g=snapshotGym()
+assert.throws(()=>readGymUrl('https://example.com/#gym=bad'))
+assert.throws(()=>validGym({version:2,forge:d}))
+assert.throws(()=>validGym({...g,weights:{kb:[-5]}}))
+assert.throws(()=>validGym({...g,items:['__proto__']}))
+d.profiles=[{name:g.name,itemsGear:['kb'],unit:'lb',loads:{}}]
+reviewGym(g);$('gymImportName').value=g.name;importGym(false)
+assert.equal(d.profiles.length,1)
+$('gymImportName').value='Extra bands';$('gymActivate').checked=false;importGym(false)
+assert.equal(d.profiles.length,2);assert.equal(d.gear,4)
 `))

@@ -81,7 +81,7 @@ function sharePlan(){
 }
 function safeState(b){
  // Only allow text in fields rendered through the text escaper.
- const strings=new Set('name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear photoIds stock'.split(' '))
+ const strings=new Set('name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock'.split(' '))
  function walk(v,k='',depth=0){
  if(depth>16)throw Error()
  if(typeof v==='string'&&v!==''&&!strings.has(k))throw Error("Unexpected field "+k)

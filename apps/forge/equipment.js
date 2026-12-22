@@ -142,6 +142,7 @@ function gearCard(){
  <label>Current equipment<select id="activeGear" onchange="change('gear',+this.value)">${[0,-1,1,2,3,4,...d.profiles.map((_,i)=>5+i)].map(i=>`<option value="${i}" ${i===d.gear?'selected':''}>${esc(i===-1?'Kettlebell only':i>=5?d.profiles[i-5].name:presetLabels[i])}</option>`).join('')}</select></label>
  <small>${p&&!p.itemsGear?'Legacy profile · edit to refine the equipment list':d.gear===0?'All equipment available':esc(items.map(id=>gearNames[id]||id).join(' · '))}</small>
  <div class="row">${btn(p?'Edit equipment':'Choose equipment',p?'gearEditor(true)':'gearEditor(false,true)','primary')}${btn('+ Location','gearEditor(false)')}</div>
+ <div class="row gymActions">${btn('Share gym','openGymShare()')}${btn('Import gym','openGymImport()')}</div>
  ${btn('View available exercises','openAvailable()','link')}${p?btn('Remove location','removeLocation()','link'):''}
  ${d.active?'<p>Changes apply to suggestions and swaps. Your current sets stay intact.</p>':''}</section>`
 }
@@ -212,6 +213,7 @@ function saveInventory(){
  try{let a=parseWeights(value('load_'+k));if(a.length)loads[k]=a}
  catch{alert('Check '+loadNames[k]+'. Use 20, 35, 50 or 5-50/5.');$('gearLimits').open=true;$('load_'+k).focus();return}}
  let p={name,itemsGear,loads,unit:num('inventoryUnit')?'kg':'lb'}
+ if(d.profiles[gearEditIndex]?.shareId)p.shareId=d.profiles[gearEditIndex].shareId
  if(gearEditIndex<0)gearEditIndex=d.profiles.length
  d.profiles[gearEditIndex]=p;d.gear=gearEditIndex+5
  closeSave();say('Using '+name)
