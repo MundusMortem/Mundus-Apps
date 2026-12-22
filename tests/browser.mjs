@@ -45,6 +45,18 @@ try {
       await click(name);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     }
+    await click('Plan');
+    await click('Choose equipment');
+    const gear=page.getByRole('dialog',{name:'Choose equipment'});
+    await gear.getByRole('checkbox',{name:'Kettlebell',exact:true}).check();
+    await gear.getByText('Available weights · optional',{exact:true}).click();
+    await gear.locator('#load_kb').fill('35,50');
+    await gear.getByRole('button',{name:'Save & use'}).click();
+    assert.equal(await page.locator('#activeGear').inputValue(),'5');
+    await click('Today');
+    await page.getByText('Kettlebell floor press',{exact:true}).waitFor();
+    await click('Plan');
+    await page.locator('#activeGear').selectOption('0');
     await slide('Baseline for all muscles',20);
     await slide('Chest',15);
     await slide('Heavy sets',360);

@@ -26,3 +26,14 @@ details[open]>summary{margin-bottom:12px}details>summary::marker{color:#ff6374}
 main h1+details{margin-top:20px}
 @media(max-width:390px){.maplist{gap:9px;font-size:12px}.sticky button{padding:8px}.maplist div{gap:4px}main details{padding:14px}main .row button{padding:10px 4px}.checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+.gearCard{background:linear-gradient(125deg,#271b21,#19191f);scroll-margin-top:12px}
+.gearCard .row{margin-top:14px}.gearCard .tag{letter-spacing:1px}.gearCard .link{margin-right:12px}
+.gearJump{font-size:14px;color:#f7d6db;background:#251a20;border:1px solid #ff6b812b;margin:12px 0 0}
+#gearGroups details,#gearLimits{padding:10px;margin-top:8px;background:#141419;border-radius:12px}
+#gearGroups .checks,#customGear{grid-template-columns:1fr 1fr;gap:6px}
+#gearGroups label,#customGear label{display:flex;align-items:center;gap:7px;font-size:13px;padding:8px 5px;border-radius:10px;background:#232229;color:#eee;margin:0;min-height:48px}
+#gearGroups label:has(:checked),#customGear label:has(:checked){background:#54252f;box-shadow:inset 0 0 0 1px #fa5468}
+#gearGroups input,#customGear input{flex-shrink:0;margin:0}
+.gearSave{position:sticky;bottom:-20px;padding:12px 0 19px;background:#1b1a20;border-top:1px solid var(--line);margin-top:10px}
+.gearSave small{text-align:center}
+@media(max-width:365px){#gearGroups .checks,#customGear{grid-template-columns:1fr}}

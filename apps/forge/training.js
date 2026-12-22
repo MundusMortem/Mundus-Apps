@@ -57,10 +57,7 @@ const box=(id,label,v=false)=>`<label><input id="${id}" type="checkbox" ${v?'che
 const rule=x=>d.rules[x.name]||{},nday=86400000,today=()=>localDate(Date.now()),latest=()=>d.checks.find(c=>c.day===today())
 function blockWeek(){return 1+Math.max(0,Math.round((startWeek()-(d.anchor||startWeek()))/(7*nday)))}
 function lightWeek(){return !!d.deload&&!(blockWeek()%d.block)}
-function allowed(x){
- let p=d.profiles[d.gear-5]
- return !d.excluded.includes(x.name)&&(p?p.gears.includes(x.e):!d.gear||x.e===equip[d.gear]||x.e==='Bodyweight')
-}
+function allowed(x){return equipmentMatch(x)}
 function creditList(x){
  let a=[[x.m,1]]
  if(d.fraction)muscles.forEach((_,i)=>{let v=rule(x).weights?.[i]??(x.other.includes(i)?.5:0);if(i!==x.m&&v>0)a.push([i,v])})
@@ -95,7 +92,7 @@ function progression(x){
 }
 function makeExercise(x,n=2){
  let {s,reason,bonus,pct}=progression(x)
- return {...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason}
+ return adaptLoads({...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason})
 }
 function buildPlan(finish=false,limit=d.limit,counts=totals()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-sessions())
@@ -106,7 +103,7 @@ function buildPlan(finish=false,limit=d.limit,counts=totals()){
  for(let x of t.items)if(allowed(x)&&!creditList(x).some(([m])=>skip.includes(m))){
  let y=makeExercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
  if((rule(x).mode??d.mode)===7)y.sets=structuredClone(x.sets).map(s=>({...s,done:false}))
- fit(y)}
+ fit(adaptLoads(y))}
  return a}
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
  let score=i=>(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
@@ -141,7 +138,7 @@ function athletePlan(){
  ${box('deloadOn','Deload in the last week of each block',d.deload)}
  <p>Calendar reminders</p><div class="checks">${days.map((s,i)=>box('wd'+i,s,d.weekdays.includes(i))).join('')}</div>
  ${btn('Save program','setProgram()','primary full')}${btn('Export next four weeks · calendar','calendarFile()','full')}${btn('Restart rotation and block','restartProgram()','full')}
- ${btn('New equipment profile','newProfile()','full')}${btn('Share program','sharePlan()','full')}
+ ${btn('Share program','sharePlan()','full')}
  <label>Import Forge program<input type="file" accept=".json" onchange="importProgram(this.files[0])"></label></details>
  <details><summary>Volume bounds & rep filters</summary><p>Minimum / weekly target / warning threshold. Upper bounds flag volume and do not prevent logging.</p>
  ${muscles.map((m,i)=>`<small>${m}</small><div class="row">${fields([['min'+i,'Min',d.windows[i]?.[0]??1],['goal'+i,'Target',d.targets[i]],['max'+i,'Max',d.windows[i]?.[1]??20]])}</div>`).join('')}
@@ -164,12 +161,6 @@ function setProgram(){
  if(d.weekdays.length>=2)d.days=d.weekdays.length
  closeSave();say('Program saved')
 }
-function newProfile(){popup('Equipment profile',fields([['profileName','Location','','text']])+['Gym',...equip.slice(1,5)].map((s,i)=>box('gear'+i,s,i===1)).join('')+btn('Save & use','saveProfile()','full primary'))}
-function saveProfile(){
- let name=value('profileName').trim(),gears=['Gym',...equip.slice(1,5)].filter((_,i)=>checked('gear'+i))
- if(!name||!gears.length)return alert('Name the location and select equipment.')
- d.profiles.push({name,gears});d.gear=d.profiles.length+4;closeSave()
-}
 function calendarFile(){
  let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mundus//Forge//EN']
  for(let i=0;i<28;i++){let t=new Date();t.setDate(t.getDate()+i);if(!d.weekdays.includes(t.getDay()))continue
@@ -180,6 +171,8 @@ function calendarFile(){
 }
 function movement(x){
  const n=x.name.toLowerCase()
+ if(/kettlebell.*swing/i.test(n))return ['Hinge','Drive the bell with your hips and let it float. Keep the arms relaxed.']
+ if(/turkish get-up/i.test(n))return ['Get-up','Practice the sequence unloaded before adding a bell.']
  if(/row|pull-up|chin-up|pulldown/.test(n))return ['Pull','Lead with your elbows. Keep the torso steady and return under control.']
  if(/squat|leg press|lunge|step-up/.test(n))return ['Knee dominant','Keep pressure across the foot and let knees follow the toes.']
  if(/deadlift|hinge|good morning/.test(n))return ['Hinge','Move the hips back and keep the resistance close.']

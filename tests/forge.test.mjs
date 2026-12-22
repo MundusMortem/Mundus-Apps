@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -71,4 +71,52 @@ d.checks=[{day:today(),avoid:[7],ratings:[0,0,0,0,0]}]
 assert.equal(generate().length,0)
 testState(JSON.parse(JSON.stringify(d)))
 assert.throws(()=>testState({...d,rest:120}))
+`))
+test('Inventory covers every lift, single kettlebell, no equipment and dependent equipment',()=>run(`
+assert.equal(new Set(catalog.map(x=>x.name)).size,catalog.length)
+for(let x of catalog){
+ assert(required(x).length>0,x.name)
+ assert(required(x).every(id=>gearIds.includes(id)),x.name)
+}
+const lift=n=>db().find(x=>x.name===n)
+d.gear=-1
+assert.equal(new Set(db().filter(allowed).map(x=>x.m)).size,10)
+for(let x of [...generate(),...generate(true)])assert.equal(x.e,'Kettlebell')
+assert(allowed(lift('Kettlebell swing')))
+assert(!allowed(lift('Push-up')))
+d.gear=1
+assert(allowed(lift('Push-up')))
+for(let n of ['Pull-up','Dip','Bench dip','Step-up','Hanging knee raise'])assert(!allowed(lift(n)),n)
+d.gear=5
+d.profiles=[{name:'Basement',itemsGear:['bb','high','kb'],loads:{kb:[35,50]},unit:'lb'}]
+assert(allowed(lift('Deadlift')))
+assert(!allowed(lift('Bench press')))
+assert(!allowed(lift('Face pull')))
+d.profiles[0].itemsGear.push('bench','rack','rope')
+assert(allowed(lift('Bench press')))
+assert(allowed(lift('Face pull')))
+assert(!allowed(lift('Incline bench press')))
+assert.equal(capWeight(lift('Kettlebell swing'),45),35)
+assert.equal(capWeight(lift('Kettlebell swing'),20),0)
+assert.equal(capWeight(lift('Kettlebell swing'),90),50)
+assert.equal(parseWeights('5-50/5, 20, 52.5').join(','),'5,10,15,20,25,30,35,40,45,50,52.5')
+assert.throws(()=>parseWeights('5-50/0'))
+d.unit='kg';assert.equal(capWeight(lift('Kettlebell swing'),18),15.88)
+d.custom.push({name:'My bell',requiresGear:['kb'],m:0,other:[],e:'Kettlebell'})
+d=testState(JSON.parse(JSON.stringify(d)))
+assert.equal(d.profiles[0].loads.kb[1],50)
+`))
+test('Location editor, repeat workout and templates honor selected equipment',()=>run(`
+newProfile()
+$('gear_kb').checked=true;$('profileName').value='Garage';$('load_kb').value='16,20,24';$('inventoryUnit').value='1'
+countGear();saveInventory()
+assert.equal(d.gear,5);assert.equal(d.profiles[0].unit,'kg')
+assert.equal(gearLabel(),'Garage')
+let x=exercise(db().find(x=>x.name==='Kettlebell row')),y=exercise(db()[0])
+x.sets[0].w=60
+let t={title:'Test',items:[x,y]}
+d.templates=[t];d.rotation=['Test'];d.split=3;d.mode=7
+assert.equal(generate().length,1);assert.equal(generate()[0].sets[0].w,52.91)
+repeat(t);assert.equal(d.active.items.length,1);assert.equal(d.active.items[0].sets[0].w,52.91)
+assert.equal(t.items[0].sets[0].w,60)
 `))
