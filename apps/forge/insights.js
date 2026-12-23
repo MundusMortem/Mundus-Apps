@@ -80,7 +80,7 @@ function records(i){
  <p>Best single · ${best[1]||'—'} · Best load · ${Math.max(0,...s.map(t=>t.w))} ${d.unit}<br>Best session volume · ${Math.max(0,...hist.map(h=>sum(h.items.filter(y=>y.name===x.name).map(y=>itemWeight(h,y)))))}</p>
  <p>Peak estimated 1RM / bodyweight · ${bw&&Math.max(0,...trend)?(Math.max(...trend)/bw).toFixed(2)+'×':'—'}</p>
  ${trend.length>=3&&trend.at(-1)>0&&trend.at(-1)<=trend.at(-2)&&trend.at(-2)<=trend.at(-3)?'<p>Three sessions without a new estimated high. Review effort, rest and progression.</p>':''}
- <small>Estimated max · last 16 performances, up to 12 reps</small>${chart(trend.filter(Boolean).slice(-16))}
+ <small>Estimated max · last 16 performances, up to 12 reps</small>${chart(trend.filter(Boolean).slice(-16),hist.slice().reverse().flatMap(h=>h.items.filter(y=>y.name===x.name&&completed(y).some(t=>t.r<=12&&t.w)).map(()=>date(h.time))).slice(-16))}
  <p>Left / right reps · ${sum(left.map(t=>t.r))} / ${sum(right.map(t=>t.r))}</p>
  ${Object.entries(best).map(([r,w])=>`<div class="between"><small>${r} reps</small><b>${w} ${d.unit}</b></div>`).join('')}`
 }
@@ -149,6 +149,7 @@ function loadText(h,x,s){
 }
 function bodyHint(h,x){
  let s=x.sets.find(s=>!s.done&&!s.warm)??x.sets[0]
+ if(s?.w&&x.e==='Bodyweight'&&bodyShare(x))return '<small>Extra load plus estimated bodyweight · '+(weighAt(h,s)?(+effectiveWeight(h,x,s).toFixed(1))+' '+d.unit+' per rep':'missing weigh-in, only added load counted')+'</small>'
  if(!s||s.w||loadPrompt(x,s))return ''
  let pct=s.bwPct??Math.round(bodyShare(x)*100)
  if(!pct)return '<small>For unloaded movements, set a body weight percentage by tapping the set number.</small>'

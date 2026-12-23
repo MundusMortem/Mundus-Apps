@@ -28,9 +28,9 @@ function pickGhost(){
  popup('Race a past workout',hs.length?one(hs.slice().sort((a,b)=>totalWeight(b.h)-totalWeight(a.h))[0],'Highest volume · ')+hs.map(z=>one(z)).join(''):'<p>No prior session shares an exercise with this workout yet.</p>')
 }
 function groups(){
- popup('Supersets & circuits','<p>Forge automatically rotates between ready exercises when this saves time. Assign the same letter to movements performed in rotation. Two form a superset. Three or more form a circuit. Heavy rest stays in effect.</p>'+d.active.items.map((x,i)=>pick('grp'+i,esc(x.name),['Solo','A','B','C','D'],x.group||0)).join('')+btn('Apply groups','saveGroups()','primary full'))
+ popup('Supersets & circuits',pick('workStations','Station limit',stationLabels,d.stations??3)+'<p>Forge automatically rotates between ready exercises when this saves time. Assign the same letter to movements performed in rotation. Two form a superset. Three or more form a circuit. Heavy rest stays in effect.</p>'+d.active.items.map((x,i)=>pick('grp'+i,esc(x.name),['Solo','A','B','C','D'],x.group||0)).join('')+btn('Apply groups','saveGroups()','primary full'))
 }
-function saveGroups(){d.active.items.forEach((x,i)=>x.group=num('grp'+i));closeSave()}
+function saveGroups(){d.stations=num('workStations');d.active.items.forEach((x,i)=>x.group=num('grp'+i));closeSave()}
 function personal(x,h){
  let g=d.history.find(y=>y.time===h.ghost)?.items.find(y=>y.name===x.name)
  return `<small>${x.group?'Group '+(' ABCD'[x.group])+' · ':''}${esc(rule(x).cue||x.reason||movement(x)[1])}</small>${g?'<p>Ghost · '+completed(g).map(s=>s.w+' × '+s.r).join(' / ')+'</p>':''}`
@@ -44,7 +44,7 @@ function addActivity(){
  let min=clamp(num('mins'),.01,1440),mi=num('meters')?num('meters')/1609.344:num('mi')
  let info=['res','rpm','watts','elev','incline','floors','carry','meters','rounds','workSec','restSec','repCount'].map((k,i)=>num(k)?num(k)+' '+['resistance','rpm','W','ft','% incline','floors',d.unit,'m','rounds','s work','s rest','reps'][i]:'').filter(Boolean)
  if(mi>0)info.push(clock(Math.round(min*60/mi))+'/mi',clock(Math.round(min*60*500/(mi*1609.344)))+'/500 m')
- d.active.cardio.push({name:value('activity'),mi:+mi.toFixed(3),min,info:info.join(' · ')});closeSave()
+ d.active.cardio.push({name:value('activity'),mi:+mi.toFixed(3),min,info:info.join(' · ')});closeSave();if(mi>0)openTool(6)
 }
 const timerTypes=['Intervals','EMOM','AMRAP','Tabata','Stopwatch','Countdown']
 function intervals(){
@@ -70,7 +70,7 @@ function paintTimer(){
  let s=timerState(t)
  if(t.phase!==s.phase){
  if(t.phase!==undefined&&t.mode!==4){chirp(s.phase==='end'||(t.mode===6?s.label.startsWith('Active')||s.label.startsWith('Cool'):s.label.startsWith('Rest')));navigator.vibrate?.(80)}
- t.phase=s.phase;save()
+ if(t.mode!==4)announce(s.label);t.phase=s.phase;save()
  }
  if(t.mode===6&&$('phaseNext')){
  $('phaseNext').textContent=clock(s.elapsed)+' elapsed · Next · '+s.next
@@ -100,7 +100,7 @@ function calculate(){
  function numSafe(id){return $(id)?num(id):0}
  if(!(a>0)||i!==2&&i!==1&&!(b>0)||[0,3,5].includes(i)&&!(c>0)||i===0&&(!Number.isInteger(b)||b>12||c>100)||i===3&&(b>=100||c>=100)||i===5&&(!Number.isInteger(b)||!Number.isInteger(c)))return out.textContent='Check positive inputs. Use whole sets and reps, 1–12 reps for 1RM, targets up to 100% and body fat below 100%.'
  if(i===1){
- if(b<0||b>=a||!value('v2'))return out.textContent='Enter a bar lighter than the working weight. Use 0 for no bar.'
+ if(b<0||b>=a||!value('v2'))return out.textContent='Use a lighter bar or another implement. Enter 0 for no bar.'
  let x=d.active?.items[toolLift],steps=[]
  for(let [f,r] of [[.4,8],[.6,5],[.8,3]]){
  let w=Math.max(b,round(a*f));if(x)w=capWeight(x,w)
@@ -126,7 +126,9 @@ function inventory(){
  for(let [w,n] of sizes)for(let j=0;j<Math.min(n,30);j++)for(let [total,a] of [...paths]){
  let v=total+Math.round(w*100);if(v<=target&&(!paths.has(v)||paths.get(v).length>a.length+1))paths.set(v,[...a,w])}
  let best=0;for(let k of paths.keys())best=Math.max(best,k)
- let gym=locationProfile()||d;gym.plates??={};gym.plates[d.unit]=value('stock');save();$('platesOut').textContent=(paths.get(best).join(' + ')||'No plates')+' per side · '+(target-best)/50+' '+d.unit+' short'
+ let gym=locationProfile()||d;gym.plates??={};gym.plates[d.unit]=value('stock');save();let out=$('platesOut'),plates=paths.get(best).join(' + ')||'No plates'
+ out.className=target>best?'warning':''
+ out.textContent=(target>best?'Shortfall · '+(target-best)/50+' '+d.unit+' · ':'Exact · 0 '+d.unit+' short · ')+'Left '+plates+' · Right '+plates+' · Total '+(num('bar')+best/50)+' '+d.unit
 }
 
 
@@ -214,9 +216,12 @@ function updateRecovery(h,now=Date.now()){
  tip.hidden=next===undefined
  if(next!==undefined){
  tip.className=ready(next)?'full':'full waiting';tip.textContent=(ready(next)?'Ready · ':'Up next · ')+h.items[next].name+' ↓'
- tip.onclick=()=>$('exercise'+next).scrollIntoView({block:'center'})
+ if(tip.dataset)tip.dataset.next=next
+ tip.onclick=focusNext
  }
  }
+ let undo=$('undoLast')
+ if(undo)undo.hidden=!state.last||now-state.last.id>=12000
  let eta=$('workETA'),extra=extraMinutes(h.items)+ptMinutes()+Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min)))
  if(eta)eta.textContent=(manual.length?'Custom groups':stationLabels[d.stations??3])+' · ~'+(Math.ceil(p.seconds/60)+extra)+' min left · '+clock(p.idle)+' waiting · '+Math.round(totalWeight(h))+' '+d.unit+' moved'
  h.items.forEach((x,i)=>{

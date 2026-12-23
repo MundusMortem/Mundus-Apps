@@ -65,10 +65,11 @@ function exportFile(name,content,type='application/json'){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 async function fullBackup(prefix="forge-"){
+ if(prefix==='forge-'&&!confirm('Save a private file including photos, measurements, workout notes and health history to Downloads?'))return
  try{
  let state=structuredClone(d),images={}
  for(let id of state.photoIds){images[id]=await photos('get',id);if(!images[id])throw Error()}
- exportFile(prefix+today()+'.json',JSON.stringify({version:2,forge:state,images}));d.backup=Date.now();save();return true
+ exportFile(prefix+today()+'.json',JSON.stringify({version:2,forge:state,images}));d.backup=Date.now();save();if(page===3)render();return true
  }catch{alert('Backup incomplete. Check local image access.')}
 }
 const programKeys=['goal','load','rest','other','days','base','targets','fraction','limit','gear','templates','custom','min','rir','unit','priority','excluded','step','rules','profiles','split','rotation','mode','block','deload','weekdays','windows','low','high','cardioTime','cardioWeek','cardioMode','flex','stations','switchSeconds','buffer']

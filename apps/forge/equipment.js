@@ -165,6 +165,7 @@ function gearEditor(edit=false,copy=false){
  <details id="gearLimits"><summary>Available weights · optional</summary>
  <p>Enter individual weights like 20, 35, 50 or a range like 5-50/5 for steps of 5. Use one bell or dumbbell, the total loaded bar, or stack values. Suggestions round down. If every weight exceeds the target, enter a load manually.</p>
  ${pick('inventoryUnit','Unit for these weights',['lb','kg'],currentUnit==='kg'?1:0)}
+ <label>Quick conversion<input type="number" min="0" oninput="$('unitHint').textContent=converted(+this.value,num('inventoryUnit')?'kg':'lb')"></label><small id="unitHint"></small>
  ${loadIds.map(k=>`<label id="loadRow_${k}">${loadNames[k]}<input type="text" id="load_${k}" value="${esc(p?.loads?.[k]?.join(', ')||'')}" placeholder="e.g. 16, 24, 32"></label>`).join('')}</details>
  <div class="gearSave"><small id="matchCount"></small>${btn('Save & use','saveInventory()','primary full')}</div>`)
  countGear()
@@ -213,6 +214,7 @@ function saveInventory(){
  try{let a=parseWeights(value('load_'+k));if(a.length)loads[k]=a}
  catch{alert('Check '+loadNames[k]+'. Use 20, 35, 50 or 5-50/5.');$('gearLimits').open=true;$('load_'+k).focus();return}}
  let p={name,itemsGear,loads,unit:num('inventoryUnit')?'kg':'lb'}
+ if(d.profiles[gearEditIndex]?.plates)p.plates=d.profiles[gearEditIndex].plates
  if(d.profiles[gearEditIndex]?.shareId)p.shareId=d.profiles[gearEditIndex].shareId
  if(gearEditIndex<0)gearEditIndex=d.profiles.length
  d.profiles[gearEditIndex]=p;d.gear=gearEditIndex+5

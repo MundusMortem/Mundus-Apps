@@ -89,3 +89,4 @@ main .sets{grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9f
 .sets .logAction{font-size:14px;color:#111;background:#ff9ca5;font-weight:750}.done .logAction{background:#34303b;color:#fff}
 #measure,#trends,#backups,section[id^=exercise]{scroll-margin-top:90px}
 @media(max-width:400px){main .sets input{min-width:0}main section,main details{padding:13px}.quick button{padding-inline:10px}.focusPanel{padding:14px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

@@ -76,7 +76,7 @@ function heelPanel(p,m,i,j){
 function heelReview(i,j){
  let p=d.ptPlans[i],m=p.moves[j],a=heelAdvice(p,m)
  if(!a.next||m.work)return
- popup('Review progression','<p>'+esc(a.why)+'</p><small>Current</small><p>'+esc(heelSummary(a.target))+'</p><small>Proposed</small><h2>'+esc(heelSummary(a.next))+'</h2><p>'+esc(ptDose(p,{...m,...a.next}))+'</p><p>'+ptGuide+'</p>'+btn('Apply next target',`heelApply(${i},${j})`,'full primary')+btn('Keep current target','modal.close()','full'))
+ popup('Review progression','<small>Forge estimate · stage thresholds and toe angles are app settings. Review symptoms with your clinician.</small><p>'+esc(a.why)+'</p><small>Current</small><p>'+esc(heelSummary(a.target))+'</p><small>Proposed</small><h2>'+esc(heelSummary(a.next))+'</h2><p>'+esc(ptDose(p,{...m,...a.next}))+'</p><p>'+ptGuide+'</p>'+btn('Apply next target',`heelApply(${i},${j})`,'full primary')+btn('Keep current target','modal.close()','full'))
 }
 function heelApply(i,j){
  let p=d.ptPlans[i],m=p.moves[j],a=heelAdvice(p,m)
@@ -207,5 +207,5 @@ function heelTrend(logs){
  let confirmed=recent.filter(heelGood),last=confirmed.at(-1)
  let demonstrated=last?Math.min(...last.sets.map(heelTotal)):0
  let text=last?'Last confirmed capacity · '+last.target.sets+' × '+demonstrated+' at '+heelLoad(last.target.grams)+' · '+heelStages[last.target.stage]+(last.target.stage?' · '+ptSides[last.target.side]:''):'No confirmed capacity yet'
- return '<article><b>'+text+'</b><p>Total reps per session</p>'+chart(recent.map(l=>sum(l.sets.map(heelTotal))))+'<p>Next-morning pain · recorded scores only</p>'+chart(recent.filter(l=>l.morning!=null).map(l=>l.morning))+'</article>'
+ return '<article><b>'+text+'</b><p>Total reps per session</p>'+chart(recent.map(l=>sum(l.sets.map(heelTotal))),recent.map(l=>l.day))+'<p>Next-morning pain · recorded scores only</p>'+chart(recent.filter(l=>l.morning!=null).map(l=>l.morning),recent.filter(l=>l.morning!=null).map(l=>l.day))+'</article>'
 }

@@ -191,6 +191,47 @@ try {
     await page.locator('#modal').getByRole('button',{name:'Sound on'}).click();
     await page.locator('#modal').getByRole('button',{name:'Sound off'}).waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    const check=await page.evaluate(async()=>{
+      holdTimer()
+      const id='exercise:Bench press',photo=document.createElement('canvas').toDataURL('image/jpeg')
+      await photos('put',id,photo)
+      d.photoIds.push(id)
+      d.history[0].items[0].sets[0].help=7
+      const files=[],messages=[]
+      window.alert=m=>messages.push(m)
+      window.confirm=()=>true
+      exportFile=(name,body)=>files.push({name,body})
+      await fullBackup()
+      const file={text:async()=>files[0].body}
+      d.history=[];delete d.interval;d.ptLog=[];d.photoIds=[]
+      await photos('delete',id)
+      window.confirm=()=>false
+      await restoreData(file)
+      const canceled=!d.history.length&&files.length===1
+      window.confirm=()=>true
+      await restoreData(file)
+      const result=[canceled,files.length,d.ptLog.length>0,!!d.interval?.paused,d.history[0]?.items[0].sets[0].help,await photos('get',id)===photo,messages]
+      const original=Storage.prototype.setItem
+      try{Storage.prototype.setItem=()=>{throw Error('quota')};save();result.push(!$('warn').hidden)}
+      finally{Storage.prototype.setItem=original}
+      return result
+    })
+    assert.deepEqual(check,[true,2,true,true,7,true,[],true])
+    const first=await browser.newPage({viewport:{width,height:800},serviceWorkers:'block'})
+    first.on('pageerror',error=>errors.push(error.message))
+    await first.goto('http://127.0.0.1:8000/apps/forge/')
+    await first.getByRole('button',{name:'Set up Forge',exact:true}).click()
+    await first.locator('#firstGym').selectOption('-1')
+    await first.locator('#firstTime').fill('30')
+    await first.getByRole('button',{name:'Save & review workout'}).click()
+    await first.getByRole('button',{name:'View today'}).click()
+    assert.ok(await first.evaluate(()=>d.gear===-1&&d.limit===30&&sessionMinutes(generate())<=30&&generate().length>0))
+    await first.getByRole('button',{name:'Plan',exact:true}).click()
+    await first.locator('details[data-draft=program] summary').first().click()
+    await first.locator('#blockSize').fill('9')
+    await first.getByRole('slider',{name:'Session budget'}).press('ArrowRight')
+    assert.equal(await first.locator('#blockSize').inputValue(),'9')
+    await first.close()
     assert.deepEqual(errors,[]);
     await page.close();
   }

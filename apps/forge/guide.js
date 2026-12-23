@@ -38,9 +38,11 @@ function loadInfo(x){
 function targetSource(x){
  let s=x.sets.find(s=>!s.warm&&!s.done)||x.sets[0]
  if(loadPrompt(x,s))return 'Choose weight or mark unloaded'
- if(s.trial)return trialLabel(x)
+ if(s.trial)return 'App estimate · '+trialLabel(x)
  if(s.weightEdited)return 'Your entry'
  if(!s.w)return 'No added load'
+ if(lightWeek())return 'Deload week · reduced target'
+ if(d.goal===2&&maxFor(x))return 'Power · percentage takes priority'
  if(d.records[x.name]&&[0,3].includes(rule(x).mode??d.mode))return 'Tested max × target, rounded to equipment'
  return (modes[rule(x).mode??d.mode]||'Plan')+' · '+(x.reason||'Saved load')
 }
@@ -59,7 +61,7 @@ function homeHeader(items){
  let n=missing(items),scheduled=plan.lift||d.flex
  let startButton=items.length?btn('Start workout →','start(generate(),types[d.goal])','primary full'):btn('Start empty workout →',"start([])",'full')
  return `<div class="between"><h1>Today</h1>${btn('Help','helpCenter()','link')}</div>
- ${newUser?`<section class="welcome"><b>Make Forge yours</b><p>Choose your gym, weekly schedule and time before your first workout.</p><div class="row">${btn('Set up Forge','setupForge()','primary')}${btn('Skip for now','d.welcomed=true;closeSave()','link')}</div></section>`:''}
+ ${newUser?`<section class="welcome"><b>Make Forge yours</b><p>Pick your gym, days and time.</p><div class="row">${btn('Set up Forge','setupForge()','primary')}${btn('Skip for now','d.welcomed=true;closeSave()','link')}</div></section>`:''}
  ${dateStrip()}
  <section class="hero feature"><div class="tag">${active?'In progress':plan.lift||d.flex?'Next workout':'Today’s plan'}</div>
  <h2>${hero}</h2>
@@ -70,7 +72,7 @@ function homeHeader(items){
  <p>${items.length} exercises · ${count(items)} sets · ${switchEstimate(items)}<br>${n?n+' lifts need a weight or unloaded choice.':'Review your loads before starting.'}</p>
  ${sessionMinutes(items)>budgetToday()?'<small>Reserved time exceeds your budget. Adjust the schedule.</small>':''}
  ${startButton}${!scheduled?'</details>':''}`}
- </section>${!active&&items.length?panel('Review exercises & substitutions',timingNote(items)+preview(items)+'<small>Use Options → Swap exercise after starting.</small>'):''}
+ </section>${!active&&items.length?panel('Review exercises & substitutions',timingNote(items)+planNotice(items)+preview(items)+'<small>Use Options → Swap exercise after starting.</small>'):''}
  <div class="row">${btn('Starting weights','starterForm()','link')}${btn('Equipment','gearJump()','link')}</div>`
 }
 function completedCount(h){return sum(h.items.map(x=>x.sets.filter(s=>s.done).length))}
@@ -105,7 +107,7 @@ function finishSetup(){
  if(goalIndex!==d.goal)goalProfile(goalIndex)
  save();go(0)
  let a=generate()
- popup('Review your workout','<h3>'+esc(gearLabel())+' · '+switchEstimate(a)+'</h3><p>'+weekdayText()+'</p>'+timingNote(a)+preview(a)+
+ popup('Review your workout','<h3>'+esc(gearLabel())+' · '+switchEstimate(a)+'</h3><p>'+weekdayText()+' · '+stationLabels[d.stations??3]+' · heavy rest '+clock(d.rest)+'</p>'+planNotice(a)+timingNote(a)+preview(a)+
  '<p>'+missing(a)+' exercises need a load. Choose a weight you control. Use Options to swap a movement.</p>'+btn('Edit setup','setupForge()','full')+btn('View today','modal.close()','primary full'))
 }
 let planDraft={},undoVolume=null
@@ -116,10 +118,10 @@ function planBasics(){
  ${select('Training goal','goal',types,'goal(+this.value)')}
  <small>${weekdayText()} · ${esc(gearLabel())}</small>
  ${btn('Weekly schedule & cardio','cardioPlan()','full')}
- ${pick('density','Circuit preference',stationLabels,d.stations??3,"change('stations',+this.value)")}
+ <details><summary>Circuits, setup & switching</summary>${pick('density','Circuit preference',stationLabels,d.stations??3,"change('stations',+this.value)")}
  ${range('Time to change stations','switchSeconds',10,120,5,' sec',stationSeconds())}
  ${range('Warm-up & setup buffer','buffer',0,30,1,' min',bufferMinutes())}
- <small>Estimates include rest and switching. A shorter circuit keeps you near fewer stations. Logged warm-up sets replace some buffer time.</small></section>`
+ <small>Estimates include rest and switching. A shorter circuit keeps you near fewer stations. Logged warm-up sets replace some buffer time. Choose straight sets when performance or equipment access matters most.</small></details></section>`
 }
 function saveDraftEvent(e){
  let el=e.target,group=el.closest?.('[data-draft]')?.dataset.draft
@@ -150,7 +152,7 @@ function revertVolume(){
 function focusPanel(h){
  let blocks=h.items.map(conflictText),n=missing(h.items)
  return `<section class="focusPanel"><div class="between"><span class="tag">Next set</span>${btn('Shorten','shorten()','link')}</div>
- <b id="focusName"></b><p id="workETA"></p><button class="full" id="rotateNext" hidden></button>
+ <b id="focusName"></b><button class="link" id="undoLast" hidden onclick="quickUndo()">Undo last set</button><p id="workETA"></p><button class="full" id="rotateNext" hidden></button>
  <small>Green · muscle timers clear. Gray · shared muscles resting. Check your own readiness.</small>
  ${blocks.some(Boolean)?'<p class="warning">'+blocks.map((b,i)=>b?esc(h.items[i].name)+' · '+esc(b):'').filter(Boolean).join('<br>')+'. Swap or skip these exercises.</p>':''}
  ${n?'<small>'+n+' exercises need a weight or an explicit unloaded choice.</small>':''}
@@ -192,10 +194,10 @@ const toolNotes=[
  'Build toward your working weight in lighter steps. Include the bar. Forge uses gym limits for this exercise. Add only the steps you need.',
  'Convert the entered weight to kilograms and pounds. Display only. Change recording units in Plan.',
  'Enter body weight and body fat percentages. The projection assumes unchanged lean mass. Actual weight can vary.',
- 'Optional estimate of total daily protein from all foods. The 1.6 g/kg reference comes from research in healthy adults lifting weights. Individual needs vary.',
+ 'Optional estimate of total daily protein from all foods. The 1.6 g/kg reference comes from Morton et al. (2018) in healthy adults lifting weights. Individual needs vary.',
  'Multiply total external load by reps and sets. Use both dumbbells combined. This manual estimate excludes bodyweight and assistance.',
  'Enter elapsed minutes and distance. Pace includes time stopped. Results show time per mile and kilometer.',
- 'Enter total load including the bar. 45x2 means two pairs of 45s. Results list one side. Save a separate plate inventory for each gym.'
+ 'Enter total load including the bar. 45x2 means two pairs of 45s. Results list one side. Save a separate plate inventory for each gym. Calculate saves these pairs locally. Other results only change a workout if you tap Add.'
 ]
 function toolsIndex(){
  popup('Tools & timers',btn('Interval timer & stopwatch','intervals()','full')+btn('Screen wake lock','wake()','full')+toolNames.map((t,i)=>btn(t,`openTool(${i})`,'full')).join('')+btn('Help & glossary','helpCenter()','full link'))
@@ -211,7 +213,7 @@ function openTool(i,j=-1){
  if(i===0&&s)$('v2').value=s.r
  if([3,4].includes(i)&&d.body.length)$('v1').value=d.body[0].w
  if(i===1&&x&&!['bb','ez','trap'].includes(weightKey(x)))$('v2').value=0
- if(i===6){let last=[...(d.active?.cardio||[]),...d.history.flatMap(h=>h.cardio)].find(c=>c.mi>0)
+ if(i===6){let last=[...(d.active?.cardio||[]).slice().reverse(),...d.history.flatMap(h=>h.cardio.slice().reverse())].find(c=>c.mi>0)
  if(last){$('v1').value=last.min;$('v2').value=last.mi}}
 }
 
@@ -225,7 +227,7 @@ const helpTopics=[
  ['Weekly targets and exclusions','The baseline resets individual targets and ranges. Undo is available in Plan. Secondary credit changes the volume tally. Recovery and daily exclusions still consider secondary muscles. A check-in affects today. Library exclusions persist. Warm-ups do not count. Compare Progress with the filters in Plan.'],
  ['Schedule and cardio','Tap dates to see history or estimates and to override a date. Weekly schedule sets lifting days and cardio. Flexible mode separates your quota from checked days. Future workouts change as you log. The Norwegian 4×4 timer includes warm-up, four hard intervals with active recovery between them, and cool-down.'],
  ['Sounds and screen','Two short tones signal go. One long tone signals stop. Use Timer sounds to test them with media volume low at first. Check Bluetooth output and mute. Library → Tools has screen wake lock. Keep Forge visible. A locked phone or background tab can delay or silence alerts.'],
- ['Physical therapy and heel raises','Open Plan to choose a routine and review its sources. Record heel-raise rounds, symptoms and next-morning response. Check progression before increasing load. Toe angles are optional variations. Forge rules are estimates and cannot diagnose pain or clear an injury. Use your clinician’s plan where it differs.'],
+ ['Physical therapy and heel raises','Open Plan to choose a routine and review its sources. Record heel-raise rounds, symptoms and next-morning response. Check progression before increasing load. Toe angles are optional variations. Forge rules are estimates and cannot diagnose pain or clear an injury. Use your clinician’s plan where it differs. Closing a PT panel ends its hold timer. The cardio timer continues after closing its panel.'],
  ['Privacy, backup and restore','Each browser and site keeps separate data. Progress → Backups exports private JSON with health data and photos. Store it securely. Restore replaces local data. CSV is for sets. Program sharing includes gym names, weights and scheduling. Use Share gym for equipment alone.'],
  ['Tools and terms','Open Library → Tools for all calculators. Warm-up steps can be added during training. Calculators are estimates. Ghost compares an earlier workout. Deload means a planned reduction in workload. Plan program and range forms need Save. Other sliders apply immediately.']
 ]
@@ -235,4 +237,28 @@ function helpCenter(){
 }
 function showHelp(q){
  $('topics').innerHTML=helpTopics.filter(a=>a.join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(([a,b])=>panel(a,'<p>'+esc(b)+'</p>')).join('')||'<p>No matches. Try a shorter term.</p>'
+}
+function durationReport(){
+ let errors=d.history.filter(h=>h.planned>0&&h.items.length).slice(0,20).map(h=>h.minutes-h.planned)
+ if(!errors.length)return ''
+ let n=errors.length,a=errors.map(Math.abs).sort((x,y)=>x-y),mid=(a[Math.floor(n/2)]+a[Math.floor((n-1)/2)])/2
+ return '<small>Last '+n+' timed workouts · median difference from plan '+(+mid.toFixed(1))+' min (absolute) · '+errors.filter(x=>x>0).length+' over plan. Includes edits and early finishes.</small>'
+}
+function converted(w,unit=d.unit){
+ return w>0?'≈ '+(unit==='lb'?w*.45359237:w/.45359237).toFixed(2)+(unit==='lb'?' kg':' lb')+' · display only':''
+}
+function focusNext(){
+ let row=$('rotateNext')
+ if(!row||row.hidden)return
+ let card=$('exercise'+row.dataset.next)
+ card?.querySelector('.sets:not(.done) input:enabled')?.focus({preventScroll:true})
+ card?.scrollIntoView({block:'start'})
+}
+function announce(t){
+ let live=$('announcer')
+ if(live)live.textContent=t
+}
+function quickUndo(){
+ let h=d.active,t=h&&timers(h).last
+ if(t&&Date.now()-t.id<12000)logSet(t.i,h.items[t.i].sets.indexOf(t.s))
 }

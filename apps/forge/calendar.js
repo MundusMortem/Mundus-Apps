@@ -54,7 +54,7 @@ function forecast(k){
  plannedDate=dt
  if(!onDate(dt).lift||dt!==k&&sessionsOn(dt).some(h=>h.items.length))continue
  let items=dt===base&&d.active?d.active.items:generate(false,budgetToday(),counts)
- if(dt===k)return {items,title:splitName(),minutes:sessionMinutes(items)}
+ if(dt===k)return {items,title:splitName(),minutes:sessionMinutes(items),range:switchEstimate(items)}
  for(let x of items)for(let [m,v] of credits(x))counts[m]+=v*x.sets.filter(s=>!s.warm).length
  if(items.length){d.cycle++;previewSessions++}
  }
@@ -75,12 +75,12 @@ function openDay(k){
  if(now&&d.active)html+=preview(d.active.items)+btn('Resume workout →','go(1)','primary full')
  else if(plan.lift&&!(now&&hist.some(h=>h.items.length))){
  let f=forecast(k)
- html+='<h2>'+esc(f.title)+' · ~'+f.minutes+' min</h2><small>Projected from your split, weekly targets and equipment. Actual work may change.</small>'+preview(f.items)
+ html+='<h2>'+esc(f.title)+' · '+f.range+'</h2><small>Projected from your split, weekly targets and equipment. Actual work may change.</small>'+preview(f.items)
  if(now&&f.items.length)html+=btn('Start lifting','start(generate(),types[d.goal])','primary full')
  }else if(!id&&!plan.lift)html+='<p>Rest day</p>'
  let due=ptRows(k).filter(r=>r.state==='Due')
  if(due.length)html+='<p>PT due · '+due.map(r=>esc(r.m.name)).join(' · ')+'</p>'
- html+='<hr>'+box('dayLifting','Strength workout',plan.lift)+pick('dayProgram','Cardio for this date',cardioNames,id)+btn('Save this date',"setDatePlan('"+k+"')",'primary full')+(d.datePlans?.[k]?btn('Use weekly schedule',"setDatePlan('"+k+"',true)",'full'):'')+btn('Edit weekly schedule','cardioPlan()','full')
+ html+='<hr><p>'+(d.datePlans?.[k]?'Date override active':'Using weekly schedule')+'</p>'+box('dayLifting','Strength workout',plan.lift)+pick('dayProgram','Cardio for this date',cardioNames,id)+btn('Save this date',"setDatePlan('"+k+"')",'primary full')+(d.datePlans?.[k]?btn('Use weekly schedule',"setDatePlan('"+k+"',true)",'full'):'')+btn('Edit weekly schedule','cardioPlan()','full')
  }
  popup(dateTitle(k),'<div class="between">'+btn('‹ Previous',"openDay('"+shiftDate(k,-1)+"')")+btn('Next day ›',"openDay('"+shiftDate(k,1)+"')")+'</div>'+html)
 }
@@ -109,7 +109,7 @@ function saveCardioPlan(){
  d.cardioMode=num('cardioActivity');closeSave();say('Weekly schedule saved')
 }
 function cardioDescription(id){
- return id===1?'<p>10 min warm-up · 4 × 4 min hard with 3 min active recovery between efforts · 5 min cool-down.</p><small>Hard, controlled effort. Ease off if needed. Choose easy cardio if you’re new to intervals. Stop if you feel unwell. <a href="https://www.ntnu.edu/cerg/regimen" target="_blank" rel="noopener noreferrer">NTNU guide</a></small>':'<p>5 min warm-up · '+(cardioLength(id)-10)+' min at a comfortable, conversational pace · 5 min cool-down.</p>'
+ return id===1?'<p>Session template · adjust effort to readiness or choose easy cardio. 10 min warm-up · 4 × 4 min hard with 3 min active recovery between efforts · 5 min cool-down.</p><small>Hard, controlled effort. Ease off if needed. Choose easy cardio if you’re new to intervals. Stop if you feel unwell. <a href="https://www.ntnu.edu/cerg/regimen" target="_blank" rel="noopener noreferrer">NTNU guide</a></small>':'<p>5 min warm-up · '+(cardioLength(id)-10)+' min at a comfortable, conversational pace · 5 min cool-down.</p>'
 }
 function cardioReady(id=0){
  if(d.interval)return intervals()
@@ -136,6 +136,7 @@ function cardioState(t,now){
 function showCardioTimer(t){
  popup(cardioNames[t.program],`<p>${cardioModes[t.sport]} · ${cardioLength(t.program)} min</p>
  <article class="cardioClock"><h1 id="intervalClock"></h1><small id="phaseNext"></small></article>
+ <details><summary>Distance & effort · optional</summary>${fields([['covered','Miles'],['effortScore','Perceived effort 1–10']])}</details>
  ${btn(t.paused?'Continue':'Pause','holdTimer()','full')}${btn(d.active?'Add elapsed to workout':'Save cardio to history','recordCardio()','full primary')}
  ${btn('Stop & reset','discardCardio()','full link')}${btn('Toggle screen wake lock','wake()','full')}${soundButton()}
  <small>Keep Forge visible for sound. Closing this panel leaves the timer running.</small>
@@ -147,10 +148,10 @@ function recordCardio(){
  let t=d.interval,s=timerState(t)
  if(!s.elapsed)return say('Start moving before logging time')
  if(s.phase!=='end'&&!confirm('Log only the '+clock(s.elapsed)+' completed so far?'))return
- let c={name:cardioNames[t.program],program:t.program,min:+(s.elapsed/60).toFixed(2),mi:0,info:cardioModes[t.sport]+' · '+(s.phase==='end'?'Completed':'Partial')}
+ let c={name:cardioNames[t.program],program:t.program,min:+(s.elapsed/60).toFixed(2),mi:clamp(num('covered'),0,9999),info:cardioModes[t.sport]+(num('effortScore')?' · effort '+clamp(Math.round(num('effortScore')),1,10)+'/10':'')+' · '+(s.phase==='end'?'Completed':'Partial')}
  if(d.active)d.active.cardio.push(c)
  else d.history.unshift({time:t.time,title:c.name,minutes:c.min,items:[],cardio:[c],notes:''})
- stopTimer();say(d.active?'Added to current workout':'Cardio saved')
+ stopTimer();if(c.mi)openTool(6);say(d.active?'Added to current workout':'Cardio saved')
 }
 let audioBus
 function unlockSound(){
@@ -198,5 +199,5 @@ function restSignals(h,now){
  if(now-t.until<3000)audible=true
  }
  if(changed)save()
- if(audible){chirp();navigator.vibrate?.(80)}
+ if(audible){announce('Rest finished');chirp();navigator.vibrate?.(80)}
 }

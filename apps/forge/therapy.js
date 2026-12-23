@@ -153,7 +153,7 @@ function ptOpen(i,j){
  ptClock={i,j,total,held:0,until:0,seconds:m.hold,day:today(),id:m.id}
  popup(m.name,`<article><small>${esc(p.name)} · Round ${done+1} of ${m.daily}</small><h2>${esc(ptDose(p,m))}</h2><p>${m.heel&&m.stage&&m.cue.startsWith('Stand on level ground with both hands')?'Use a steady support on level ground. Keep knees aligned with toes. Return to toes forward if turning is uncomfortable.':esc(m.cue)}</p>
  ${m.heel&&p.angle?'<p>Keep the angle small. Switch to toes forward if needed. Avoid twisting through your knees.</p>':''}
- ${m.hold?`<div class="ptTime"><h1 id="ptSeconds">${clock(m.hold)}</h1><small id="ptCount">0 of ${total} holds timed</small>${btn('Start hold','ptHold()','full')}${btn('Reset current hold','ptReset()','link')}</div>`:''}</article>
+ ${m.hold?`<small>Closing this panel ends the hold timer.</small><div class="ptTime"><h1 id="ptSeconds">${clock(m.hold)}</h1><small id="ptCount">0 of ${total} holds timed</small>${btn('Start hold','ptHold()','full')}${btn('Reset current hold','ptReset()','link')}</div>`:''}</article>
  <p>${ptGuide}</p>
  ${m.heel?heelFields(p,m):btn('Log completed round','ptComplete()','primary full')}
  ${m.heel?'':'<small>Log only after completing all prescribed reps and sides. Timing is optional.</small>'}`)
@@ -173,7 +173,7 @@ function ptTick(){
  if(!left){
  t.held++;t.until=0
  $('ptCount').textContent=t.held+' of '+t.total+' holds timed · '+(t.held===t.total?'Complete':'Relax, then start the next hold')
- chirp(true);navigator.vibrate?.(80)
+ announce("Hold complete");chirp(true);navigator.vibrate?.(80)
  }
 }
 setInterval(ptTick,250)
