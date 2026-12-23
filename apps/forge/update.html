@@ -17,7 +17,7 @@ async function refresh(){
  message.textContent='Refreshing offline files…'
  try{
  if(!('serviceWorker' in navigator)){location.replace('./');return}
- const reg=await navigator.serviceWorker.register('./sw.js?release=11',{scope:'./',updateViaCache:'none'})
+ const reg=await navigator.serviceWorker.register('./sw.js?release=12',{scope:'./',updateViaCache:'none'})
  const worker=reg.installing||reg.waiting||reg.active
  if(!worker)throw Error()
  if(worker.state!=='activated')await new Promise((resolve,reject)=>{
@@ -28,7 +28,7 @@ async function refresh(){
  }
  worker.addEventListener('statechange',changed);changed()
  })
- if(!worker.scriptURL.endsWith('release=11'))throw Error()
+ if(!worker.scriptURL.endsWith('release=12'))throw Error()
  location.replace('./')
  }catch{message.textContent='The update could not finish. Check your connection and retry.';retry.hidden=false}
 }

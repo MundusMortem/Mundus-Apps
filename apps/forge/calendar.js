@@ -67,7 +67,7 @@ function openDay(k){
  ${h.cardio.map(c=>'<p>'+esc(c.name)+' · '+c.min+' min '+esc(c.info||'')+'</p>').join('')}
  ${esc(h.notes||'')}</article>`).join('')
  let pt=d.ptLog.filter(l=>l.day===k)
- if(pt.length)logs+='<p>PT · '+pt.map(l=>esc(l.name)).join(' · ')+'</p>'
+ if(pt.length)logs+='<p>PT · '+pt.map(l=>esc(l.name)+(l.target?' · '+sum(l.sets.map(heelTotal))+' reps':'')).join(' · ')+'</p>'
  let html=logs|| (pastDay?'<p>No sessions logged on this day.</p>':'')
  if(!pastDay){
  if(plan.lift&&cardioLength(id)>d.limit)html+='<p>Cardio alone exceeds your session budget. Choose a shorter session or raise the budget.</p>'

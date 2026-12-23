@@ -68,3 +68,7 @@ main h1+details{margin-top:20px}
 .scheduleDay{border-bottom:1px solid var(--line)}.scheduleDay label{min-width:0;flex:1}
 .cardioClock{padding:24px 10px;text-align:center;margin-bottom:12px}.cardioClock h1{font-size:26px;color:#85edbd}
 .phaseRow.live{background:#123c2c;color:#abffd7;border-radius:10px;padding:12px}
+.heel{border:1px solid #397661;background:#142723;border-radius:15px;padding:13px;margin:12px 0}
+.heel>b,.heel #heelTimer{display:block;color:#9aefd3;margin:7px 0}
+.heel .row label{min-width:0}.heel .primary{background:#92e9c9;color:#10261d}
+.heel .full,.pt .heel button{white-space:normal;overflow-wrap:anywhere}

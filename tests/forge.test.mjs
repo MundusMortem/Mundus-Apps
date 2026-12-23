@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -172,7 +172,9 @@ assert.equal(ptRows().length,4)
 assert.match(ptBlock(),/5 toes in [+] 5 toes out/)
 assert.ok(ptMinutes()>0)
 assert.ok(generate(true,180).every(x=>x.m!==8))
-ptOpen(0,3);ptComplete()
+ptOpen(0,3)
+$('heelBefore').value=1;$('heelPain').value=1;$('heelReps').value=5;$('heelOut').value=5;$('heelRir').value=3;$('heelAdded').value=0;$('heelClean').checked=true
+heelSet();$('heelAfter').value=1;ptComplete()
 assert.equal(ptRows()[3].state,'Done')
 assert.equal(ptRows(localDate(Date.now()+nday))[3].state,'Rest day')
 assert.equal(ptRows(localDate(Date.now()+2*nday))[3].state,'Due')
@@ -304,4 +306,36 @@ d.mute=true;let was=beeps;chirp();assert.equal(beeps,was)
 for(let i=2;i<=4;i++)assert.equal(cardioLength(i),[0,0,20,30,45][i])
 start([]);launchCardio();d.interval.start-=2401000;recordCardio()
 assert.equal(d.active.cardio[0].min,40);assert.equal(d.history.length,1)
+`))
+test('Heel progression checks comparable work, delayed pain, variations, load and units',()=>run(`
+let p=ptPreset(0),m=p.moves[3];p.angle=1;p.side=1;d.ptPlans.push(p)
+function log(days){
+ let target=heelTarget(p,m)
+ return {moveId:m.id,target,day:shiftDate(today(),-days),before:1,after:1,morning:1,stop:false,sets:Array.from({length:m.sets},()=>({r:Math.ceil(m.reps/2),out:Math.floor(m.reps/2),side:0,pain:1,rir:3,clean:true,grams:target.grams}))}
+}
+d.ptLog=[log(2),log(4)]
+let advice=()=>heelAdvice(p,m)
+assert.equal(advice().next.reps,12)
+let l=d.ptLog[0];delete l.morning;assert.ok(!advice().next)
+$('heelMorning').value='4';saveMorning(0);assert.equal(advice().next.reps,8)
+l.morning=1;l.sets[0].out=4;assert.ok(!advice().next)
+l.sets[0].out=5;l.sets[0].rir=1;assert.ok(!advice().next)
+l.sets[0].rir=2;l.stop=true;assert.ok(!advice().next)
+l.stop=false;heelApply(0,3);assert.equal(m.reps,12);assert.ok(!advice().next)
+m.reps=16;m.sets=2;d.ptLog=[log(2),log(4)]
+assert.ok(!advice().next);m.advance=true;assert.equal(advice().next.stage,1)
+m.advance=false;m.step=1000;assert.equal(advice().next.grams,1000)
+heelApply(0,3);units();assert.equal(fromGrams(m.grams),1)
+assert.equal(sum(totals()),0);assert.equal(testState(JSON.parse(JSON.stringify(d))).ptLog.length,2)
+`))
+test('Saved rehab sets survive reload, expire safely and never count toward lifting',()=>run(`
+let p=ptPreset(0),m=p.moves[3];m.sets=2;d.ptPlans=[p]
+ptOpen(0,3)
+for(let [id,v] of Object.entries({heelBefore:1,heelRir:3,heelPain:1,heelReps:10,heelAdded:0}))$(id).value=v
+$('heelClean').checked=true;heelSet()
+assert.ok(m.work.until>Date.now())
+assert.equal(testState(JSON.parse(JSON.stringify(d))).ptPlans[0].moves[3].work.sets.length,1)
+m.work.day=shiftDate(today(),-1);closeOldHeelDrafts()
+assert.ok(!m.work);assert.ok(d.ptLog[0].stop);assert.equal(ptRows()[3].state,'Rest day')
+assert.ok(!heelAdvice(p,m).next);assert.equal(d.history.length,0)
 `))

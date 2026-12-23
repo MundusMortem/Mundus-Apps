@@ -49,7 +49,7 @@ function ptNew(k,angle=0){
  if(i>=0)return ptEdit(i)
  ptEditing=-1;ptDraft=ptPreset(k);ptDraft.angle=angle;ptForm()
 }
-function ptEdit(i){ptEditing=i;ptDraft=structuredClone(d.ptPlans[i]);ptForm()}
+function ptEdit(i){if(d.ptPlans[i].moves.some(m=>m.work))return say('Finish or undo your calf sets before editing.');ptEditing=i;ptDraft=structuredClone(d.ptPlans[i]);ptForm()}
 function ptToggle(i){d.ptPlans[i].enabled=!d.ptPlans[i].enabled;ptClock=null;closeSave()}
 function ptMoveFields(m,i){
  return `<article class="ptExercise" id="ptRow${i}">
@@ -58,6 +58,7 @@ function ptMoveFields(m,i){
  <div class="row">${fields([['ptSets'+i,'Sets',m.sets],['ptReps'+i,m.heel?'Total reps':'Reps',m.reps],['ptHold'+i,'Hold (sec)',m.hold]])}</div>
  <div class="row">${pick('ptFreq'+i,'Frequency',ptFrequency,m.interval-1)}${fields([['ptDaily'+i,'Rounds per day',m.daily]])}</div>
  ${m.heel?pick('ptAngle','Foot position',ptFoot,ptDraft.angle)+'<small>Toes in + toes out splits the total reps between positions. Use only a small, comfortable angle. Neither angle is required for plantar fasciitis.</small>':''}
+ ${m.heel?heelSetup(m):""}
  <details ${m.name?'':'open'}><summary>Name & instructions</summary>${fields([['ptName'+i,'Exercise',m.name,'text']])}<label>Technique or therapist instructions<textarea id="ptCue${i}">${esc(m.cue)}</textarea></label></details></article>`
 }
 function ptForm(){
@@ -82,7 +83,7 @@ function ptRead(){
  p.moves.forEach((m,i)=>{
   m.enabled=checked('ptUse'+i);m.name=value('ptName'+i).trim();m.cue=value('ptCue'+i).trim()
   m.sets=num('ptSets'+i);m.reps=num('ptReps'+i);m.hold=num('ptHold'+i);m.interval=num('ptFreq'+i)+1;m.daily=num('ptDaily'+i)
-  if(m.heel)p.angle=num('ptAngle')
+  if(m.heel){p.angle=num('ptAngle');readHeel(m)}
  })
 }
 function ptAddMove(){ptRead();ptDraft.moves.push(ptMove('','',1));ptForm();$('ptName'+(ptDraft.moves.length-1)).focus()}
@@ -100,6 +101,8 @@ function ptSavePlan(){
  if(p.moves.some(m=>!ptValidMove(m)))return alert('Name each exercise. Use whole numbers for sets (1–20), reps (1–200), seconds (0–600) and rounds (1–10).')
  if(!p.days.length&&p.moves.some(m=>m.enabled&&m.interval===3))return alert('Select the weekdays for this routine.')
  if(p.angle===1&&p.moves.some(m=>m.heel&&m.enabled&&m.reps<2))return alert('Use at least two total reps for two positions.')
+ if(p.moves.some(m=>m.heel&&(!ptInt(m.grams??0,0,45000)||!ptInt(m.step??0,0,2000))))return alert('Check load and increment. Maximum added load is '+fromGrams(45000)+' '+d.unit+' and maximum increment is '+fromGrams(2000)+' '+d.unit+'.')
+ if(p.moves.some(m=>m.heel&&m.stage&&!p.side))return alert('Select left, right or both sides for this variation.')
  p.enabled=true;d.ptPlans[ptEditing<0?d.ptPlans.length:ptEditing]=p;ptClock=null
  closeSave();say('PT rotation saved')
 }
@@ -124,7 +127,7 @@ function ptRows(dt=today()){
  let yesterday=logs.some(l=>ptDayNumber(dt)-ptDayNumber(l.day)===1)
  let off=m.interval===2&&yesterday&&!done||m.interval===3&&!p.days.includes(new Date(dt+'T12:00:00').getDay())
  let state=done>=m.daily?'Done':blocked?'Check-in exclusion':off?'Rest day':done?'Later today':'Due'
- rows.push({p,m,i,j,state,done,seconds:m.sets*m.reps*((m.hold||4)+2)*(p.side===3&&!m.heel&&p.kind!==2?2:1)+15})
+ rows.push({p,m,i,j,state,done,seconds:m.heel?Math.max(0,(m.sets*heelLegs(heelTarget(p,m)).length-(dt===today()?m.work?.sets.length||0:0))*(m.reps*((m.hold||4)+2)+(m.rest??90))-(m.rest??90))+15:m.sets*m.reps*((m.hold||4)+2)*(p.side===3&&p.kind!==2?2:1)+15})
  })
  })
  return rows
@@ -136,7 +139,7 @@ function ptBlock(){
  if(!rows.length)return page===0?btn('+ Physical therapy','ptChoose()','full link'):''
  return `<section class="pt"><div class="between"><h2>Physical therapy</h2>${btn('Manage','ptJump()','link')}</div>
  <small>${ready.length?ready.length+' due · about '+mins+' min':'No first rounds due'} · Saves separately from lifting</small>
- ${rows.map(({p,m,i,j,state,done})=>`<div class="line"><div class="grow"><b>${esc(m.name)}</b><small>${esc(ptDose(p,m))}</small><small>${state} · ${done}/${m.daily} rounds</small></div>${state==='Due'||state==='Later today'?btn(done?'Next round':'Start PT',`ptOpen(${i},${j})`,done?'':'ptStart'):''}</div>`).join('')}
+ ${rows.map(({p,m,i,j,state,done})=>`<div class="line"><div class="grow"><b>${esc(m.name)}</b><small>${esc(ptDose(p,m))}</small><small>${state} · ${done}/${m.daily} rounds</small></div>${state==='Due'||state==='Later today'?btn(m.work?'Resume sets':done?'Next round':'Start PT',`ptOpen(${i},${j})`,done?'':'ptStart'):''}</div>${m.heel?heelPanel(p,m,i,j):''}`).join('')}
  ${rows.some(r=>r.m.daily>1)?'<p>Space additional rounds through the day. Do not double up missed rounds.</p>':''}
  ${rows.some(r=>r.p.kind===0&&r.p.replace)?'<small>Regular calf exercises are paused in generated workouts. Review any sets already in progress.</small>':''}
  </section>`
@@ -146,14 +149,14 @@ function ptOpen(i,j){
  let row=ptRows().find(r=>r.i===i&&r.j===j)
  if(!row||!['Due','Later today'].includes(row.state))return
  let {p,m,done}=row
- let total=m.reps*m.sets*(p.side===3&&!m.heel&&p.kind!==2?2:1)
+ let total=m.reps*m.sets*(m.heel?heelLegs(heelTarget(p,m)).length:p.side===3&&p.kind!==2?2:1)
  ptClock={i,j,total,held:0,until:0,seconds:m.hold,day:today(),id:m.id}
- popup(m.name,`<article><small>${esc(p.name)} · Round ${done+1} of ${m.daily}</small><h2>${esc(ptDose(p,m))}</h2><p>${esc(m.cue)}</p>
+ popup(m.name,`<article><small>${esc(p.name)} · Round ${done+1} of ${m.daily}</small><h2>${esc(ptDose(p,m))}</h2><p>${m.heel&&m.stage&&m.cue.startsWith('Stand on level ground with both hands')?'Use a steady support on level ground. Keep knees aligned with toes. Return to toes forward if turning is uncomfortable.':esc(m.cue)}</p>
  ${m.heel&&p.angle?'<p>Keep the angle small. Switch to toes forward if needed. Avoid twisting through your knees.</p>':''}
  ${m.hold?`<div class="ptTime"><h1 id="ptSeconds">${clock(m.hold)}</h1><small id="ptCount">0 of ${total} holds timed</small>${btn('Start hold','ptHold()','full')}${btn('Reset current hold','ptReset()','link')}</div>`:''}</article>
  <p>${ptGuide}</p>
- ${btn('Log completed round','ptComplete()','primary full')}
- <small>Log only after completing all prescribed reps and sides. Timing is optional.</small>`)
+ ${m.heel?heelFields(p,m):btn('Log completed round','ptComplete()','primary full')}
+ ${m.heel?'':'<small>Log only after completing all prescribed reps and sides. Timing is optional.</small>'}`)
 }
 function ptHold(){
  let t=ptClock
@@ -179,17 +182,20 @@ function ptComplete(){
  if(!t)return
  let r=ptRows().find(x=>x.m.id===t.id)
  if(t.day!==today()||!r||!['Due','Later today'].includes(r.state)){ptClock=null;closeSave();return say('Schedule changed. Review today’s routine.')}
+ let record=r.m.heel?finishHeel(r):{}
+ if(!record)return
  if(t.until)chirp(true)
- d.ptLog.unshift({moveId:r.m.id,day:today(),time:Date.now(),name:r.m.name,title:r.p.name,note:ptDose(r.p,r.m)})
+ d.ptLog.unshift({...record,moveId:r.m.id,day:today(),time:Date.now(),name:r.m.name,title:r.p.name,note:ptDose(r.p,r.m)})
  ptClock=null;closeSave();say('PT round saved')
 }
 function ptProgress(){
  if(!d.ptPlans.length&&!d.ptLog.length)return ''
  let recent=d.ptLog.filter(l=>ptDayNumber(today())-ptDayNumber(l.day)<7)
  return panel('Physical therapy log · '+recent.length+' rounds in 7 days','<p>PT stays separate from strength targets, personal records and progression. Deleting a round makes it eligible again.</p>'+
- (d.ptLog.map((l,i)=>`<div class="line"><div class="grow"><small>${esc(l.day)} · ${esc(l.title)}</small><b>${esc(l.name)}</b><small>${esc(l.note)}</small></div>${btn('Delete',`removeEntry('ptLog',${i})`,'link')}</div>`).join('')||'<p>No completed rounds yet.</p>'))
+ (d.ptLog.map((l,i)=>`<div class="line"><div class="grow"><small>${esc(l.day)} · ${esc(l.title)}</small><b>${esc(l.name)}</b><small>${esc(l.note)}</small>${l.target?panel('Sets & symptoms',heelLogText(l)):''}</div>${btn('Delete',`removeEntry('ptLog',${i})`,'link')}</div>`).join('')||'<p>No completed rounds yet.</p>'))
 }
 function validatePT(b){
+ checkRehab(b)
  if(!Array.isArray(b.ptPlans??[])||!Array.isArray(b.ptLog??[]))throw Error()
  for(let p of b.ptPlans||[]){
  if(!ptInt(p.kind,0,4)||!ptInt(p.side,0,3)||!ptInt(p.angle,0,3)||!Array.isArray(p.days)||!Array.isArray(p.moves)||typeof p.name!=='string')throw Error()
