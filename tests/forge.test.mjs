@@ -207,3 +207,23 @@ d.gear=5;d.profiles=[{itemsGear:['kb'],unit:'lb',loads:{kb:[10,25]}}]
 assert.equal(exercise(kb).sets[0].w,4.54)
 d.profiles[0].loads.kb=[25];assert.ok(exercise(kb).sets[0].chooseLoad)
 `))
+test('Preview lists equipment limits and applies only untouched work',()=>run(`
+d.gear=5;d.profiles=[{name:'Bell',itemsGear:['kb'],unit:'lb',loads:{kb:[35,50]}}]
+$('startMass').value=200;$('startLevel').value=1;trialPreview()
+assert.match($('trialSample').innerHTML,/Lightest listed weight .35 lb/)
+assert.match($('trialSample').innerHTML,/No new weights to apply/)
+d.gear=0
+start([exercise(catalog[0],4),exercise(catalog[1],2)])
+let [x,y]=d.active.items
+setval(0,0,'w',{value:'90'});setval(0,1,'w',{value:'0'})
+x.sets[2].warm=true;y.sets[0].done=true
+trialPreview()
+assert.match($('trialSample').innerHTML,/1 set can be updated/)
+saveStarter()
+assert.equal(x.sets[3].w,0)
+saveStarter(true)
+assert.equal(x.sets[3].w,50)
+assert.equal(x.sets[0].w,90);assert.equal(x.sets[1].w,0)
+assert.equal(x.sets[2].w,0);assert.equal(y.sets[1].w,0)
+assert.equal(starterReview(d.starter).changes.length,0)
+`))

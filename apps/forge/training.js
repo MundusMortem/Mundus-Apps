@@ -292,8 +292,9 @@ function starterForm(){
  ${pick('startLevel','Lifting experience',trialLevels,p?.level??0,'trialPreview()')}
  <div id="trialSample"></div>
  <p>Forge scales trial loads by body weight and experience, then caps them for each exercise. They don’t predict your maximum. Check the actual bar weight. Your logged sets and tested max take priority.</p>
- <small>Saved on this device and in full backups. Your gym and program shares exclude this profile. Applies to newly generated sessions.</small>
- ${btn('Save starting weights','saveStarter()','primary full')}
+ <small>Saved on this device and in full backups. Your gym and program shares exclude this profile. Save for future workouts or apply to eligible sets now.</small>
+ <div id="applyStarter"></div>
+ ${btn(d.active?'Save for future workouts':'Save starting weights','saveStarter()','primary full')}
  ${p?btn('Turn off and remove profile','delete d.starter;closeSave()','full link'):''}`)
  $('startMass').oninput=trialPreview
  trialPreview()
@@ -303,19 +304,70 @@ function starterInput(){
  let weight=num('startMass'),level=num('startLevel'),kg=weight*(d.unit==='kg'?1:.45359237)
  return kg>=25&&kg<=500&&trialLevels[level]?{weight,level}:null
 }
-function trialPreview(){
- let p=starterInput()
- if(!p){$('trialSample').textContent='Enter your current body weight in '+d.unit+'.';return}
- let rows=[]
- for(let x of db().filter(allowed)){
- let s=trialLoad(x,progression(x).s.r,p)
- if(s?.w)rows.push('<div class="line"><b class="grow">'+esc(x.name)+'</b><small>'+s.w+' '+d.unit+' · '+loadBasis(x)+'</small></div>')
- if(rows.length===3)break
- }
- $('trialSample').innerHTML=rows.length?'<p>Examples with your equipment</p>'+rows.join(''):'<p>No matching new lifts at the current weight increment and gym. Existing lifts keep their own targets.</p>'
+function trialStatus(x,s){
+ if(!allowed(x))return 'Outside selected equipment'
+ if(maxFor(x)||past(x).length)return 'Using your max or training history'
+ if((rule(x).mode??d.mode)===7)return 'Manual weights'
+ if(!s)return x.e==='Bodyweight'?'Bodyweight':'No estimate for this movement'
+ if(s.w)return s.w+' '+d.unit+' · '+loadBasis(x)
+ let gym=locationProfile(),weights=gym?.loads?.[weightKey(x)]
+ return weights?.length?'Lightest listed weight ('+Math.min(...weights)+' '+gym.unit+') exceeds the trial target':'Below your '+(rule(x).step||d.step)+' '+d.unit+' increment'
 }
-function saveStarter(){
+function starterReview(p){
+ let changes=[],rows=[],items=d.active?.items||generate()
+ for(let x of items){
+ let fixed=d.active&&x.sets.some(s=>s.done&&!s.warm)
+ let pending=x.sets.filter(s=>!s.done&&!s.warm&&!s.weightEdited&&(s.trial||!s.w))
+ let hint=trialLoad(x,(pending[0]||x.sets[0])?.r||1,p)
+ let status=trialStatus(x,hint)
+ if(fixed)status='Already started · unchanged'
+ else if(hint&&allowed(x)){
+ if(!pending.length)status='Existing weights kept'
+ else{
+ let count=0
+ for(let set of pending){
+ let next=trialLoad(x,set.r,p)
+ if(!next?.w||d.active&&set.w===next.w)continue
+ count++
+ changes.push({x,set,next})
+ }
+ if(d.active&&!count&&hint.w)status+=' · already set'
+ else if(count)status+=' · '+count+(count===1?' set':' sets')
+ }
+ }
+ rows.push('<div class="line"><div class="grow"><b>'+esc(x.name)+'</b><small>'+esc(status)+'</small></div></div>')
+ }
+ return {changes,rows}
+}
+function trialPreview(){
+ let p=starterInput(),sample=$('trialSample'),apply=$('applyStarter')
+ apply.innerHTML=''
+ if(!p){sample.textContent='Enter your current body weight in '+d.unit+'.';return}
+ let {changes,rows}=starterReview(p),n=changes.length,examples=[],blocked=[]
+ for(let x of db().filter(allowed)){
+ if(!trials.has(x.name))continue
+ let hint=trialLoad(x,progression(x).s.r,p)
+ let line='<div class="line"><div class="grow"><b>'+esc(x.name)+'</b><small>'+esc(trialStatus(x,hint))+'</small></div></div>'
+ ;(hint?.w?examples:blocked).push(line)
+ }
+ let opened=$('allTrials')?.open
+ let summary=n?(n===1?'1 set':n+' sets')+(d.active?' can be updated':' will be prefilled'):'No new weights to apply'
+ sample.innerHTML='<p><b>'+(d.active?'Current workout':'Next workout')+' · '+esc(gearLabel())+'</b></p><strong>'+summary+'</strong>'+
+ (rows.join('')||'<p>No exercises scheduled.</p>')+
+ '<details id="allTrials" '+(opened?'open':'')+'><summary>Examples with your equipment</summary><small>'+examples.length+' available · '+blocked.length+' without a new suggestion</small>'+
+ (examples.concat(blocked).join('')||'<p>No supported free-weight exercises match this equipment. Check your gym selection.</p>')+'</details>'+
+ '<small>Rounding and exercise limits can keep weights the same when you change your profile.</small>'
+ if(d.active&&n)apply.innerHTML=btn('Save & apply to current workout','saveStarter(true)','primary full')
+}
+function saveStarter(apply=false){
  let p=starterInput()
  if(!p)return say('Check your body weight and unit')
- d.starter=p;closeSave();say('Starting weights saved')
+ let {changes}=starterReview(p)
+ if(apply&&d.active)for(let {x,set,next} of changes){
+ Object.assign(set,next)
+ x.reason='Trial weight · adjust for comfort and form'
+ }
+ d.starter=p;closeSave()
+ let count=changes.length
+ say(d.active&&!apply?'Saved for future workouts':count?count+(count===1?' set':' sets')+(d.active?' updated':' prefilled'):'Profile saved · no eligible sets')
 }
