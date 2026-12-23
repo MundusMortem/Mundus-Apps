@@ -128,7 +128,7 @@ try {
     await page.reload();
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mundus-forge-1')).ptLog.length),1);
     await page.locator('.dates .current').click();
-    await page.locator('#modal').getByText('Bench press',{exact:true}).first().waitFor();
+    assert.ok((await page.locator('#modal').innerText()).includes(saved.active.items[0].name));
     await click('Next day ›');
     await page.locator('#dayProgram').selectOption('1');
     await click('Save this date');
