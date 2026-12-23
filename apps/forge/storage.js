@@ -81,7 +81,7 @@ function sharePlan(){
 }
 function safeState(b){
  // Only allow text in fields rendered through the text escaper.
- const strings=new Set('id moveId name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock'.split(' '))
+ const strings=new Set('phase id moveId name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock'.split(' '))
  function walk(v,k='',depth=0){
  if(depth>16)throw Error()
  if(typeof v==='string'&&v!==''&&!strings.has(k))throw Error("Unexpected field "+k)
@@ -94,6 +94,10 @@ function safeState(b){
  }}
  walk(b)
  validatePT(b)
+ const validProgram=v=>Number.isInteger(v)&&v>=0&&v<cardioNames.length
+ for(let v of Object.values(b.cardioWeek||{}))valid(validProgram(v))
+ for(let v of Object.values(b.datePlans||{}))valid(validProgram(v.program)&&typeof v.lift==='boolean')
+ if(b.interval?.mode===6)valid(validProgram(b.interval.program)&&b.interval.program>0&&Number.isInteger(b.interval.sport)&&!!cardioModes[b.interval.sport]&&Number.isFinite(b.interval.time)&&Number.isFinite(b.interval.start))
  if(b.starter!==undefined)valid(Number.isFinite(b.starter?.weight)&&b.starter.weight>0&&b.starter.weight<=1103&&Number.isInteger(b.starter.level)&&!!trialLevels[b.starter.level])
  function valid(ok){if(!ok)throw Error()}
  valid(['lb','kg'].includes(b.unit)&&b.rest>=180&&b.rest<=360&&[0,1,2].includes(b.goal)&&b.load>=30&&b.load<=100&&b.step>0)

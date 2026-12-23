@@ -6,7 +6,7 @@ function setOptions(i,j){
 function timeSet(i,j){
  let s=d.active.items[i].sets[j]
  if(s.done)return alert('Undo the logged set first.')
- s.began=Date.now();closeSave();say('Timing until you log the set')
+ chirp();s.began=Date.now();closeSave();say('Timing until you log the set')
 }
 function updateSet(i,j){
  let s=d.active.items[i].sets[j]
@@ -17,7 +17,7 @@ function updateSet(i,j){
 }
 function sessionBar(h){
  let g=d.history.find(x=>x.time===h.ghost)
- return `<div class="row">${btn('Ghost','pickGhost()')}${btn('Intervals','intervals()')}${btn('Circuits','groups()')}</div>
+ return `<div class="row">${btn('Ghost','pickGhost()')}${btn('Intervals','intervals()')}${btn('Cardio','cardioReady()')}${btn('Circuits','groups()')}</div>
  ${g?`<article><div class="between"><b>Ghost · ${date(g.time)}</b>${btn('Stop','delete d.active.ghost;closeSave()','link')}</div><small>Today / ${esc(g.title)}</small><p>${totalReps(h)} / ${totalReps(g)} reps · ${Math.round(totalWeight(h))} / ${Math.round(totalWeight(g))} ${d.unit} · ${Math.floor(elapsed(h)/60)} / ${g.minutes} min</p></article>`:''}
  ${d.interval?'<button class="full" id="intervalBadge" onclick="intervals()">Timer</button>':''}
  <p id="workETA"></p><button class="full" id="rotateNext" hidden></button><small>Green means ready. Gray shows shared muscle rest. Estimates assume 20 seconds to switch exercises.</small>`
@@ -49,7 +49,8 @@ function addActivity(){
 const timerTypes=['Intervals','EMOM','AMRAP','Tabata','Stopwatch','Countdown']
 function intervals(){
  let t=d.interval
- popup('Training timer',t?`<h1 id="intervalClock"></h1><p>${timerTypes[t.mode]} · Keep the app open for vibration.</p>${btn(t.paused?'Continue':'Pause','holdTimer()','full')}${d.active?btn('Log elapsed time','recordTimer()','full'):''}${btn('Stop & reset','stopTimer()','full')}`:pick('timerMode','Type',timerTypes,0,'timerPreset(+this.value)')+fields([['work','Work seconds',40],['restTime','Rest seconds',20],['repeats','Rounds',8]])+btn('Start timer','beginTimer()','primary full'))
+ if(t?.mode===6)return showCardioTimer(t)
+ popup('Training timer',t?`<h1 id="intervalClock"></h1><p>${timerTypes[t.mode]} · Keep Forge visible for sound.</p>${btn(t.paused?'Continue':'Pause','holdTimer()','full')}${d.active?btn('Log elapsed time','recordTimer()','full'):''}${btn('Stop & reset','stopTimer()','full')}${soundButton()}`:btn('Cardio · Norwegian 4×4','cardioReady(1)','full')+pick('timerMode','Type',timerTypes,0,'timerPreset(+this.value)')+fields([['work','Work seconds',40],['restTime','Rest seconds',20],['repeats','Rounds',8]])+btn('Start timer','beginTimer()','primary full')+soundButton())
  paintTimer()
 }
 function timerPreset(i){let a=[[40,20,8],[60,0,10],[600,0,1],[20,10,8],[0,0,1],[180,0,1]][i];['work','restTime','repeats'].forEach((k,i)=>$(k).value=a[i])}
@@ -57,21 +58,29 @@ function beginTimer(){
  let mode=num('timerMode'),work=clamp(Math.round(num('work')),1,86400),rest=clamp(Math.round(num('restTime')),0,3600),n=clamp(Math.round(num('repeats')),1,999)
  if([2,4,5].includes(mode)){rest=0;n=1}
  if(mode===1){rest=0;work=60}
- d.interval={mode,work,rest,n,start:Date.now()};save();intervals()
+ d.interval={mode,work,rest,n,start:Date.now()};chirp();save();render();intervals()
 }
 function timerState(t,now=Date.now()){
+ if(t.mode===6)return cardioState(t,now)
  let elapsed=Math.floor(((t.paused||now)-t.start)/1000),period=t.work+t.rest,round=Math.floor(elapsed/period),offset=elapsed%period,over=round>=t.n
  return {elapsed:t.mode===4?elapsed:Math.min(elapsed,t.n*period),label:t.mode===4?clock(elapsed):over?'Complete':(offset<t.work?'Work ':'Rest ')+(round+1)+'/'+t.n+' · '+clock((offset<t.work?t.work:period)-offset),phase:over?'end':round*2+Number(offset>=t.work)}
 }
 function paintTimer(){
  let t=d.interval;if(!t)return
  let s=timerState(t)
- if(t.phase!==undefined&&t.phase!==s.phase&&t.mode!==4)navigator.vibrate?.([100,100,100]);t.phase=s.phase
+ if(t.phase!==s.phase){
+ if(t.phase!==undefined&&t.mode!==4){chirp(s.phase==='end'||(t.mode===6?s.label.startsWith('Active')||s.label.startsWith('Cool'):s.label.startsWith('Rest')));navigator.vibrate?.(80)}
+ t.phase=s.phase;save()
+ }
+ if(t.mode===6&&$('phaseNext')){
+ $('phaseNext').textContent=clock(s.elapsed)+' elapsed · Next · '+s.next
+ phasesFor(t.program).forEach((_,i)=>{if($('leg'+i))$('leg'+i).className='line phaseRow'+(i===s.phase?' live':'')})
+ }
  for(let k of ['intervalClock','intervalBadge'])if($(k))$(k).textContent=(t.paused?'Paused · ':'')+s.label
 }
 setInterval(paintTimer,400)
-function holdTimer(){let t=d.interval;if(t.paused){t.start+=Date.now()-t.paused;t.paused=0}else t.paused=Date.now();save();intervals()}
-function stopTimer(){delete d.interval;closeSave()}
+function holdTimer(){let t=d.interval;if(timerState(t).phase==='end'&&t.mode!==4)return;chirp(!t.paused);if(t.paused){t.start+=Date.now()-t.paused;t.paused=0}else t.paused=Date.now();save();intervals()}
+function stopTimer(){if(d.interval.mode===4||timerState(d.interval).phase!=='end')chirp(true);delete d.interval;closeSave()}
 function recordTimer(){let t=d.interval;d.active.cardio.push({name:timerTypes[t.mode],min:+(timerState(t).elapsed/60).toFixed(2),mi:0,info:t.mode===4?'':t.work+'s / '+t.rest+'s · '+t.n+' planned rounds'});stopTimer()}
 let screenLock
 async function wake(){
@@ -175,16 +184,14 @@ function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null){
  let straight=simulate(false),rotate=simulate(true)
  return rotate.seconds<straight.seconds?{...rotate,saved:straight.seconds-rotate.seconds}:{...straight,saved:0}
 }
-function sessionMinutes(items){return minutes(items)+ptMinutes()+d.cardioTime}
+function sessionMinutes(items){return minutes(items)+ptMinutes()+cardioBudget()}
 function timingNote(items){
  if(!items.length)return ''
  let p=schedule(items)
- return '<p>'+ (p.saved?'Auto circuit · saves '+clock(p.saved):'Straight sets')+' · '+clock(p.idle)+' waiting · '+clock(p.setup)+' switching'+(d.cardioTime?' · '+d.cardioTime+' min cardio':'')+(ptMinutes()?' · '+ptMinutes()+' min PT':'')+'</p>'
+ return '<p>'+ (p.saved?'Auto circuit · saves '+clock(p.saved):'Straight sets')+' · '+clock(p.idle)+' waiting · '+clock(p.setup)+' switching'+(cardioBudget()?' · '+cardioBudget()+' min cardio':'')+(ptMinutes()?' · '+ptMinutes()+' min PT':'')+'</p>'
 }
 function updateRecovery(h,now=Date.now()){
- let state=timers(h,now),changed=false
- for(let t of state.events)if(t.until<=now&&!t.s.restAlert){t.s.restAlert=true;changed=true}
- if(changed){save();navigator.vibrate?.([180,80,180])}
+ let state=timers(h,now)
  let p=schedule(h.items,h,now,state),next=p.order[0]
  let manual=h.items.map((x,i)=>({x,i,n:x.sets.filter(s=>s.done).length})).filter(z=>z.x.group&&z.n<z.x.sets.length).sort((a,b)=>a.x.group-b.x.group||a.n-b.n)
  let ready=i=>involved(h.items[i]).every(m=>state.locks[m]<=now)
@@ -202,7 +209,7 @@ function updateRecovery(h,now=Date.now()){
  tip.onclick=()=>$('exercise'+next).scrollIntoView({block:'center'})
  }
  }
- let eta=$('workETA'),extra=ptMinutes()+Math.max(0,d.cardioTime-sum(h.cardio.map(c=>c.min)))
+ let eta=$('workETA'),extra=ptMinutes()+Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min)))
  if(eta)eta.textContent=(manual.length?'Custom groups':'Auto circuit')+' · ~'+(Math.ceil(p.seconds/60)+extra)+' min left · '+clock(p.idle)+' waiting · '+Math.round(totalWeight(h))+' '+d.unit+' moved'
  h.items.forEach((x,i)=>{
  let card=$('exercise'+i),tag=$('cool'+i),more=$('more'+i)

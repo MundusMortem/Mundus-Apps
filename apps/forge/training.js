@@ -54,8 +54,11 @@ upgrade()
 const value=id=>$(id).value, num=id=>+value(id)||0, checked=id=>$(id).checked
 const pick=(id,label,items,i=0,fn='')=>`<label>${label}<select id="${id}" onchange="${fn}">${opts(items,i)}</select></label>`
 const box=(id,label,v=false)=>`<label><input id="${id}" type="checkbox" ${v?'checked':''}> ${esc(label)}</label>`
-const rule=x=>d.rules[x.name]||{},nday=86400000,today=()=>localDate(Date.now()),latest=()=>d.checks.find(c=>c.day===today())
-function blockWeek(){return 1+Math.max(0,Math.round((startWeek()-(d.anchor||startWeek()))/(7*nday)))}
+const rule=x=>d.rules[x.name]||{},nday=86400000,today=()=>localDate(Date.now()),latest=()=>d.checks.find(c=>c.day===(plannedDate||today()))
+function blockWeek(){
+ let monday=plannedDate?+dateAt(shiftDate(plannedDate,-((dateAt(plannedDate).getDay()+6)%7))):startWeek()
+ return 1+Math.max(0,Math.round((monday-(d.anchor||startWeek()))/(7*nday)))
+}
 function lightWeek(){return !!d.deload&&!(blockWeek()%d.block)}
 function allowed(x){return equipmentMatch(x)}
 function creditList(x){
@@ -97,8 +100,8 @@ function makeExercise(x,n=2){
  return adaptLoads({...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason})
 }
 function buildPlan(finish=false,limit=d.limit,counts=totals()){
- let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-sessions())
- let a=[],budget=Math.max(0,(limit-d.cardioTime)*60*(check?.easy?.75:1)-ptMinutes()*60)
+ let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
+ let a=[],budget=Math.max(0,(limit-cardioBudget())*60*(check?.easy?.75:1)-ptMinutes()*60)
  const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)y.sets.pop();if(y.sets.length)a.push(y)}
  let t=nextTemplate()
  if(t&&!finish){
@@ -141,7 +144,7 @@ function athletePlan(){
  ${d.templates.map((x,i)=>'<small>'+(i+1)+' · '+esc(x.title)+'</small>').join('')}
  ${fields([['orderField','Custom sequence (e.g. 1,2,1)',d.rotation.map(n=>d.templates.findIndex(t=>t.title===n)+1).join(','),'text'],['blockSize','Block length in weeks',d.block],['reserveTime','Minutes reserved for cardio',d.cardioTime]])}
  ${box('deloadOn','Deload in the last week of each block',d.deload)}
- <p>Calendar reminders</p><div class="checks">${days.map((s,i)=>box('wd'+i,s,d.weekdays.includes(i))).join('')}</div>
+ <p>Weekly lifting days & calendar reminders</p><div class="checks">${days.map((s,i)=>box('wd'+i,s,d.weekdays.includes(i))).join('')}</div>
  ${btn('Save program','setProgram()','primary full')}${btn('Export next four weeks · calendar','calendarFile()','full')}${btn('Restart rotation and block','restartProgram()','full')}
  ${btn('Share program','sharePlan()','full')}
  <label>Import Forge program<input type="file" accept=".json" onchange="importProgram(this.files[0])"></label></details>
@@ -168,9 +171,9 @@ function setProgram(){
 }
 function calendarFile(){
  let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mundus//Forge//EN']
- for(let i=0;i<28;i++){let t=new Date();t.setDate(t.getDate()+i);if(!d.weekdays.includes(t.getDay()))continue
+ for(let i=0;i<28;i++){let t=new Date();t.setDate(t.getDate()+i);let event=onDate(localDate(t));if(!event.lift&&!event.program)continue
  let day=localDate(t).replaceAll('-','')
- lines.push('BEGIN:VEVENT','UID:forge-'+day+'@mundus','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+day,'SUMMARY:Forge '+types[d.goal]+' training','END:VEVENT')}
+ lines.push('BEGIN:VEVENT','UID:forge-'+day+'@mundus','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+day,'SUMMARY:Forge '+[event.lift?types[d.goal]+' training':'',event.program?cardioNames[event.program]:''].filter(Boolean).join(' + '),'END:VEVENT')}
  if(lines.length===3)return say('Select calendar days first')
  exportFile('forge.ics',lines.concat('END:VCALENDAR','').join('\r\n'),'text/calendar')
 }
@@ -219,7 +222,7 @@ function smartShorten(){
  let h=d.active,n=+prompt('Minutes remaining')
  if(!(n>0))return
  let a=structuredClone(h.items).sort((x,y)=>(y.m===d.priority)-(x.m===d.priority)||creditList(y).length-creditList(x).length)
- let limit=Math.max(0,n-ptMinutes()-Math.max(0,d.cardioTime-sum(h.cardio.map(c=>c.min))))*60
+ let limit=Math.max(0,n-ptMinutes()-Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min))))*60
  let keep=a.map(x=>({...x,sets:x.sets.filter(s=>s.done)}))
  for(let [i,x] of a.entries())for(let s of x.sets)if(!s.done){
  keep[i].sets.push(s)
@@ -245,7 +248,7 @@ function paceReport(h){
 }
 function planNotice(items){
  if(d.active)return ''
- let existing=totals(),weeksLeft=Math.max(1,d.days-sessions()),remaining=sum(d.targets.map((v,i)=>ptProtect({m:i})?0:Math.max(0,v-existing[i])))
+ let existing=totals(),weeksLeft=Math.max(1,d.days-(previewSessions??sessions())),remaining=sum(d.targets.map((v,i)=>ptProtect({m:i})?0:Math.max(0,v-existing[i])))
  let shortfall=remaining>sum(items.map(x=>sum(creditList(x).map(([m,v])=>v))*x.sets.length))*weeksLeft
  return shortfall?'<p class="note">This pace may leave sets unfinished. Review your time budget, weekly targets and equipment.</p>':''
 }

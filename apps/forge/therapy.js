@@ -129,7 +129,7 @@ function ptRows(dt=today()){
  })
  return rows
 }
-function ptMinutes(){return Math.ceil(sum(ptRows().filter(r=>r.state==='Due').map(r=>r.seconds))/60)}
+function ptMinutes(){return Math.ceil(sum(ptRows(plannedDate||today()).filter(r=>r.state==='Due').map(r=>r.seconds))/60)}
 function ptJump(){go(2);document.querySelector('.pt').scrollIntoView({block:'start'})}
 function ptBlock(){
  const rows=ptRows(),ready=rows.filter(r=>r.state==='Due'),mins=ptMinutes()
@@ -158,9 +158,9 @@ function ptOpen(i,j){
 function ptHold(){
  let t=ptClock
  if(!t||t.until||t.held>=t.total)return
- t.until=Date.now()+1000*t.seconds;ptTick()
+ chirp();t.until=Date.now()+1000*t.seconds;ptTick()
 }
-function ptReset(){if(ptClock){ptClock.until=0;if($('ptSeconds'))$('ptSeconds').textContent=clock(ptClock.seconds)}}
+function ptReset(){if(ptClock){if(ptClock.until)chirp(true);ptClock.until=0;if($('ptSeconds'))$('ptSeconds').textContent=clock(ptClock.seconds)}}
 function ptTick(){
  let t=ptClock
  if(!t?.until)return
@@ -170,7 +170,7 @@ function ptTick(){
  if(!left){
  t.held++;t.until=0
  $('ptCount').textContent=t.held+' of '+t.total+' holds timed · '+(t.held===t.total?'Complete':'Relax, then start the next hold')
- navigator.vibrate?.(150)
+ chirp(true);navigator.vibrate?.(80)
  }
 }
 setInterval(ptTick,250)
@@ -179,6 +179,7 @@ function ptComplete(){
  if(!t)return
  let r=ptRows().find(x=>x.m.id===t.id)
  if(t.day!==today()||!r||!['Due','Later today'].includes(r.state)){ptClock=null;closeSave();return say('Schedule changed. Review today’s routine.')}
+ if(t.until)chirp(true)
  d.ptLog.unshift({moveId:r.m.id,day:today(),time:Date.now(),name:r.m.name,title:r.p.name,note:ptDose(r.p,r.m)})
  ptClock=null;closeSave();say('PT round saved')
 }

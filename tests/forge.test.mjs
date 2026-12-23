@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -265,4 +265,43 @@ assert.equal(maxFor(x),0);assert.equal(totalWeight(d.history[0]),4200)
 x.sets[0].help=20
 assert.equal(totalWeight(d.history[0]),4000)
 d.body=[];assert.equal(totalWeight(d.history[0]),0)
+`))
+test('Day strip, forecasts, cardio reservations, overrides and local calendar dates',()=>run(`
+let k=today(),tomorrow=shiftDate(k,1)
+assert.equal(shiftDate('2027-03-14',1),'2027-03-15')
+assert.equal(shiftDate('2026-12-31',1),'2027-01-01')
+d.weekdays=[0,1,2,3,4,5,6];d.split=1
+d.cardioWeek={[dateAt(k).getDay()]:1}
+let before=JSON.stringify(d)
+assert.equal(cardioBudget(),40)
+assert.ok(minutes(generate())<=20)
+assert.match(dateStrip(),/Norwegian/)
+let f=forecast(tomorrow)
+assert.equal(f.title,'Lower')
+assert.equal(JSON.stringify(d),before)
+openDay(tomorrow);assert.match(modal.innerHTML,/Projected/)
+$('dayLifting').checked=false;$('dayProgram').value=3;setDatePlan(tomorrow)
+assert.equal(onDate(tomorrow).program,3);assert.equal(onDate(tomorrow).lift,false)
+assert.equal(onDate(shiftDate(tomorrow,7)).lift,true)
+testState(JSON.parse(JSON.stringify(d)))
+setDatePlan(tomorrow,true);assert.equal(onDate(tomorrow).lift,true)
+`))
+test('4x4 phases, pause, audio cues, restore and cardio-only logs',()=>run(`
+let beeps=0
+audioBus={currentTime:0,createOscillator(){return {frequency:{},connect(){},start(){beeps++},stop(){}}},createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}}
+$('programNow').value=0;$('modeNow').value=0
+launchCardio();let t=d.interval
+assert.equal(beeps,1)
+for(let [sec,label] of [[0,'Warm up'],[600,'Hard 1'],[840,'Active recovery 1'],[1020,'Hard 2'],[1440,'Hard 3'],[1860,'Hard 4'],[2100,'Cool down'],[2400,'Complete']])assert.ok(timerState(t,t.start+sec*1000).label.startsWith(label))
+t.start-=600000;paintTimer();paintTimer();assert.equal(beeps,2)
+holdTimer();assert.equal(timerState(t,t.start+999000).phase,1);holdTimer()
+t.start-=1801000;paintTimer()
+assert.equal(timerState(t).phase,'end')
+testState(JSON.parse(JSON.stringify(d)));recordCardio()
+assert.equal(d.history[0].minutes,40);assert.equal(d.cycle,0);assert.equal(sessions(),0)
+openDay(today());assert.match(modal.innerHTML,/Cycling/)
+d.mute=true;let was=beeps;chirp();assert.equal(beeps,was)
+for(let i=2;i<=4;i++)assert.equal(cardioLength(i),[0,0,20,30,45][i])
+start([]);launchCardio();d.interval.start-=2401000;recordCardio()
+assert.equal(d.active.cardio[0].min,40);assert.equal(d.history.length,1)
 `))
