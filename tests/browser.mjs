@@ -82,7 +82,14 @@ try {
     await slide('Heavy sets',360);
     await slide('Plan intensity',85);
     await click('Today');
+    await click('Starting weights');
+    await page.locator('#startMass').fill('200');
+    await page.locator('#startLevel').selectOption('1');
+    await page.locator('#trialSample').getByText('50 lb · including bar',{exact:true}).first().waitFor();
+    await click('Save starting weights');
+    await page.getByText('Trial · 50 lb · including bar',{exact:true}).first().waitFor();
     await click('Start workout →');
+    assert.equal(await page.getByLabel('Weight 1',{exact:true}).first().inputValue(),'50');
     await page.getByLabel('Weight 1',{exact:true}).first().fill('190');
     await click('○');
     assert.equal(await page.locator('#restLabel').textContent(),'Heavy rest');

@@ -94,6 +94,7 @@ function safeState(b){
  }}
  walk(b)
  validatePT(b)
+ if(b.starter!==undefined)valid(Number.isFinite(b.starter?.weight)&&b.starter.weight>0&&b.starter.weight<=1103&&Number.isInteger(b.starter.level)&&!!trialLevels[b.starter.level])
  function valid(ok){if(!ok)throw Error()}
  valid(['lb','kg'].includes(b.unit)&&b.rest>=180&&b.rest<=360&&[0,1,2].includes(b.goal)&&b.load>=30&&b.load<=100&&b.step>0)
  valid(Array.isArray(b.targets)&&b.targets.length===10&&b.targets.every(v=>Number.isInteger(v)&&v>=1&&v<=20))

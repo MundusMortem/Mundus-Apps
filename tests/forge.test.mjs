@@ -186,3 +186,24 @@ assert.equal(testState(JSON.parse(JSON.stringify(d))).ptLog.length,2)
 ptToggle(0);assert.equal(ptRows().length,0)
 for(let i=1;i<=4;i++){ptNew(i);assert.ok(ptDraft.moves.length)}
 `))
+test('Opt-in starting weights, equipment, prior data, units and privacy',()=>run(`
+let bench=catalog[0],kb=db().find(x=>x.name==='Kettlebell floor press')
+assert.equal(exercise(bench).sets[0].w,0)
+d.body=[{time:Date.now(),w:200}]
+starterForm();$('startMass').value=200;$('startLevel').value=1;trialPreview();saveStarter()
+let item=exercise(bench)
+assert.equal(item.sets[0].w,50)
+assert.match(preview([item]),/Trial · 50 lb/)
+assert.equal(exercise(kb).sets[0].w,15)
+assert.equal(exercise(catalog.find(x=>x.name==='Push-up')).sets[0].w,0)
+assert.ok(!programKeys.includes('starter'))
+assert.ok(!JSON.stringify(snapshotGym()).includes('starter'))
+assert.equal(testState(JSON.parse(JSON.stringify(d))).starter.weight,200)
+d.records[bench.name]=200;assert.equal(exercise(bench).sets[0].w,160)
+delete d.records[bench.name];item.sets[0].done=true;item.sets[0].w=65;d.history=[{items:[item]}]
+assert.equal(exercise(bench).sets[0].w,65)
+d.history=[];units();assert.equal(d.starter.weight,90.72)
+d.gear=5;d.profiles=[{itemsGear:['kb'],unit:'lb',loads:{kb:[10,25]}}]
+assert.equal(exercise(kb).sets[0].w,4.54)
+d.profiles[0].loads.kb=[25];assert.ok(exercise(kb).sets[0].chooseLoad)
+`))

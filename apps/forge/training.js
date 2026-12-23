@@ -88,6 +88,8 @@ function progression(x){
  }else if(!method&&a.length&&base.w!==a[0].w)reason='Updated from last session'
  if(d.goal===2){s.r=3;pct=clamp(pct,30,70);if(max)s.w=round(max*pct/100)}
  if(lightWeek()){s.w=+(s.w*.9).toFixed(2);reason='Deload · 10% lighter'}
+ let hint=trialLoad(x,s.r)
+ if(hint){Object.assign(s,hint);reason=hint.w?'Try a comfortable load. Reduce it if form changes.':'No weight fits the trial limit. Choose a lighter implement.'}
  return {s,reason,bonus,pct}
 }
 function makeExercise(x,n=2){
@@ -244,3 +246,76 @@ function planNotice(items){
  return shortfall?'<p class="note">This pace may leave sets unfinished. Review your time budget, weekly targets and equipment.</p>':''
 }
 
+
+// Trial loads are bounded heuristics for familiar, controlled movements only.
+// Each row sets a fraction of body mass and a ceiling in pounds.
+const trialRules=[
+ [.25,55,'Bench press|Barbell floor press|Bent-over row|Back squat|Box squat|Hip thrust'],
+ [.2,45,'Incline bench press|Close-grip bench press|Paused bench press|Front squat|Paused squat|High-bar squat|Low-bar squat|Underhand barbell row'],
+ [.3,70,'Deadlift|Sumo deadlift|Romanian deadlift|Trap bar deadlift'],
+ [.12,30,'Overhead press|Barbell curl|EZ bar curl'],
+ [.075,18,'Dumbbell press|Incline dumbbell press|Floor press|Neutral-grip press|Single-arm chest press|Single-arm row|Chest-supported row|Two-arm row|Dumbbell RDL|Dumbbell calf raise|Kettlebell row|Single-arm kettlebell row|Kettlebell floor press|Single-arm kettlebell floor press|Kettlebell suitcase march'],
+ [.1,25,'Goblet squat|Heel-elevated goblet squat|Dumbbell hip thrust|Kettlebell goblet squat|Kettlebell glute bridge|Kettlebell calf raise'],
+ [.15,35,'Kettlebell deadlift|Kettlebell Romanian deadlift|Kettlebell sumo deadlift'],
+ [.045,12,'Dumbbell curl|Hammer curl|Shoulder press|Reverse lunge|Dumbbell split squat|Walking lunge|Dumbbell step-up|Overhead extension|Kettlebell overhead press|Kettlebell horn curl|Kettlebell triceps extension|Kettlebell reverse lunge|Kettlebell split squat'],
+ [.025,6,'Lateral raise|Reverse fly|Dumbbell fly|Weighted crunch']
+]
+const trials=new Map(trialRules.flatMap(([ratio,cap,names])=>names.split('|').map(n=>[n,{ratio,cap}])))
+const trialLevels=['New or returning','Regular lifting','Experienced']
+function trialLoad(x,reps,profile=d.starter){
+ let spec=trials.get(x.name),key=weightKey(x)
+ if(!profile||!spec||!['bb','db','kb','ez','trap'].includes(key)||maxFor(x)||past(x).length||(rule(x).mode??d.mode)===7)return null
+ let unit=d.unit==='kg'?0.45359237:1
+ let amount=Math.min(spec.cap*unit,profile.weight*spec.ratio*[.75,1,1.15][profile.level])*Math.min(1,12/reps)
+ if(lightWeek())amount*=.9
+ let step=rule(x).step||d.step
+ let w=locationProfile()?.loads?.[key]?.length?capWeight(x,amount):+(Math.floor((amount+1e-7)/step)*step).toFixed(2)
+ return {w,chooseLoad:!w,trial:true}
+}
+function loadBasis(x){
+ let k=weightKey(x)
+ return k==='db'?(/goblet|hip thrust|overhead extension|weighted crunch/i.test(x.name)?'one dumbbell':'per hand'):k==='kb'?'one bell':'including bar'
+}
+function trialLabel(x){
+ let s=x.sets.find(t=>!t.warm)
+ if(!s?.trial)return ''
+ return s.chooseLoad?'Choose a lighter implement or leave unloaded':'Trial · '+s.w+' '+d.unit+' · '+loadBasis(x)
+}
+function starterCard(){
+ return '<section><div class="between"><h2>Starting weights</h2>'+btn(d.starter?'Edit weights':'Set up','starterForm()')+'</div><small>'+(d.starter?trialLevels[d.starter.level]+' · Trial loads for new lifts only':'Use body weight and experience to prefill new free-weight exercises.')+'</small></section>'
+}
+function starterForm(){
+ let p=d.starter,latest=d.body[0]?.w
+ popup('Starting weights',`<p>For adult lifters. Start light and check your form. Lower or clear any suggestion that feels difficult or uncomfortable.</p>
+ ${fields([['startMass','Body weight ('+d.unit+')',p?.weight??latest??'']])}
+ ${latest?btn('Use latest weigh-in · '+latest+' '+d.unit, "useWeighIn()" ,'link'):''}
+ ${pick('startLevel','Lifting experience',trialLevels,p?.level??0,'trialPreview()')}
+ <div id="trialSample"></div>
+ <p>Forge scales trial loads by body weight and experience, then caps them for each exercise. They don’t predict your maximum. Check the actual bar weight. Your logged sets and tested max take priority.</p>
+ <small>Saved on this device and in full backups. Your gym and program shares exclude this profile. Applies to newly generated sessions.</small>
+ ${btn('Save starting weights','saveStarter()','primary full')}
+ ${p?btn('Turn off and remove profile','delete d.starter;closeSave()','full link'):''}`)
+ $('startMass').oninput=trialPreview
+ trialPreview()
+}
+function useWeighIn(){$('startMass').value=d.body[0].w;trialPreview()}
+function starterInput(){
+ let weight=num('startMass'),level=num('startLevel'),kg=weight*(d.unit==='kg'?1:.45359237)
+ return kg>=25&&kg<=500&&trialLevels[level]?{weight,level}:null
+}
+function trialPreview(){
+ let p=starterInput()
+ if(!p){$('trialSample').textContent='Enter your current body weight in '+d.unit+'.';return}
+ let rows=[]
+ for(let x of db().filter(allowed)){
+ let s=trialLoad(x,progression(x).s.r,p)
+ if(s?.w)rows.push('<div class="line"><b class="grow">'+esc(x.name)+'</b><small>'+s.w+' '+d.unit+' · '+loadBasis(x)+'</small></div>')
+ if(rows.length===3)break
+ }
+ $('trialSample').innerHTML=rows.length?'<p>Examples with your equipment</p>'+rows.join(''):'<p>No matching new lifts at the current weight increment and gym. Existing lifts keep their own targets.</p>'
+}
+function saveStarter(){
+ let p=starterInput()
+ if(!p)return say('Check your body weight and unit')
+ d.starter=p;closeSave();say('Starting weights saved')
+}
