@@ -48,7 +48,7 @@ const families=[
 for(const [m,other,e,names] of families)for(const name of names.split('|'))if(!catalog.some(x=>x.name===name))catalog.push({name,m,e,other})
 const modes=['Auto','Linear','Double progression','Percentage','RIR based','Volume','Rep goal','Manual']
 const splits=['Full body','Upper / lower','Push / pull / legs','Custom rotation']
-const seed={rules:{},checks:[],experiments:[],profiles:[],split:0,cycle:0,rotation:[],mode:0,block:4,deload:0,extra:0,level:true,weekdays:[1,3,5],photoIds:[],goals:{},windows:[],low:1,high:50,cardioTime:0}
+const seed={ptPlans:[],ptLog:[],rules:{},checks:[],experiments:[],profiles:[],split:0,cycle:0,rotation:[],mode:0,block:4,deload:0,extra:0,level:true,weekdays:[1,3,5],photoIds:[],goals:{},windows:[],low:1,high:50,cardioTime:0}
 function upgrade(){for(const [k,v] of Object.entries(seed))if(d[k]===undefined)d[k]=structuredClone(v)}
 upgrade()
 const value=id=>$(id).value, num=id=>+value(id)||0, checked=id=>$(id).checked
@@ -96,11 +96,11 @@ function makeExercise(x,n=2){
 }
 function buildPlan(finish=false,limit=d.limit,counts=totals()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-sessions())
- let a=[],budget=(limit-d.cardioTime)*60*(check?.easy?.75:1)
+ let a=[],budget=Math.max(0,(limit-d.cardioTime)*60*(check?.easy?.75:1)-ptMinutes()*60)
  const fit=y=>{while(y.sets.length&&duration(y)>budget)y.sets.pop();if(y.sets.length){a.push(y);budget-=duration(y)}}
  let t=nextTemplate()
  if(t&&!finish){
- for(let x of t.items)if(allowed(x)&&!creditList(x).some(([m])=>skip.includes(m))){
+ for(let x of t.items)if(allowed(x)&&!ptProtect(x)&&!creditList(x).some(([m])=>skip.includes(m))){
  let y=makeExercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
  if((rule(x).mode??d.mode)===7)y.sets=structuredClone(x.sets).map(s=>({...s,done:false}))
  fit(adaptLoads(y))}
@@ -108,7 +108,7 @@ function buildPlan(finish=false,limit=d.limit,counts=totals()){
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
  let score=i=>(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
  order.sort((a,b)=>score(b)-score(a))
- let pool=db().filter(allowed).filter(x=>!creditList(x).some(([m])=>skip.includes(m)))
+ let pool=db().filter(allowed).filter(x=>!ptProtect(x)&&!creditList(x).some(([m])=>skip.includes(m)))
  let due=left.map(n=>finish?n:Math.ceil(n/days))
  let used=new Set()
  for(let round=0;round<10&&budget>=120;round++){
@@ -239,7 +239,7 @@ function paceReport(h){
 }
 function planNotice(items){
  if(d.active)return ''
- let existing=totals(),weeksLeft=Math.max(1,d.days-sessions()),remaining=sum(d.targets.map((v,i)=>Math.max(0,v-existing[i])))
+ let existing=totals(),weeksLeft=Math.max(1,d.days-sessions()),remaining=sum(d.targets.map((v,i)=>ptProtect({m:i})?0:Math.max(0,v-existing[i])))
  let shortfall=remaining>sum(items.map(x=>sum(creditList(x).map(([m,v])=>v))*x.sets.length))*weeksLeft
  return shortfall?'<p class="note">This pace may leave sets unfinished. Review your time budget, weekly targets and equipment.</p>':''
 }

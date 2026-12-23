@@ -81,18 +81,19 @@ function sharePlan(){
 }
 function safeState(b){
  // Only allow text in fields rendered through the text escaper.
- const strings=new Set('name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock'.split(' '))
+ const strings=new Set('id moveId name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock'.split(' '))
  function walk(v,k='',depth=0){
  if(depth>16)throw Error()
  if(typeof v==='string'&&v!==''&&!strings.has(k))throw Error("Unexpected field "+k)
  if(typeof v==='number'&&!Number.isFinite(v))throw Error()
  if(!v||typeof v!=='object')return
- if(Array.isArray(v)&&!('history templates targets other body checks experiments custom profiles weekdays windows rotation excluded items sets cardio weights ratings avoid photoIds gears itemsGear requiresGear'.split(' ').concat(loadIds).includes(k)))throw Error()
+ if(Array.isArray(v)&&!('ptPlans moves days ptLog history templates targets other body checks experiments custom profiles weekdays windows rotation excluded items sets cardio weights ratings avoid photoIds gears itemsGear requiresGear'.split(' ').concat(loadIds).includes(k)))throw Error()
  for(let [f,x] of Object.entries(v)){
  if(['__proto__','prototype','constructor'].includes(f))throw Error()
  walk(x,Array.isArray(v)?k:f,depth+1)
  }}
  walk(b)
+ validatePT(b)
  function valid(ok){if(!ok)throw Error()}
  valid(['lb','kg'].includes(b.unit)&&b.rest>=180&&b.rest<=360&&[0,1,2].includes(b.goal)&&b.load>=30&&b.load<=100&&b.step>0)
  valid(Array.isArray(b.targets)&&b.targets.length===10&&b.targets.every(v=>Number.isInteger(v)&&v>=1&&v<=20))

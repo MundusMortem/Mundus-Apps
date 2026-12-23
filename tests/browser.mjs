@@ -96,6 +96,17 @@ try {
     await click('Save workout');
     await click('Today');
     await page.getByText('1 / 15 sets',{exact:true}).waitFor();
+    await click('Plan');
+    await click('Plantar fasciitis · toes in + out');
+    assert.equal(await page.locator('#ptAngle').inputValue(),'1');
+    await click('Add to rotation');
+    await click('Today');
+    await page.getByText('5 toes in + 5 toes out',{exact:true}).first().waitFor();
+    await click('Start PT');
+    await click('Log completed round');
+    await page.reload();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('mundus-forge-1')).ptLog.length),1);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.deepEqual(errors,[]);
     await page.close();
   }

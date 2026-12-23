@@ -2,11 +2,11 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
- const dom={},store={}
+ const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
- runInNewContext(src+'\n'+body,{assert,console,structuredClone,crypto:{randomUUID:()=> 'unit-test-gym'},TextEncoder,TextDecoder,btoa,atob,document:{getElementById:el,querySelectorAll:()=>[]},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v},navigator:{},scrollTo(){},scrollY:0,setInterval(){},setTimeout(){},clearTimeout(){},confirm:()=>true})
+ runInNewContext(src+'\n'+body,{assert,console,structuredClone,crypto:{randomUUID:()=> 'test-'+(++store.counter)},TextEncoder,TextDecoder,btoa,atob,document:{getElementById:el,querySelectorAll:()=>[]},localStorage:{getItem:k=>store[k],setItem:(k,v)=>store[k]=v},navigator:{},scrollTo(){},scrollY:0,setInterval(){},setTimeout(){},clearTimeout(){},confirm:()=>true})
 }
 test('Forge screens, dialogs and control handlers',()=>run(`
 function check(html){
@@ -162,4 +162,27 @@ reviewGym(g);$('gymImportName').value=g.name;importGym(false)
 assert.equal(d.profiles.length,1)
 $('gymImportName').value='Extra bands';$('gymActivate').checked=false;importGym(false)
 assert.equal(d.profiles.length,2);assert.equal(d.gear,4)
+`))
+test('PT scheduling, dosage, timer, privacy and backups',()=>run(`
+assert.equal(ptRows().length,0)
+ptNew(0,1)
+let plantar=ptDraft
+d.ptPlans.push(plantar)
+assert.equal(ptRows().length,4)
+assert.match(ptBlock(),/5 toes in [+] 5 toes out/)
+assert.ok(ptMinutes()>0)
+assert.ok(generate(true,180).every(x=>x.m!==8))
+ptOpen(0,3);ptComplete()
+assert.equal(ptRows()[3].state,'Done')
+assert.equal(ptRows(localDate(Date.now()+nday))[3].state,'Rest day')
+assert.equal(ptRows(localDate(Date.now()+2*nday))[3].state,'Due')
+ptOpen(0,0);modal.open=true;ptHold();ptClock.until=Date.now()-100;ptTick()
+assert.equal(ptClock.held,1)
+ptComplete()
+assert.equal(ptRows()[0].state,'Later today')
+assert.equal(sum(totals()),0)
+assert.ok(!programKeys.some(k=>k.startsWith('pt')))
+assert.equal(testState(JSON.parse(JSON.stringify(d))).ptLog.length,2)
+ptToggle(0);assert.equal(ptRows().length,0)
+for(let i=1;i<=4;i++){ptNew(i);assert.ok(ptDraft.moves.length)}
 `))

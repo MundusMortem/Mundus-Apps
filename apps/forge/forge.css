@@ -45,3 +45,10 @@ main h1+details{margin-top:20px}
 .gymQR{display:block;background:white;margin:16px auto 8px;width:100%;max-width:365px;height:auto}
 .gymShare [role=status],#importStatus{color:#ffb4b9;margin-top:10px}
 #gymCamera{width:100%;max-height:38vh;border-radius:12px;margin:10px 0}
+.pt{background:linear-gradient(135deg,#1b2829,#19191e);border-color:#78ddbf38;scroll-margin-top:14px}
+.pt .link{color:#95e1ce}.pt .ptStart{background:#94ebd0;color:#0f2421}.pt small{margin-top:6px}.pt .line{gap:10px}
+.pt .line button{flex-shrink:0}.ptExercise label:has(input[type=checkbox]){color:white;font-size:15px;font-weight:650}
+.ptExercise .row{gap:6px}.ptExercise input[type=number],.ptExercise select{padding:10px 5px}
+.ptForm .ptSave{position:sticky;bottom:-20px;padding:10px 0 20px;background:#1b1a20;margin-top:12px}
+.ptTime{text-align:center;padding-top:12px}.ptTime h1{font-size:40px;color:#94ebd0}
+.ptExercise .row{align-items:end}.ptExercise label{margin:8px 0}
