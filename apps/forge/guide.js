@@ -73,7 +73,7 @@ function homeHeader(items){
  <p>${items.length} exercises · ${count(items)} sets · ${switchEstimate(items)}<br>${n?n+' lifts need a weight or unloaded choice.':'Review your loads before starting.'}</p>
  ${sessionMinutes(items)>budgetToday()?'<small>Reserved time exceeds your budget. Adjust the schedule.</small>':''}
  ${startButton}${!scheduled?'</details>':''}`}
- </section>${!active&&items.length?panel('Review exercises & substitutions',timingNote(items)+planNotice(items)+preview(items)+'<small>Use Options → Swap exercise after starting.</small>'):''}
+ </section>${!active&&items.length?mixControls(items)+'<details id="rotationPreview"><summary>Review exercises & substitutions</summary>'+timingNote(items)+planNotice(items)+preview(items,!nextTemplate())+'<small>Use Options → Swap exercise after starting.</small></details>':''}
  <div class="row">${btn('Starting weights','starterForm()','link')}${btn('Equipment','gearJump()','link')}</div>`
 }
 function completedCount(h){return sum(h.items.map(x=>x.sets.filter(s=>s.done).length))}
@@ -122,7 +122,7 @@ function planBasics(){
  <details><summary>Circuits, setup & switching</summary>${pick('density','Circuit preference',stationLabels,d.stations??3,"change('stations',+this.value)")}
  ${range('Time to change stations','switchSeconds',10,120,5,' sec',stationSeconds())}
  ${range('Warm-up & setup buffer','buffer',0,30,1,' min',bufferMinutes())}
- <small>Estimates include rest and switching. A shorter circuit keeps you near fewer stations. Logged warm-up sets replace some buffer time. Choose straight sets when performance or equipment access matters most.</small></details></section>`
+ <small>Estimates include rest and switching. A shorter circuit keeps you near fewer stations. Logged warm-up sets replace some buffer time. Choose straight sets when performance or equipment access matters most.</small></details></section>${rotationControls()}`
 }
 function saveDraftEvent(e){
  let el=e.target,group=el.closest?.('[data-draft]')?.dataset.draft
@@ -186,7 +186,7 @@ function listLib(q,only=false){
  libPage=Math.max(0,Math.min(libPage,Math.ceil(a.length/12)-1))
  let first=libPage*12
  return '<div class="between">'+(libPage?btn('Previous','filterLib(-1)'):'')+'<b>'+(a.length?(first+1)+'–'+Math.min(a.length,first+12)+' of '+a.length:'No matches')+'</b>'+(first+12<a.length?btn('Next','filterLib(1)'):'')+'</div>'+
- (a.slice(first,first+12).map(({x,i})=>`<button class="libEntry" aria-label="Details for ${esc(x.name)}" onclick="detail(${i})"><b>${rule(x).favorite?'★ ':''}${esc(x.name)}</b><small>${muscles[x.m]} · ${esc(gearText(x))}${d.excluded.includes(x.name)?' · Excluded':''}</small></button>`).join('')||'<p>Try all exercises or clear the gym filter. Mark favorites in exercise details.</p>')
+ (a.slice(first,first+12).map(({x,i})=>`<button class="libEntry" aria-label="Details for ${esc(x.name)}" onclick="detail(${i})"><b>${rule(x).pinned?'Pinned · ':rule(x).favorite?'★ ':''}${esc(x.name)}</b><small>${muscles[x.m]} · ${esc(gearText(x))}${d.excluded.includes(x.name)?' · Excluded':''}</small></button>`).join('')||'<p>Try all exercises or clear the gym filter. Mark favorites in exercise details.</p>')
 }
 function filterLib(delta=0){libPage=delta?libPage+delta:0;$('lib').innerHTML=listLib(value('find').toLowerCase(),checked('showAvailable'))}
 const toolNames=['1RM & percentages','Warm-up sets','Weight conversion','Body composition','Protein estimate','Training volume','Running pace','Plate calculator']
@@ -219,6 +219,7 @@ function openTool(i,j=-1){
 }
 
 const helpTopics=[
+ ['Exercise variety and anchors','Plan → Exercise variety sets the rotation. Balanced keeps main lifts more often and rotates accessories. Pin bench press in Library or the Today preview to keep it when chest work is due. Shuffle before starting. Reset restores the usual plan. Check Progress → Trends for repeats. Custom routines and PT stay in their own rotation.'],
  ['First workout','Use Plan → Setup to choose equipment, days and time. Preview Today, start a workout and tap Log after each set. Tap Undo to correct it. Finish → Save workout adds it to Progress. In-progress sessions resume from Today.'],
  ['Equipment and sharing','Plan → Choose equipment saves a location. Include benches, racks and attachments. Use Share gym for an equipment snapshot. A partner can import an updated link. Changes do not sync automatically.'],
  ['Time, circuits and readiness','Tap the budget on Today for a one-day change. The range compares your selected transition time with slower changes. PT, cardio, setup and shared-muscle rests consume time. Shorten keeps completed sets and trims pending work. Green means the programmed wait is over. Gray means muscles overlap. Manual groups can change the estimate.'],

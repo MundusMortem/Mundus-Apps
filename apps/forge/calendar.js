@@ -46,7 +46,7 @@ function forecast(k){
  // Only simulate the selected week in detail. Advance split rotations for intervening weeks.
  let original=d,base=today(),monday=shiftDate(k,-((dateAt(k).getDay()+6)%7)),first=base>monday?base:monday
  try{
- d={...original}
+ d={...original};projectedLifts=[]
  for(let dt=base;dt<first;dt=shiftDate(dt,1))if(onDate(dt).lift&&!sessionsOn(dt).some(h=>h.items.length))d.cycle++
  let counts=first===base?totals():muscles.map(()=>0)
  previewSessions=first===base?sessions():0
@@ -56,12 +56,13 @@ function forecast(k){
  if(!active&&(!onDate(dt).lift||dt!==k&&sessionsOn(dt).some(h=>h.items.some(x=>completed(x).length))))continue
  let items=active?active.items:generate(false,budgetToday(),counts)
  if(dt===k)return {items,title:splitName(),minutes:sessionMinutes(items),range:switchEstimate(items)}
+ if(items.length)projectedLifts.unshift({day:dt,items})
  for(let x of items)for(let [m,v] of credits(x))counts[m]+=v*x.sets.filter(s=>!s.warm&&!s.done).length
  if(items.length&&!sessionsOn(dt).some(h=>h.items.some(x=>completed(x).length))){
  d.cycle++;if(!active||!items.some(x=>completed(x).length))previewSessions++
  }
  }
- }finally{d=original;plannedDate=null;previewSessions=null}
+ }finally{projectedLifts=[];d=original;plannedDate=null;previewSessions=null}
 }
 function openDay(k){
  let plan=onDate(k),id=plan.program,hist=sessionsOn(k),pastDay=k<today(),now=k===today()

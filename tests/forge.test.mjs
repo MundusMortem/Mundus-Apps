@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -407,4 +407,64 @@ mapMode=1;assert.ok(muscleMap().includes('Chest <b>1d'))
 mapMode=3;assert.ok(muscleMap().includes('Triceps <b>5.4</b>'))
 d.active=make(Date.now());assert.equal(totals()[0],3)
 d.active.items=[{...x,sets:[{...x.sets[0],r:0}]}];assert.equal(totals()[0],2)
+`))
+test('Variety produces repeatable previews, preserves anchors, equipment, PT, budgets and custom rotations',()=>run(`
+d.gear=-1;d.limit=30
+assert.equal(varietyLevel(),2)
+const lineup=()=>generate().map(x=>x.name).join('|')
+let pin=db().findIndex(x=>x.name==='Kettlebell floor press')
+togglePin(pin)
+let original=lineup();shuffleToday()
+assert.notEqual(original,lineup());assert.equal(lineup(),lineup())
+assert.equal(generate()[0].name,db()[pin].name)
+let saved=JSON.stringify(d)
+assert.equal(testState(JSON.parse(saved)).mix.n,d.mix.n)
+d.ptPlans.push(ptPreset(0))
+for(let level=0;level<=4;level++){
+ setVariety(level)
+ for(let i=0;i<3;i++){
+ shuffleToday()
+ let items=generate()
+ assert.equal(items[0].name,db()[pin].name)
+ assert(items.every(x=>x.e==='Kettlebell'&&x.m!==8))
+ assert(sessionMinutes(items)<=30)
+ }
+}
+d.checks=[{day:today(),avoid:[7],ratings:[]}]
+assert(generate().every(x=>!involved(x).includes(7)))
+d.checks=[];d.split=3;d.rotation=['My plan'];d.templates=[{title:'My plan',items:[exercise(db().find(x=>x.name==='Kettlebell row'))]}]
+assert.equal(lineup(),'Kettlebell row');shuffleToday();assert.equal(lineup(),'Kettlebell row')
+`))
+test('Balanced refreshes main and assistance work, keeps progression separate and tracks patterns',()=>run(`
+const init=structuredClone(d)
+function simulate(level){
+ d=structuredClone(init);d.variety=level
+ let sessions=[],now;Date.now=()=>now
+ for(let w=0;w<4;w++)for(let j of [0,2,4]){
+ now=+new Date(2026,10,2+w*7+j,12);d.varietyStart??=startWeek()
+ let items=generate();assert(sessionMinutes(items)<=60)
+ sessions.push(items.map(x=>x.name))
+ for(let x of items)for(let s of x.sets){s.rir=2;s.done=true;s.w=weightKey(x)?30:0}
+ d.history.unshift({time:now,items,minutes:60,cardio:[]});d.cycle++
+ }
+ return sessions
+}
+let unique=a=>new Set(a.flat()).size,base=simulate(0),balanced=simulate(2)
+assert(unique(balanced)>unique(base))
+let repeated=balanced.slice(1).flatMap((a,i)=>a.map(n=>balanced[i].includes(n)))
+assert(Math.abs(repeated.filter(Boolean).length/repeated.length-.6)<.12)
+assert.match(varietyTracker(),/12 lifting days/)
+assert(patternNames.every((name,i)=>d.history.some(h=>h.items.some(x=>patternOf(x)===i))))
+assert(unique(simulate(4))>unique(balanced))
+d.records['Bench press']=200;d.records['Incline bench press']=100
+assert.equal(exercise(catalog[0]).sets[0].w,160);assert.equal(exercise(catalog[1]).sets[0].w,80)
+`))
+test('Block refresh and forecasts respect logged history and leave previews unchanged',()=>run(`
+let prior=exercise(catalog[0]);prior.sets[0].done=true
+d.history=[{time:startWeek()-nday,items:[prior],minutes:15,cardio:[]}]
+d.variety=1;d.varietyWeeks=4;d.varietyStart=startWeek()-28*nday
+assert.notEqual(generate()[0].name,'Bench press')
+let before=JSON.stringify(d)
+forecast(shiftDate(today(),6));assert.equal(JSON.stringify(d),before);assert.equal(projectedLifts.length,0)
+d.variety=0;assert.equal(generate()[0].name,'Bench press')
 `))

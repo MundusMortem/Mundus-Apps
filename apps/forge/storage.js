@@ -72,7 +72,7 @@ async function fullBackup(prefix="forge-"){
  exportFile(prefix+today()+'.json',JSON.stringify({version:2,forge:state,images}));d.backup=Date.now();save();if(page===3)render();return true
  }catch{alert('Backup incomplete. Check local image access.')}
 }
-const programKeys=['goal','load','rest','other','days','base','targets','fraction','limit','gear','templates','custom','min','rir','unit','priority','excluded','step','rules','profiles','split','rotation','mode','block','deload','weekdays','windows','low','high','cardioTime','cardioWeek','cardioMode','flex','stations','switchSeconds','buffer','filterTargets']
+const programKeys=['goal','load','rest','other','days','base','targets','fraction','limit','gear','templates','custom','min','rir','unit','priority','excluded','step','rules','profiles','split','rotation','mode','block','deload','weekdays','windows','low','high','cardioTime','cardioWeek','cardioMode','flex','stations','switchSeconds','buffer','filterTargets','variety','varietyWeeks']
 function sharePlan(){
  if(!confirm('Share '+d.templates.length+' routines and '+d.profiles.length+' gym profiles including names, equipment, weights, exclusions and weekly schedule? History, health logs, individual dates and photos stay private.'))return
  let program=structuredClone(Object.fromEntries(programKeys.map(k=>[k,d[k]])))
@@ -97,6 +97,10 @@ function safeState(b){
  walk(b)
  valid([0,1,2,3,undefined].includes(b.stations))
  for(let [v,min,max] of [[b.switchSeconds,10,120],[b.buffer,0,30],[b.dayBudget?.minutes,15,180]])if(v!=null)valid(Number.isInteger(v)&&v>=min&&v<=max)
+ if(b.variety!==undefined)valid(Number.isInteger(b.variety)&&b.variety>=0&&b.variety<=4)
+ if(b.varietyWeeks!==undefined)valid(Number.isInteger(b.varietyWeeks)&&b.varietyWeeks>=4&&b.varietyWeeks<=8)
+ if(b.mix)valid(Number.isSafeInteger(b.mix.n)&&b.mix.n>0&&typeof b.mix.day==='string')
+ if(b.varietyStart!==undefined)valid(Number.isFinite(b.varietyStart)&&Number.isFinite(+new Date(b.varietyStart)))
  validatePT(b)
  const validProgram=v=>Number.isInteger(v)&&v>=0&&v<cardioNames.length
  for(let v of Object.values(b.cardioWeek||{}))valid(validProgram(v))
@@ -150,7 +154,7 @@ async function importProgram(file){
  let b=structuredClone(d)
  for(let k of programKeys)if(k in p)b[k]=p[k]
  b.custom=[...d.custom,...p.custom.filter(x=>!db().some(z=>z.name===x.name))]
- b.templates=[...p.templates,...d.templates];b.cycle=0;b.anchor=startWeek()
+ b.templates=[...p.templates,...d.templates];b.cycle=0;b.anchor=b.varietyStart=startWeek();delete b.mix
  testState(b)
  if(confirm('Replace plan settings and gym profiles with '+b.profiles.length+' gyms, '+b.days+' lift days and '+b.limit+' minutes per workout? Add '+p.templates.length+' routines. History and date overrides stay here.')){d=b;planDraft={};undoVolume=null;save();go(2)}
  }catch{alert('Invalid Forge program')}

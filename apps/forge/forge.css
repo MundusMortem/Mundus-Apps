@@ -90,3 +90,9 @@ main .sets{grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9f
 #measure,#trends,#backups,section[id^=exercise]{scroll-margin-top:90px}
 @media(max-width:400px){main .sets input{min-width:0}main section,main details{padding:13px}.quick button{padding-inline:10px}.focusPanel{padding:14px}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rotation{background:linear-gradient(125deg,#231e2a,#18171c)}
+.rotation #varietyLabel,.mix small{color:#ffacb4}
+.rotation input[type=range]{width:100%;margin:10px 0 0}
+.mix{margin:12px 0;flex-wrap:wrap}
+#rotationPreview .line{flex-wrap:wrap}
+#rotationPreview .grow{min-width:110px}

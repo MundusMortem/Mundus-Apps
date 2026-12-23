@@ -111,9 +111,10 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
  fit(adaptLoads(y))}
  return a}
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
- let score=i=>(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
+ let pool=db().filter(eligible),ctx=rotationContext()
+ let anchors=new Set(pool.filter(x=>rule(x).pinned).map(x=>x.m))
+ let score=i=>(anchors.has(i)?100:0)+(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
  order.sort((a,b)=>score(b)-score(a))
- let pool=db().filter(eligible)
  let due=left.map(n=>finish?n:Math.ceil(n/days))
  let used=new Set()
  for(let round=0;round<10&&budget>0;round++){
@@ -122,11 +123,10 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
  if(due[i]<=0||left[i]<=0)continue
  let choices=pool.filter(z=>z.m===i&&!used.has(z.name))
  let rank=z=>(rule(z).favorite?20:0)+(past(z).length?4:0)+sum(creditList(z).slice(1).map(([m,v])=>due[m]>0?v:0))-(z.name==='Deadlift'&&a.some(x=>x.m===3)?2:0)
- choices.sort((u,v)=>rank(v)-rank(u))
  if(!choices.length)continue
  let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
  if(lightWeek())n=Math.ceil(n/2)
- let y=makeExercise(choices[0],n);y.sets=y.sets.slice(0,Math.min(d.goal===2?8:4,Math.ceil(left[i])))
+ let y=makeExercise(rankRotation(choices,ctx,a,rank),n);y.sets=y.sets.slice(0,Math.min(d.goal===2?8:4,Math.ceil(left[i])))
  used.add(y.name);fit(y)
  for(let [m,v] of creditList(y)){left[m]=+(left[m]-v*y.sets.length).toFixed(8);due[m]=+(due[m]-v*y.sets.length).toFixed(8)}
  if(lightWeek())due[i]=0
@@ -157,7 +157,7 @@ function bounds(){
  d.windows=d.targets.map((n,i)=>[clamp(num('min'+i),0,n),clamp(num('max'+i),n,100)])
  d.low=clamp(num('loReps'),1,9999);d.high=clamp(num('hiReps'),d.low,9999);closeSave()
 }
-function restartProgram(){d.cycle=0;d.anchor=startWeek();closeSave()}
+function restartProgram(){d.cycle=0;d.varietyStart=startWeek();delete d.mix;d.anchor=startWeek();closeSave()}
 function setProgram(){
  let names=value('orderField').split(',').map(x=>d.templates[+x-1]?.title).filter(Boolean)
  if(num('rotationMode')===3&&!names.length)return alert('Choose at least one saved routine.')
@@ -190,7 +190,7 @@ function coach(i){
  let x=db()[i],c=rule(x),[pattern,cue]=movement(x)
  let alt=db().filter(z=>z.m===x.m&&z.name!==x.name&&eligible(z)).sort((a,b)=>Number(movement(b)[0]===pattern)-Number(movement(a)[0]===pattern))
  return `<p>${pattern} · ${/pistol|archer|nordic|push press/i.test(x.name)?'Advanced':x.e==='Barbell'?'Intermediate':'General'}<br>${cue}</p><small>Alternatives · ${alt.slice(0,3).map(z=>esc(z.name)).join(', ')||'None for this profile'}</small>
- <details><summary>Progression & cues</summary>${pick('method','Method',['Use plan',...modes],(c.mode??-1)+1)}
+ ${box('pinLift','Pin as an anchor lift',c.pinned)}<details><summary>Progression & cues</summary>${pick('method','Method',['Use plan',...modes],(c.mode??-1)+1)}
  ${fields([['cueField','My cue or machine ID',c.cue||'','text'],['ruleStep','Weight step',c.step||d.step],['rulePct','Override % (0 follows plan)',c.pct||0],['ruleRest','Rest seconds (0 follows plan)',c.rest||0]])}
  <div class="row">${fields([['floorR','Rep floor',c.lo||6],['ceilR','Ceiling',c.hi||10],['sumR','Total',c.total||24]])}</div>
  ${box('fave','Prefer in workouts',c.favorite)}<p>Secondary set credits · 0–1</p>
@@ -199,7 +199,7 @@ function coach(i){
 }
 function saveCoach(i){
  let x=db()[i],lo=clamp(num('floorR'),1,100)
- d.rules[x.name]={mode:num('method')?num('method')-1:null,step:clamp(num('ruleStep'),.1,100),pct:clamp(num('rulePct'),0,100),rest:clamp(num('ruleRest'),0,360),lo,hi:clamp(num('ceilR'),lo,100),total:clamp(num('sumR'),1,500),favorite:checked('fave'),cue:value('cueField'),weights:muscles.map((_,j)=>x.m===j?1:clamp(num('coef'+j),0,1))}
+ d.rules[x.name]={mode:num('method')?num('method')-1:null,step:clamp(num('ruleStep'),.1,100),pct:clamp(num('rulePct'),0,100),rest:clamp(num('ruleRest'),0,360),lo,hi:clamp(num('ceilR'),lo,100),total:clamp(num('sumR'),1,500),pinned:checked('pinLift'),favorite:checked('fave'),cue:value('cueField'),weights:muscles.map((_,j)=>x.m===j?1:clamp(num('coef'+j),0,1))}
 }
 function restFor(x,s){return heavy(x,s)?clamp(rule(x).rest||d.rest,180,360):clamp(rule(x).rest||d.other,30,180)}
 
