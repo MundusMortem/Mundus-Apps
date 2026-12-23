@@ -46,7 +46,7 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       const layout=await page.evaluate(()=>{
         const visible=[...document.querySelectorAll('main button,main input,main select,main summary')].filter(e=>e.getBoundingClientRect().height);
-        const labels=['Start workout →','Choose equipment','Session budget','Timers & calculators','Plate calculator','Training history','Data & backups'];
+        const labels=['Start workout →','Choose equipment','Session budget','Tools','Plate calculator','Training history','Data & backups'];
         const points=labels.map(label=>[label,[...document.querySelectorAll('main button,main summary,main h2,main input')].find(e=>e.textContent===label||e.getAttribute('aria-label')===label)?.getBoundingClientRect().top]).filter(a=>a[1]!=null);
         return {height:document.documentElement.scrollHeight,controls:visible.length,small:visible.filter(e=>e.getBoundingClientRect().height<44).length,points};
       });
@@ -80,6 +80,7 @@ try {
     await gear.getByRole('button',{name:'Save & use'}).click();
     assert.equal(await page.locator('#activeGear').inputValue(),'5');
     await click('Today');
+    await page.getByText('Review exercises & substitutions',{exact:true}).click();
     await page.getByText('Kettlebell floor press',{exact:true}).waitFor();
     await click('Plan');
     await click('Share gym');
@@ -104,7 +105,7 @@ try {
     await partner.close();
     await page.locator('#activeGear').selectOption('0');
     await slide('Baseline for all muscles',20);
-    await slide('Chest',15);
+    await page.getByText('Individual muscle targets',{exact:true}).click();await slide('Chest',15);
     await slide('Heavy sets',360);
     await slide('Plan intensity',85);
     await click('Today');
@@ -116,6 +117,9 @@ try {
     await page.locator('#allTrials').getByText('50 lb · including bar',{exact:true}).first().waitFor();
     await page.getByText('Examples with your equipment',{exact:true}).click();
     await click('Save starting weights');
+    await page.getByText('Review exercises & substitutions',{exact:true}).click();
+    const optional=page.getByText('Optional strength workout',{exact:true});
+    if(await optional.isVisible())await optional.click();
     await page.getByText('Trial · 50 lb · including bar',{exact:true}).first().waitFor();
     await click('Start workout →');
     assert.equal(await page.getByLabel('Weight 1',{exact:true}).first().inputValue(),'50');
@@ -125,12 +129,12 @@ try {
     await click('Save & apply to current workout');
     assert.equal(await page.getByLabel('Weight 1',{exact:true}).first().inputValue(),'190');
     assert.equal(await page.getByLabel('Weight 2',{exact:true}).first().inputValue(),'40');
-    await click('○');
+    await page.locator('#exercise0').getByRole('button',{name:/^Log .* set 1$/}).click();
     assert.equal(await page.locator('#restLabel').textContent(),'Heavy rest');
     assert.equal(await page.locator('#exercise0').getAttribute('class'),'cooling');
     assert.equal(await page.locator('#exercise1').getAttribute('class'),'available');
     assert.match(await page.locator('#rotateNext').textContent(),/Ready/);
-    await page.locator('#exercise1').getByRole('button',{name:'○',exact:true}).first().click();
+    await page.locator('#exercise1').getByRole('button',{name:/^Log .* set 1$/}).first().click();
     assert.equal(await page.locator('#exercise1').getAttribute('class'),'cooling');
     assert.equal(await page.locator('#exercise0').getAttribute('class'),'cooling');
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mundus-forge-1')));

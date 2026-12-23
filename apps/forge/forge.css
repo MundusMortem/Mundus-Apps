@@ -72,3 +72,20 @@ main h1+details{margin-top:20px}
 .heel>b,.heel #heelTimer{display:block;color:#9aefd3;margin:7px 0}
 .heel .row label{min-width:0}.heel .primary{background:#92e9c9;color:#10261d}
 .heel .full,.pt .heel button{white-space:normal;overflow-wrap:anywhere}
+
+/* Training and navigation */
+.welcome,.corePlan,.focusPanel{background:linear-gradient(125deg,#28232c,#18171c);border-color:#574550}
+.welcome b,.focusPanel>b{display:block;font-size:1.18rem;letter-spacing:-.02em}
+.feature{padding:20px;background:radial-gradient(ellipse at 110% -30%,#77323e,transparent 68%),#211d25}
+.feature h2{font-size:clamp(24px,5vw,36px);line-height:1.12;margin:10px 0 16px}
+.quick{display:flex;flex-wrap:wrap;gap:8px}.quick button{background:#ffffff0e;border:1px solid #ffffff30;border-radius:14px}
+.focusPanel .tag,.warning{color:#ffacb4}.focusPanel button:not(.waiting)#rotateNext{background:#b2f3c9;color:#103222}
+.libEntry{display:block;text-align:left;width:100%;padding:13px 6px;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0}
+.libEntry small{display:block;margin-top:4px}.libEntry:hover{background:#ffffff08}
+main :is(button,select,input:not([type=checkbox]),summary),dialog :is(button,select,summary){min-height:44px}
+summary{align-content:center}main label:has(input[type=checkbox]),dialog label:has(input[type=checkbox]){min-height:44px;align-content:center}
+:focus-visible{outline:3px solid #ffb6bb;outline-offset:2px}
+main .sets{grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr) 50px;gap:4px}
+.sets .logAction{font-size:14px;color:#111;background:#ff9ca5;font-weight:750}.done .logAction{background:#34303b;color:#fff}
+#measure,#trends,#backups,section[id^=exercise]{scroll-margin-top:90px}
+@media(max-width:400px){main .sets input{min-width:0}main section,main details{padding:13px}.quick button{padding-inline:10px}.focusPanel{padding:14px}}

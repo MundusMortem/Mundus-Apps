@@ -53,7 +53,7 @@ function forecast(k){
  for(let dt=first;dt<=k;dt=shiftDate(dt,1)){
  plannedDate=dt
  if(!onDate(dt).lift||dt!==k&&sessionsOn(dt).some(h=>h.items.length))continue
- let items=dt===base&&d.active?d.active.items:generate(false,d.limit,counts)
+ let items=dt===base&&d.active?d.active.items:generate(false,budgetToday(),counts)
  if(dt===k)return {items,title:splitName(),minutes:sessionMinutes(items)}
  for(let x of items)for(let [m,v] of credits(x))counts[m]+=v*x.sets.filter(s=>!s.warm).length
  if(items.length){d.cycle++;previewSessions++}
@@ -70,7 +70,7 @@ function openDay(k){
  if(pt.length)logs+='<p>PT · '+pt.map(l=>esc(l.name)+(l.target?' · '+sum(l.sets.map(heelTotal))+' reps':'')).join(' · ')+'</p>'
  let html=logs|| (pastDay?'<p>No sessions logged on this day.</p>':'')
  if(!pastDay){
- if(plan.lift&&cardioLength(id)>d.limit)html+='<p>Cardio alone exceeds your session budget. Choose a shorter session or raise the budget.</p>'
+ if(plan.lift&&cardioLength(id)>budgetToday())html+='<p>Cardio alone exceeds your session budget. Choose a shorter session or raise the budget.</p>'
  if(id)html+='<article><b>'+cardioNames[id]+' · '+cardioLength(id)+' min</b>'+cardioDescription(id)+(now?btn('Open cardio timer','cardioReady('+id+')','full'):'')+'</article>'
  if(now&&d.active)html+=preview(d.active.items)+btn('Resume workout →','go(1)','primary full')
  else if(plan.lift&&!(now&&hist.some(h=>h.items.length))){
@@ -92,7 +92,7 @@ function setDatePlan(k,clear=false){
 }
 const dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']
 function cardioPlan(){
- popup('Weekly schedule',`<p>Check lift days and select a cardio session per day. Single-date changes take priority. Combined days reserve cardio time inside your session budget.</p>
+ popup('Weekly schedule',`${box('flexQuota','Flexible weekly lifting target',d.flex)}${fields([['quota','Sessions if flexible',d.days||3]])}<small>Normally the checked days set your weekly target. In flexible mode they are suggested dates only.</small><p>Check lift days and select a cardio session per day. Single-date changes take priority. Combined days reserve cardio time inside your session budget.</p>
  ${btn('Try Norwegian 4×4','cardioReady(1)','full')}
  ${btn('Suggest easy Tuesday + 4×4 Saturday', 'suggestCardio()', 'full link')}
  ${[1,2,3,4,5,6,0].map(i=>'<div class="row scheduleDay">'+box('liftDay'+i,dayNames[i],d.weekdays.includes(i))+pick('cardioDay'+i,'Cardio',cardioNames,d.cardioWeek?.[i]||0)+'</div>').join('')}
@@ -104,7 +104,7 @@ function cardioPlan(){
 function suggestCardio(){$('cardioDay2').value=2;$('cardioDay6').value=1}
 function saveCardioPlan(){
  d.weekdays=dayNames.map((_,i)=>i).filter(i=>checked('liftDay'+i))
- if(d.weekdays.length>=2)d.days=d.weekdays.length
+ d.flex=checked('flexQuota');if(d.flex)d.days=clamp(Math.round(num('quota')),1,7);else syncDays()
  d.cardioWeek=Object.fromEntries(dayNames.map((_,i)=>[i,num('cardioDay'+i)]))
  d.cardioMode=num('cardioActivity');closeSave();say('Weekly schedule saved')
 }

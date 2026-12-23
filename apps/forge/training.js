@@ -99,13 +99,13 @@ function makeExercise(x,n=2){
  let {s,reason,bonus,pct}=progression(x)
  return adaptLoads({...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason})
 }
-function buildPlan(finish=false,limit=d.limit,counts=totals()){
+function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
- let a=[],budget=Math.max(0,(limit-cardioBudget())*60*(check?.easy?.75:1)-ptMinutes()*60)
+ let a=[],budget=Math.max(0,(limit-cardioBudget()-bufferMinutes())*60*(check?.easy?.75:1)-ptMinutes()*60)
  const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)y.sets.pop();if(y.sets.length)a.push(y)}
  let t=nextTemplate()
  if(t&&!finish){
- for(let x of t.items)if(allowed(x)&&!ptProtect(x)&&!creditList(x).some(([m])=>skip.includes(m))){
+ for(let x of t.items)if(eligible(x)){
  let y=makeExercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
  if((rule(x).mode??d.mode)===7)y.sets=structuredClone(x.sets).map(s=>({...s,done:false}))
  fit(adaptLoads(y))}
@@ -113,7 +113,7 @@ function buildPlan(finish=false,limit=d.limit,counts=totals()){
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
  let score=i=>(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
  order.sort((a,b)=>score(b)-score(a))
- let pool=db().filter(allowed).filter(x=>!ptProtect(x)&&!creditList(x).some(([m])=>skip.includes(m)))
+ let pool=db().filter(eligible)
  let due=left.map(n=>finish?n:Math.ceil(n/days))
  let used=new Set()
  for(let round=0;round<10&&budget>0;round++){
@@ -138,22 +138,22 @@ function buildPlan(finish=false,limit=d.limit,counts=totals()){
 }
 function athletePlan(){
  let days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
- return `<details><summary>Program · ${esc(splitName())} · week ${blockWeek()}</summary>
+ return `<details data-draft="program"><summary>Program · ${esc(splitName())} · week ${blockWeek()}</summary>
  ${pick('rotationMode','Split',splits,d.split)}${pick('defaultRule','Default progression',modes,d.mode)}
  <p>Rotations advance after a saved lifting day. A missed day keeps the same workout next. For a custom split, save routines in Train and enter their numbers in order.</p>
  ${d.templates.map((x,i)=>'<small>'+(i+1)+' · '+esc(x.title)+'</small>').join('')}
  ${fields([['orderField','Custom sequence (e.g. 1,2,1)',d.rotation.map(n=>d.templates.findIndex(t=>t.title===n)+1).join(','),'text'],['blockSize','Block length in weeks',d.block],['reserveTime','Minutes reserved for cardio',d.cardioTime]])}
  ${box('deloadOn','Deload in the last week of each block',d.deload)}
- <p>Weekly lifting days & calendar reminders</p><div class="checks">${days.map((s,i)=>box('wd'+i,s,d.weekdays.includes(i))).join('')}</div>
- ${btn('Save program','setProgram()','primary full')}${btn('Export next four weeks · calendar','calendarFile()','full')}${btn('Restart rotation and block','restartProgram()','full')}
+ <small id="pendingprogram"></small>${btn('Save program','setProgram()','primary full')}${btn('Export next four weeks · calendar','calendarFile()','full')}${btn('Restart rotation and block','restartProgram()','full')}
  ${btn('Share program','sharePlan()','full')}
  <label>Import Forge program<input type="file" accept=".json" onchange="importProgram(this.files[0])"></label></details>
- <details><summary>Volume bounds & rep filters</summary><p>Minimum / weekly target / warning threshold. Upper bounds flag volume and do not prevent logging.</p>
+ <details data-draft="ranges"><summary>Volume bounds & rep filters</summary><p>Minimum / weekly target / warning threshold. Upper bounds flag volume and do not prevent logging.</p>
  ${muscles.map((m,i)=>`<small>${m}</small><div class="row">${fields([['min'+i,'Min',d.windows[i]?.[0]??1],['goal'+i,'Target',d.targets[i]],['max'+i,'Max',d.windows[i]?.[1]??20]])}</div>`).join('')}
  <div class="row">${fields([['loReps','Min reps',d.low],['hiReps','Max reps',d.high]])}</div>
- ${btn('Save ranges','bounds()','full')}</details>`
+ <small id="pendingranges"></small>${btn('Save ranges','bounds()','full')}</details>`
 }
 function bounds(){
+ delete planDraft.ranges
  d.targets=muscles.map((_,i)=>clamp(Math.round(num('goal'+i)),1,20))
  d.windows=d.targets.map((n,i)=>[clamp(num('min'+i),0,n),clamp(num('max'+i),n,100)])
  d.low=clamp(num('loReps'),1,9999);d.high=clamp(num('hiReps'),d.low,9999);closeSave()
@@ -165,8 +165,7 @@ function setProgram(){
  if(d.split!==num('rotationMode'))d.cycle=0
  d.split=num('rotationMode');d.mode=num('defaultRule');d.rotation=names;d.anchor??=startWeek()
  d.block=clamp(Math.round(num('blockSize')),2,52);d.deload=+checked('deloadOn');d.cardioTime=clamp(num('reserveTime'),0,d.limit-5)
- d.weekdays=[0,1,2,3,4,5,6].filter(i=>checked('wd'+i))
- if(d.weekdays.length>=2)d.days=d.weekdays.length
+ delete planDraft.program
  closeSave();say('Program saved')
 }
 function calendarFile(){
@@ -190,7 +189,7 @@ function movement(x){
 }
 function coach(i){
  let x=db()[i],c=rule(x),[pattern,cue]=movement(x)
- let alt=db().filter(z=>z.m===x.m&&z.name!==x.name&&allowed(z)).sort((a,b)=>Number(movement(b)[0]===pattern)-Number(movement(a)[0]===pattern))
+ let alt=db().filter(z=>z.m===x.m&&z.name!==x.name&&eligible(z)).sort((a,b)=>Number(movement(b)[0]===pattern)-Number(movement(a)[0]===pattern))
  return `<p>${pattern} · ${/pistol|archer|nordic|push press/i.test(x.name)?'Advanced':x.e==='Barbell'?'Intermediate':'General'}<br>${cue}</p><small>Alternatives · ${alt.slice(0,3).map(z=>esc(z.name)).join(', ')||'None for this profile'}</small>
  <details><summary>Progression & cues</summary>${pick('method','Method',['Use plan',...modes],(c.mode??-1)+1)}
  ${fields([['cueField','My cue or machine ID',c.cue||'','text'],['ruleStep','Weight step',c.step||d.step],['rulePct','Override % (0 follows plan)',c.pct||0],['ruleRest','Rest seconds (0 follows plan)',c.rest||0]])}
@@ -222,7 +221,7 @@ function smartShorten(){
  let h=d.active,n=+prompt('Minutes remaining')
  if(!(n>0))return
  let a=structuredClone(h.items).sort((x,y)=>(y.m===d.priority)-(x.m===d.priority)||creditList(y).length-creditList(x).length)
- let limit=Math.max(0,n-ptMinutes()-Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min))))*60
+ let limit=Math.max(0,n-extraMinutes(h.items)-ptMinutes()-Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min))))*60
  let keep=a.map(x=>({...x,sets:x.sets.filter(s=>s.done)}))
  for(let [i,x] of a.entries())for(let s of x.sets)if(!s.done){
  keep[i].sets.push(s)
@@ -230,9 +229,7 @@ function smartShorten(){
  }
  a=keep
  a=a.filter(x=>x.sets.length)
- let available=a.filter(x=>!x.group&&x.sets.some(s=>!s.done&&!heavy(x,s))),u=available[0],v=available.find(y=>u&&creditList(u).every(([m])=>!creditList(y).some(([j])=>j===m)))
  if(!confirm('Keep '+sum(a.map(x=>x.sets.filter(s=>!s.done).length))+' pending sets, with priority and compound exercises first?'))return
- if(v&&u&&confirm('Pair '+u.name+' and '+v.name+' as a superset?'))u.group=v.group=1
  h.items=a;save();render()
 }
 function paceReport(h){

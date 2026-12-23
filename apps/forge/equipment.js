@@ -222,7 +222,7 @@ function removeLocation(){
  let p=locationProfile();if(!p||!confirm('Remove '+p.name+'? Workout history will stay.'))return
  d.profiles.splice(d.gear-5,1);d.gear=0;closeSave()
 }
-function openAvailable(){go(4);$('showAvailable').checked=true;filterLib()}
+function openAvailable(){libMode=libPage=0;go(4);$('showAvailable').checked=true;filterLib()}
 function customInventory(){
  let keys=[...new Set([...gearIds,...d.profiles.flatMap(itemsFor)])]
  return `<label>Required equipment<select id="eq">${keys.map(k=>`<option value="${esc(k)}">${esc(gearNames[k]||k)}</option>`).join('')}</select></label>
@@ -233,12 +233,12 @@ function customMove(name,m){
  return {name,m,other:[],e:gearNames[req[0]]||req[0],requiresGear:req}
 }
 function repeatAvailable(t){
- let items=t.items.filter(allowed)
+ let items=t.items.filter(eligible)
  if(!items.length)return say('No matching exercises. Check Plan → Equipment.')
  if(items.length<t.items.length&&!confirm('Skip '+(t.items.length-items.length)+' unavailable exercises for '+gearLabel()+'?'))return
  start(items.map(x=>{
  let y=exercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
- y.sets=x.sets.map(({w,r,warm,kind,side,help,bwPct})=>({w,r,warm,kind,side,help,bwPct,done:false,rir:''}))
+ y.sets=x.sets.map(({w,r,warm,kind,side,help,pieces,unloaded,bwPct})=>({w,r,warm,kind,side,help,pieces,unloaded,bwPct,done:false,rir:''}))
  return adaptLoads(y)
  }),t.title)
 }

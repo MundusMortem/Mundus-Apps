@@ -111,7 +111,7 @@ function saveTrial(){
 function character(){
  if(!d.level)return btn('Enable character sheet',"change('level',true)",'full')
  const h=d.history,S=h.flatMap(allSets),dates=new Set(h.map(x=>day(x.time))),sets=totals(),v=sum(h.map(totalWeight))*(d.unit==='lb'?1:2.20462)
- let milestones=[['Iron Initiate',h.length>=10],['Two Plates',h.some(t=>t.items.some(x=>x.name==='Bench press'&&completed(x).some(s=>s.w*(d.unit==='lb'?1:2.20462)>=225)))],['Gravity Defiant',h.some(t=>t.items.some(x=>x.name==='Pull-up'&&completed(x).some(s=>s.r>=15)))],['The Centurion',h.length>=100],['Balanced Warrior',sets.every((n,i)=>n>=d.targets[i])],['Unbroken',Array.from({length:12},(_,i)=>new Set(h.filter(x=>Math.floor((startWeek()-x.time)/(7*nday))===i).map(x=>day(x.time))).size>=d.days).every(Boolean)],['Million Pound Club',v>=1e6]]
+ let milestones=[['Iron Initiate',h.length>=10],['Two Plates',h.some(t=>t.items.some(x=>x.name==='Bench press'&&completed(x).some(s=>s.w*(d.unit==='lb'?1:2.20462)>=225)))],['Gravity Defiant',h.some(t=>t.items.some(x=>x.name==='Pull-up'&&completed(x).some(s=>s.r>=15)))],['The Centurion',h.length>=100],['Balanced Warrior',sets.every((n,i)=>n>=d.targets[i])],['Unbroken',d.days>0&&Array.from({length:12},(_,i)=>new Set(h.filter(x=>Math.floor((startWeek()-x.time)/(7*nday))===i).map(x=>day(x.time))).size>=d.days).every(Boolean)],['Million Pound Club',v>=1e6]]
  let xp=dates.size*100+milestones.filter(x=>x[1]).length*150
  let attrs=[S.filter(s=>s.pct>=80).length,h.flatMap(t=>t.cardio).length*4,h.flatMap(t=>t.items).filter(x=>x.goal===2).length*3,dates.size*2,h.flatMap(t=>t.cardio).filter(x=>/mobility|stretch/i.test(x.name)).length*5,Math.floor(S.length/5)]
  return panel('Level '+(1+Math.floor(xp/500))+' · Character sheet',`<p>${xp} XP · 100 per training day, 150 per active badge</p><progress value="${xp%500}" max="500"></progress><small>Game scores reflect logged activity only.</small>`+['Strength','Endurance','Power','Consistency','Mobility','Work capacity'].map((m,i)=>m+' · '+Math.min(100,attrs[i])+'<progress max="100" value="'+attrs[i]+'"></progress>').join('')+milestones.map(([n,ok])=>'<div class="line">'+(ok?'◆':'◇')+' '+n+'</div>').join('')+btn('Hide game features',"change('level',false)",'link'))
@@ -137,18 +137,19 @@ function weighAt(h,s){
  return d.body.reduce((a,b)=>b.w>0&&b.time<=time&&(!a||b.time>a.time)?b:a,null)?.w||0
 }
 function effectiveWeight(h,x,s){
- if(s.w>0)return s.w
+ let added=s.w*(s.pieces??(s.done?1:defaultPieces(x)))
+ if(s.w>0&&x.e!=='Bodyweight')return Math.max(0,added-(s.help||0))
  let fraction=s.bwPct!=null?s.bwPct/100:bodyShare(x)
- return Math.max(0,weighAt(h,s)*fraction-(s.help||0))
+ return Math.max(0,(added||0)+weighAt(h,s)*fraction-(s.help||0))
 }
 function itemWeight(h,x){return sum(completed(x).map(s=>effectiveWeight(h,x,s)*s.r))}
 function loadText(h,x,s){
  let w=effectiveWeight(h,x,s)
- return s.w|| (w?'≈'+(+w.toFixed(1))+' '+d.unit+' BW':(bodyShare(x)||s.bwPct?'BW (no prior weigh-in)':'0'))
+ return s.w?(s.w+(s.pieces>1?' × '+s.pieces:'')+(w!==s.w?' (≈'+(+w.toFixed(1))+' '+d.unit+' net)':'')): (w?'≈'+(+w.toFixed(1))+' '+d.unit+' BW':(bodyShare(x)||s.bwPct?'BW (no prior weigh-in)':'0'))
 }
 function bodyHint(h,x){
  let s=x.sets.find(s=>!s.done&&!s.warm)??x.sets[0]
- if(!s||s.w)return ''
+ if(!s||s.w||loadPrompt(x,s))return ''
  let pct=s.bwPct??Math.round(bodyShare(x)*100)
  if(!pct)return '<small>For unloaded movements, set a body weight percentage by tapping the set number.</small>'
  return '<small>0 '+d.unit+' · '+pct+'% body weight · '+(weighAt(h,s)?'≈'+(+effectiveWeight(h,x,s).toFixed(1))+' '+d.unit+' per rep':'Log a weigh-in under Progress → Measurements')+' · Tap a set number to adjust</small>'

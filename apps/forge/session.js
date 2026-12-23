@@ -1,7 +1,7 @@
 const tags=['Normal','Warm-up','Drop','Partial','Failure','Assisted','Weighted'],sides=['Both','Left','Right']
 function setOptions(i,j){
  let x=d.active.items[i],s=x.sets[j]
- popup(x.name+' · Set '+(j+1),pick('setKind','Type',tags,s.warm?1:s.kind||0)+pick('setSide','Side',sides,s.side||0)+fields([['rpe','RPE (optional, 10 − RIR)',s.rir===''?'':10-s.rir],['helpWeight','Assistance ('+d.unit+')',s.help||0],['workSeconds','Active seconds',s.seconds||0],['bwShare','Body weight % for zero load (estimate)',s.bwPct??Math.round(bodyShare(x)*100)]])+btn('Save set details',`updateSet(${i},${j})`,'primary full')+btn('Start timing this set',`timeSet(${i},${j})`,'full'))
+ popup(x.name+' · Set '+(j+1),pick('setKind','Type',tags,s.warm?1:s.kind||0)+pick('setSide','Side',sides,s.side||0)+fields([['pieces','Implements used together (1 or 2)',s.pieces??(s.done?1:defaultPieces(x))],['rpe','RPE (optional, 10 − RIR)',s.rir===''?'':10-s.rir],['helpWeight','Assistance ('+d.unit+')',s.help||0],['workSeconds','Active seconds',s.seconds||0],['bwShare','Body weight % for zero load (estimate)',s.bwPct??Math.round(bodyShare(x)*100)]])+btn('Save set details',`updateSet(${i},${j})`,'primary full')+btn('Start timing this set',`timeSet(${i},${j})`,'full'))
 }
 function timeSet(i,j){
  let s=d.active.items[i].sets[j]
@@ -12,7 +12,7 @@ function updateSet(i,j){
  let s=d.active.items[i].sets[j]
  s.side=num('setSide');s.kind=num('setKind');s.warm=s.kind===1
  s.rir=s.kind===4?0:value('rpe')===''?'':10-clamp(num('rpe'),0,10)
- s.bwPct=clamp(num('bwShare'),0,100);s.help=num('helpWeight');s.seconds=clamp(num('workSeconds'),0,3600)
+ s.pieces=clamp(Math.round(num('pieces')),1,2);s.bwPct=clamp(num('bwShare'),0,100);s.help=num('helpWeight');s.seconds=clamp(num('workSeconds'),0,3600)
  closeSave()
 }
 function sessionBar(h){
@@ -20,7 +20,7 @@ function sessionBar(h){
  return `<div class="row">${btn('Ghost','pickGhost()')}${btn('Intervals','intervals()')}${btn('Cardio','cardioReady()')}${btn('Circuits','groups()')}</div>
  ${g?`<article><div class="between"><b>Ghost · ${date(g.time)}</b>${btn('Stop','delete d.active.ghost;closeSave()','link')}</div><small>Today / ${esc(g.title)}</small><p>${totalReps(h)} / ${totalReps(g)} reps · ${Math.round(totalWeight(h))} / ${Math.round(totalWeight(g))} ${d.unit} · ${Math.floor(elapsed(h)/60)} / ${g.minutes} min</p></article>`:''}
  ${d.interval?'<button class="full" id="intervalBadge" onclick="intervals()">Timer</button>':''}
- <p id="workETA"></p><button class="full" id="rotateNext" hidden></button><small>Green means ready. Gray shows shared muscle rest. Estimates assume 20 seconds to switch exercises.</small>`
+`
 }
 function pickGhost(){
  let hs=d.history.map((h,i)=>({h,i})).filter(({h})=>h.items.some(x=>d.active.items.some(z=>x.name===z.name)))
@@ -87,8 +87,6 @@ async function wake(){
  try{if(screenLock&&!screenLock.released){await screenLock.release();screenLock=null;say('Screen lock restored')}
  else {screenLock=await navigator.wakeLock.request('screen');say('Keeping screen on while visible')}}catch{say('Screen wake lock unavailable here')}
 }
-function toolbox(){return panel('Timers & calculators',btn(d.interval?'View timer':'Interval timer & stopwatch','intervals()','full')+btn('Toggle screen wake lock','wake()','full')+
- pick('calc','Tool',['1RM & percentages','Warm-up sets','Weight conversion','Body composition','Protein target','Training volume','Running pace'],0,'calcFields()')+'<div id="operands">'+operands(0)+'</div>'+btn('Calculate','calculate()','primary full')+'<p id="resultCalc"></p>')}
 function operands(i){return fields([
  [['v1','Weight ('+d.unit+')'],['v2','Reps',5],['v3','Target %',80]],
  [['v1','Working weight'],['v2','Empty bar',d.unit==='lb'?45:20]],
@@ -96,28 +94,39 @@ function operands(i){return fields([
  [['v1','Weight'],['v2','Current body fat %'],['v3','Target body fat %',15]],
  [['v1','Weight ('+d.unit+')'],['v2','Chosen grams per kg',1.6]],
  [['v1','Weight'],['v2','Reps'],['v3','Sets']],
- [['v1','Minutes'],['v2','Distance in miles']]][i])}
-function calcFields(){$('operands').innerHTML=operands(num('calc'));$('resultCalc').textContent=''}
+ [['v1','Minutes'],['v2','Distance']]][i])}
 function calculate(){
- let a=num('v1'),b=$('v2')?num('v2'):1,c=$('v3')?num('v3'):1,i=num('calc'),kg=d.unit==='lb'?a*.45359237:a
- if(a<=0||b<=0||c<=0||i===0&&b>12||i===3&&(b>=100||c>=100))return $('resultCalc').textContent='Enter positive values. Use 1–12 reps and percentages below 100 for body fat.'
- let e=estimate({w:a,r:b}),lean=a*(1-b/100)
- $('resultCalc').textContent=[
- 'Epley '+e.toFixed(1)+' · Brzycki '+(a*36/(37-b)).toFixed(1)+' · '+c+'% of Epley '+(e*c/100).toFixed(1),
- [0.4,.6,.8].map((v,j)=>Math.min(a,Math.max(b,round(a*v)))+' × '+[8,5,3][j]).join(' → '),
+ let a=num('v1'),b=numSafe('v2'),c=numSafe('v3'),i=toolKind,kg=d.unit==='lb'?a*.45359237:a,out=$('resultCalc')
+ function numSafe(id){return $(id)?num(id):0}
+ if(!(a>0)||i!==2&&i!==1&&!(b>0)||[0,3,5].includes(i)&&!(c>0)||i===0&&(!Number.isInteger(b)||b>12||c>100)||i===3&&(b>=100||c>=100)||i===5&&(!Number.isInteger(b)||!Number.isInteger(c)))return out.textContent='Check positive inputs. Use whole sets and reps, 1–12 reps for 1RM, targets up to 100% and body fat below 100%.'
+ if(i===1){
+ if(b<0||b>=a||!value('v2'))return out.textContent='Enter a bar lighter than the working weight. Use 0 for no bar.'
+ let x=d.active?.items[toolLift],steps=[]
+ for(let [f,r] of [[.4,8],[.6,5],[.8,3]]){
+ let w=Math.max(b,round(a*f));if(x)w=capWeight(x,w)
+ if(w>0&&w>=b&&w<a&&!steps.some(s=>s.w===w))steps.push({w,r,kind:1,warm:true,done:false,rir:''})
+ }
+ out.textContent=steps.map(s=>s.w+' '+d.unit+' × '+s.r).join(' → ')||'No lighter steps fit. Check equipment and increment.'
+ if(x&&steps.length){let button=document.createElement('button');button.textContent='Add warm-ups to '+x.name;button.onclick=()=>{x.sets.unshift(...steps);closeSave()};out.append(button)}
+ return
+ }
+ let e=estimate({w:a,r:b}),lean=a*(1-b/100),mi=i===6&&num('paceUnit')?b/1.609344:b
+ out.textContent=[
+ 'Epley '+e.toFixed(1)+' · Brzycki '+(a*36/(37-b)).toFixed(1)+' · '+c+'% of Epley '+(e*c/100).toFixed(1)+' '+d.unit,'',
  kg.toFixed(2)+' kg · '+(kg*2.20462262).toFixed(2)+' lb',
- 'Lean '+lean.toFixed(1)+' · Fat '+(a-lean).toFixed(1)+' · At constant lean mass '+(lean/(1-c/100)).toFixed(1),
- (kg*b).toFixed(1)+' g/day',a*b*c+' '+d.unit,clock(Math.round(a*60/b))+'/mi'][i]
+ 'Lean '+lean.toFixed(1)+' · Fat '+(a-lean).toFixed(1)+' · At constant lean mass '+(lean/(1-c/100)).toFixed(1)+' '+d.unit,
+ (kg*b).toFixed(1)+' g/day',a*b*c+' '+d.unit+' × reps',i===6?clock(Math.round(a*60/mi))+'/mi · '+clock(Math.round(a*60/mi/1.609344))+'/km':''][i]
 }
 function inventory(){
- let sizes=value('stock').split(',').map(s=>s.split('x').map(Number)).filter(([w,n])=>w>0&&n>=1&&Number.isFinite(w)).sort((a,b)=>b[0]-a[0])
+ let sizes=value('stock').split(',').map(s=>s.split(/[x×]/i).map(Number)).sort((a,b)=>b[0]-a[0])
+ if(!value('bar')||num('bar')<0||num('target')<=0||sizes.length>20||sizes.some(([w,n,...extra])=>extra.length||!Number.isFinite(w)||w<.01||w>1000||!Number.isInteger(n)||n<1||n>30))return $('platesOut').textContent='Check weights and pairs. Example · 45x2, 25x1, 5x2. Use 1–30 pairs per size.'
  let target=Math.round((num('target')-num('bar'))*50)
  if(target<0||target>500000)return $('platesOut').textContent='Check bar and target weights.'
  let paths=new Map([[0,[]]])
  for(let [w,n] of sizes)for(let j=0;j<Math.min(n,30);j++)for(let [total,a] of [...paths]){
  let v=total+Math.round(w*100);if(v<=target&&(!paths.has(v)||paths.get(v).length>a.length+1))paths.set(v,[...a,w])}
  let best=0;for(let k of paths.keys())best=Math.max(best,k)
- d.stock=value('stock');save();$('platesOut').textContent=(paths.get(best).join(' + ')||'No plates')+' per side · '+(target-best)/50+' '+d.unit+' short'
+ let gym=locationProfile()||d;gym.plates??={};gym.plates[d.unit]=value('stock');save();$('platesOut').textContent=(paths.get(best).join(' + ')||'No plates')+' per side · '+(target-best)/50+' '+d.unit+' short'
 }
 
 
@@ -158,7 +167,7 @@ function workSeconds(x){
  return samples.length?Math.round(avg(samples)):45
 }
 // Simulate a rotating circuit and straight sets. Setup can happen during rest.
-function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null){
+function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null,switchDelay=stationSeconds()){
  let initial=muscles.map((_,i)=>Math.max(0,Math.ceil(((state?.locks[i]||0)-now)/1000)))
  let jobs=items.map((x,i)=>({i,x,ms:involved(x),work:workSeconds(x),sets:x.sets.filter(s=>!s.done).map(s=>({rest:restFor(x,s),work:s.seconds||0}))})).filter(j=>j.sets.length)
  let previous=state?.last?.i??-1
@@ -168,7 +177,8 @@ function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null){
  let best=-1,start=Infinity,switchTime=0
  for(let k=0;k<jobs.length;k++){
  if(!left[k])continue
- let j=jobs[k],change=prev<0||prev===j.i?0:Math.max(0,20-(!t&&state?.last?Math.floor((now-state.last.id)/1000):0))
+ if(auto&&k>=Math.floor(left.findIndex(Boolean)/circuitSize()+1)*circuitSize())break
+ let j=jobs[k],change=prev<0||prev===j.i?0:Math.max(0,switchDelay-(!t&&state?.last?Math.floor((now-state.last.id)/1000):0))
  let at=Math.max(t+change,...j.ms.map(m=>ready[m]))
  if(at<start){best=k;start=at;switchTime=change}
  if(!auto)break
@@ -184,24 +194,22 @@ function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null){
  let straight=simulate(false),rotate=simulate(true)
  return rotate.seconds<straight.seconds?{...rotate,saved:straight.seconds-rotate.seconds}:{...straight,saved:0}
 }
-function sessionMinutes(items){return minutes(items)+ptMinutes()+cardioBudget()}
+function sessionMinutes(items){return minutes(items)+extraMinutes(items)+ptMinutes()+cardioBudget()}
 function timingNote(items){
  if(!items.length)return ''
  let p=schedule(items)
- return '<p>'+ (p.saved?'Auto circuit · saves '+clock(p.saved):'Straight sets')+' · '+clock(p.idle)+' waiting · '+clock(p.setup)+' switching'+(cardioBudget()?' · '+cardioBudget()+' min cardio':'')+(ptMinutes()?' · '+ptMinutes()+' min PT':'')+'</p>'
+ return '<p>'+switchEstimate(items)+' · '+stationSeconds()+'s per change · '+extraMinutes(items)+' min buffer · '+ (p.saved?'Auto circuit · saves '+clock(p.saved):'Straight sets')+' · '+clock(p.idle)+' waiting · '+clock(p.setup)+' switching'+(cardioBudget()?' · '+cardioBudget()+' min cardio':'')+(ptMinutes()?' · '+ptMinutes()+' min PT':'')+'</p>'
 }
 function updateRecovery(h,now=Date.now()){
  let state=timers(h,now)
  let p=schedule(h.items,h,now,state),next=p.order[0]
  let manual=h.items.map((x,i)=>({x,i,n:x.sets.filter(s=>s.done).length})).filter(z=>z.x.group&&z.n<z.x.sets.length).sort((a,b)=>a.x.group-b.x.group||a.n-b.n)
  let ready=i=>involved(h.items[i]).every(m=>state.locks[m]<=now)
- let chosen=manual.find(z=>ready(z.i))
- if(chosen)next=chosen.i
- if(next!==undefined&&!ready(next)){
- let k=h.items.findIndex((x,i)=>ready(i)&&x.sets.some(s=>!s.done))
- if(k>=0)next=k
- }
- let tip=$('rotateNext')
+ let candidates=[...new Set(p.order)].filter(i=>!conflictText(h.items[i]))
+ let chosen=manual.find(z=>ready(z.i)&&candidates.slice(0,circuitSize()).includes(z.i))
+ next=chosen?.i??candidates[0]
+ let tip=$('rotateNext'),name=$('focusName')
+ if(name)name.textContent=next==null?'No eligible sets left':h.items[next].name+' · Set '+(1+h.items[next].sets.findIndex(s=>!s.done))
  if(tip){
  tip.hidden=next===undefined
  if(next!==undefined){
@@ -209,8 +217,8 @@ function updateRecovery(h,now=Date.now()){
  tip.onclick=()=>$('exercise'+next).scrollIntoView({block:'center'})
  }
  }
- let eta=$('workETA'),extra=ptMinutes()+Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min)))
- if(eta)eta.textContent=(manual.length?'Custom groups':'Auto circuit')+' · ~'+(Math.ceil(p.seconds/60)+extra)+' min left · '+clock(p.idle)+' waiting · '+Math.round(totalWeight(h))+' '+d.unit+' moved'
+ let eta=$('workETA'),extra=extraMinutes(h.items)+ptMinutes()+Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min)))
+ if(eta)eta.textContent=(manual.length?'Custom groups':stationLabels[d.stations??3])+' · ~'+(Math.ceil(p.seconds/60)+extra)+' min left · '+clock(p.idle)+' waiting · '+Math.round(totalWeight(h))+' '+d.unit+' moved'
  h.items.forEach((x,i)=>{
  let card=$('exercise'+i),tag=$('cool'+i),more=$('more'+i)
  if(!card||!tag)return

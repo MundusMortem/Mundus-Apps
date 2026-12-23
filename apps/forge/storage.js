@@ -64,15 +64,16 @@ function saveBody(){
 function exportFile(name,content,type='application/json'){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
-async function fullBackup(){
+async function fullBackup(prefix="forge-"){
  try{
  let state=structuredClone(d),images={}
  for(let id of state.photoIds){images[id]=await photos('get',id);if(!images[id])throw Error()}
- exportFile('forge-'+today()+'.json',JSON.stringify({version:2,forge:state,images}));d.backup=Date.now();save()
+ exportFile(prefix+today()+'.json',JSON.stringify({version:2,forge:state,images}));d.backup=Date.now();save();return true
  }catch{alert('Backup incomplete. Check local image access.')}
 }
-const programKeys=['goal','load','rest','other','days','base','targets','fraction','limit','gear','templates','custom','min','rir','unit','priority','excluded','step','rules','profiles','split','rotation','mode','block','deload','weekdays','windows','low','high','cardioTime']
+const programKeys=['goal','load','rest','other','days','base','targets','fraction','limit','gear','templates','custom','min','rir','unit','priority','excluded','step','rules','profiles','split','rotation','mode','block','deload','weekdays','windows','low','high','cardioTime','cardioWeek','cardioMode','flex','stations','switchSeconds','buffer']
 function sharePlan(){
+ if(!confirm('Share '+d.templates.length+' routines and '+d.profiles.length+' gym profiles including names, equipment, weights, exclusions and weekly schedule? History, health logs, individual dates and photos stay private.'))return
  let program=structuredClone(Object.fromEntries(programKeys.map(k=>[k,d[k]])))
  for(let c of Object.values(program.rules))delete c.cue
  for(let t of program.templates)for(let x of t.items){
@@ -81,7 +82,7 @@ function sharePlan(){
 }
 function safeState(b){
  // Only allow text in fields rendered through the text escaper.
- const strings=new Set('phase id moveId name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock'.split(' '))
+ const strings=new Set('phase id moveId name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock kg lb'.split(' '))
  function walk(v,k='',depth=0){
  if(depth>16)throw Error()
  if(typeof v==='string'&&v!==''&&!strings.has(k))throw Error("Unexpected field "+k)
@@ -93,6 +94,8 @@ function safeState(b){
  walk(x,Array.isArray(v)?k:f,depth+1)
  }}
  walk(b)
+ valid([0,1,2,3,undefined].includes(b.stations))
+ for(let [v,min,max] of [[b.switchSeconds,10,120],[b.buffer,0,30],[b.dayBudget?.minutes,15,180]])if(v!=null)valid(Number.isInteger(v)&&v>=min&&v<=max)
  validatePT(b)
  const validProgram=v=>Number.isInteger(v)&&v>=0&&v<cardioNames.length
  for(let v of Object.values(b.cardioWeek||{}))valid(validProgram(v))
@@ -130,10 +133,11 @@ async function restoreData(file){
  if(![1,2].includes(version))throw Error()
  b=testState(b)
  for(let id of b.photoIds)if(!/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(images[id]))throw Error()
- if(!confirm('Replace all workout data on this device with the selected backup?'))return
+ if(!confirm('Restore '+b.history.length+' workouts, '+b.photoIds.length+' photos and '+b.templates.length+' routines'+(b.active?' plus a workout in progress':'')+'? This replaces local data. Forge will download a private rollback copy first.'))return
+ if(!await fullBackup('forge-before-restore-')||!confirm('Check Downloads for the rollback file. Continue replacing all data?'))return
  let old=d.photoIds
  for(let id of b.photoIds)await photos('put',id,images[id])
- localStorage.setItem(key,JSON.stringify(b));d=b;go(0);say('Backup restored')
+ localStorage.setItem(key,JSON.stringify(b));d=b;planDraft={};undoVolume=null;go(0);say('Backup restored')
  for(let id of old)if(!d.photoIds.includes(id))await photos('delete',id).catch(()=>{})
  }catch{alert('Could not restore. Check the Forge backup and available space.')}
 }
@@ -147,7 +151,7 @@ async function importProgram(file){
  b.custom=[...d.custom,...p.custom.filter(x=>!db().some(z=>z.name===x.name))]
  b.templates=[...p.templates,...d.templates];b.cycle=0;b.anchor=startWeek()
  testState(b)
- if(confirm('Apply plan settings and add these routines? History stays on this device.')){d=b;save();go(2)}
+ if(confirm('Replace plan settings and gym profiles with '+b.profiles.length+' gyms, '+b.days+' lift days and '+b.limit+' minutes per workout? Add '+p.templates.length+' routines. History and date overrides stay here.')){d=b;planDraft={};undoVolume=null;save();go(2)}
  }catch{alert('Invalid Forge program')}
 }
 function csvLine(line){

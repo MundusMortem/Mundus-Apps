@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -237,7 +237,7 @@ assert.equal(schedule([chest]).seconds,270)
 assert.equal(schedule([chest,press]).seconds,720)
 assert.equal(schedule([chest,row]).seconds,335)
 assert.ok(schedule([chest,row]).saved>0)
-start([chest,row,press]);logSet(0,0)
+chest.sets[0].w=100;row.sets[0].w=80;start([chest,row,press]);logSet(0,0)
 assert.equal($('exercise0').className,'cooling')
 assert.equal($('exercise1').className,'available')
 assert.equal($('exercise2').className,'cooling')
@@ -346,4 +346,28 @@ chirp();assert.equal(notes.length,2);assert.ok(notes[0].end<notes[1].begin)
 chirp(true);assert.equal(notes.length,3);assert.equal(notes[2].end,.8)
 assert.ok(notes[2].peak>notes[1].peak);assert.ok(notes[2].frequency.value<notes[0].frequency.value)
 d.mute=true;chirp();chirp(true);assert.equal(notes.length,3)
+`))
+test('v14 check-in, explicit loads, equipment counts and scheduling',()=>run(`
+d.fraction=false
+let x=exercise(db().find(x=>x.name==='Bench press'),2)
+d.checks=[{day:today(),avoid:[7],ratings:[]}]
+assert(!eligible(x));assert(generate().every(y=>!involved(y).includes(7)))
+start([x]);setval(0,0,'w',{value:'100'});logSet(0,0);assert(!x.sets[0].done)
+d.checks=[];logSet(0,1);assert(!x.sets[1].done)
+setval(0,1,'w',{value:'0'});logSet(0,1);assert(x.sets[1].done)
+assert.equal(effectiveWeight(d.active,x,{w:20,pieces:2,help:5}),35)
+d.active=null;d.buffer=5;d.dayBudget={day:today(),minutes:25};d.stations=0
+assert(sessionMinutes(generate())<=25);assert.equal(schedule(generate()).saved,0)
+d.weekdays=[3];syncDays();assert.equal(d.days,1)
+assert.equal(testState(JSON.parse(JSON.stringify(d))).buffer,5)
+`))
+test('v14 setup, help, calculators, backup and bounded browsing',()=>run(`
+setupForge();helpCenter();toolsIndex()
+for(let i=0;i<8;i++)openTool(i)
+toolKind=0;$('v1').value='150';$('v2').value='3.5';$('v3').value='80';calculate()
+assert.match($('resultCalc').textContent,/whole/)
+toolKind=1;$('v2').value='160';calculate();assert.match($('resultCalc').textContent,/lighter/)
+$('stock').value='45x2,5x1';$('target').value='135';$('bar').value='45';inventory()
+assert.match($('platesOut').textContent,/0 lb short/);assert.equal(testState(JSON.parse(JSON.stringify(d))).plates.lb,'45x2,5x1')
+assert.equal(listLib('').split('libEntry').length-1,12)
 `))
