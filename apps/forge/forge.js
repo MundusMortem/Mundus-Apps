@@ -34,10 +34,10 @@ const startWeek=()=>{let t=new Date();t.setHours(0,0,0,0);return +t.setDate(t.ge
 const week=()=>d.history.filter(h=>h.time>=startWeek()&&h.time<=Date.now()),sessions=()=>new Set(week().filter(h=>h.items.length).map(h=>day(h.time))).size
 const completed=x=>x.sets.filter(s=>s.done&&!s.warm&&s.r>0)
 function credits(x){return creditList(x)}
-function totals(hist=week()){
+function totals(hist=week(),filtered=true){
  let a=muscles.map(()=>0)
  for(let h of hist)for(let x of h.items){
- let n=completed(x).filter(qualifies).length
+ let n=filtered?completed(x).filter(qualifies).length:completed(x).length
  
 for(let [i,v] of credits(x))a[i]+=v*n}
  return a.map(v=>+v.toFixed(2))
@@ -60,22 +60,22 @@ const duration=x=>setDuration(x)
 function generate(finish=false,limit=d.limit,counts=totals()){return buildPlan(finish,limit,counts)}
 function start(items,title='Custom workout'){
  if(d.active){go(1);return}
- d.active={title,planned:minutes(items)+ptMinutes(),time:Date.now(),items,notes:'',paused:0,breaks:0,cardio:[]};save();go(1)
+ d.active={title,planned:sessionMinutes(items),time:Date.now(),items,notes:'',paused:0,breaks:0,cardio:[]};save();go(1)
 }
-const minutes=a=>Math.ceil(sum(a.map(duration))/60),count=a=>sum(a.map(x=>x.sets.length))
+const minutes=a=>Math.ceil(schedule(a).seconds/60),count=a=>sum(a.map(x=>x.sets.length))
 const cue=()=>['Priority lift first. Use a complete, comfortable range of motion.','Consider 10+ weekly sets per muscle. Control the lowering phase. Leave about 2–3 reps in reserve.','Use fast lifting intent. Stop when speed declines.'][d.goal]
 function volume(a){return muscles.map((m,i)=>ptProtect({m:i})?'<div class="line"><span class="grow">Calves</span><small>PT rotation · '+a[i]+' lifting sets</small></div>':`<div class="between"><span>${m}</span><small>${a[i]} / ${d.targets[i]} sets</small></div><progress aria-label="${m}" max="${d.targets[i]}" value="${a[i]}"></progress>`).join('')}
 function home(){
  let W=week(),a=totals(),items=generate(),active=d.active,t=new Date(startWeek())
  return `<div class="between"><h1>Today</h1><small>${new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}</small></div>
  <div class="row week">${Array.from({length:7},(_,i)=>{let dt=new Date(t);dt.setDate(t.getDate()+i);return `<div class="day ${day(dt)===day(Date.now())?'current':''} ${W.some(h=>day(h.time)===day(dt))?'hit':''}">${'MTWTFSS'[i]}<b>${dt.getDate()}</b></div>`}).join('')}</div>
- <div class="hero section" style="border-radius:20px;border:1px solid var(--line)"><div class="tag">${active?'In progress':'Next workout'}</div><h2>${active?esc(active.title):items.length?types[d.goal]+' · '+d.load+'%':ptMinutes()?'Physical therapy':'Free training'}</h2><p>${active?count(active.items)+' planned sets':items.length?items.length+' exercises · '+count(items)+' sets<br>About '+(minutes(items)+ptMinutes())+' min'+(ptMinutes()?' with PT':''):ptMinutes()?'PT only · '+ptMinutes()+' min':'No matching sets due'}</p>${btn(active?'Resume workout →':items.length?'Start workout →':ptMinutes()?'View PT routine':'Start empty workout →',active?'go(1)':!items.length&&ptMinutes()?"document.querySelector('.pt').scrollIntoView()":'start(generate(),types[d.goal])','primary full')}</div>
+ <div class="hero section" style="border-radius:20px;border:1px solid var(--line)"><div class="tag">${active?'In progress':'Next workout'}</div><h2>${active?esc(active.title):items.length?types[d.goal]+' · '+d.load+'%':ptMinutes()?'Physical therapy':'Free training'}</h2><p>${active?count(active.items)+' planned sets · ~'+(Math.ceil(schedule(active.items,active).seconds/60)+ptMinutes()+Math.max(0,d.cardioTime-sum(active.cardio.map(c=>c.min))))+' min left':items.length?items.length+' exercises · '+count(items)+' sets<br>About '+(sessionMinutes(items))+' min'+(ptMinutes()?' with PT':''):ptMinutes()?'PT only · '+ptMinutes()+' min':'No matching sets due'}</p>${btn(active?'Resume workout →':items.length?'Start workout →':ptMinutes()?'View PT routine':'Start empty workout →',active?'go(1)':!items.length&&ptMinutes()?"document.querySelector('.pt').scrollIntoView()":'start(generate(),types[d.goal])','primary full')}</div>
  ${btn('Starting weights','starterForm()','full link')}${gearShortcut()}${todayTools()}${ptBlock()}<div class="grid"><div><section><div class="between"><h2>This week</h2>${btn('Edit plan','go(2)','link')}</div><div class="row stats"><div><strong>${sessions()} / ${d.days}</strong><small>Lift days</small></div><div><strong>${sum(W.flatMap(h=>h.items.map(x=>completed(x).length)))}</strong><small>Work sets</small></div><div><strong>${sum(W.map(h=>h.minutes))}</strong><small>Minutes</small></div></div></section>
- <section><div class="between"><h2>${active?'Current session':'Workout preview'}</h2>${btn('Train','go(1)','link')}</div><p>${active?'Saved on this device':cue()}</p>${planNotice(items)}${preview(active?.items||items)} </section></div>
+ <section><div class="between"><h2>${active?'Current session':'Workout preview'}</h2>${btn('Train','go(1)','link')}</div><p>${active?'Saved on this device':cue()}</p>${active?"":timingNote(items)}${planNotice(items)}${preview(active?.items||items)} </section></div>
  <div>${muscleMap()}<section><div class="between"><h2>Muscle targets</h2>${btn('Finish week','finishWeek()','link')}</div><p>Monday–Sunday · ${d.fraction?'Includes secondary credit':'Direct work only'}</p>${volume(a)}</section></div></div>`
 }
 function preview(items){return items.map(x=>`<div class="line"><div class="grow"><b>${esc(x.name)}</b><small>${muscles[x.m]} · ${esc(gearText(x))}</small>${trialLabel(x)?'<small>'+esc(trialLabel(x))+'</small>':''}</div><span>${x.sets.length} × ${x.sets[0]?.r||0}</span></div>`).join('')||'<p>No exercises scheduled. Adjust your equipment or add a movement.</p>'}
-function finishWeek(){if(d.active)return go(1);let a=generate(true);popup('Finish my week',`<p>Up to ${d.limit} minutes of remaining work. Recheck after logging for any outstanding sets. ${ptMinutes()?'Includes '+ptMinutes()+' minutes reserved for PT.':''}</p>${preview(a)}${a.length?btn('Start · '+(minutes(a)+ptMinutes())+' min',"start(generate(true),'Finish my week')",'full primary'):''}`)}
+function finishWeek(){if(d.active)return go(1);let a=generate(true);popup('Finish my week',`<p>Up to ${d.limit} minutes of remaining work. Recheck after logging for any outstanding sets. ${ptMinutes()?'Includes '+ptMinutes()+' minutes reserved for PT.':''}</p>${timingNote(a)}${preview(a)}${a.length?btn('Start · '+(sessionMinutes(a))+' min',"start(generate(true),'Finish my week')",'full primary'):''}`)}
 function change(k,v){d[k]=v;save();render()}
 function goal(i){goalProfile(i)}
 function range(label,k,min,max,step,unit,value=d[k],code="change('"+k+"',+this.value)"){
@@ -108,14 +108,14 @@ function units(){
 function fields(labels){return labels.map(([id,name,v='',type='number'])=>`<label>${name}<input id="${id}" type="${type}" value="${esc(v)}" ${type==='number'?'min="0" step="any"':''}></label>`).join('')}
 function train(){
  let h=d.active
- if(!h)return `<h1>Train</h1>${gearShortcut()}${ptBlock()}<section><div class="between"><h2>${types[d.goal]} · ${d.load}%</h2>${btn('Edit plan','go(2)','link')}</div><p>${cue()}</p>${preview(generate())}${generate().length?btn('Start planned workout','start(generate(),types[d.goal])','full primary'):''}${btn('Finish my week','finishWeek()','full')}${btn('+ Empty workout or cardio','start([])','full')}</section><section><h2>Saved routines</h2><p>Save your exercise lineup during a workout.</p>${d.templates.map((t,i)=>`<div class="line"><b class="grow">${esc(t.title)}</b>${btn('Start',`repeat(d.templates[${i}])`)}${btn('Delete',`removeEntry('templates',${i})`,'link')}</div>`).join('')}</section>`
+ if(!h)return `<h1>Train</h1>${gearShortcut()}${ptBlock()}<section><div class="between"><h2>${types[d.goal]} · ${d.load}%</h2>${btn('Edit plan','go(2)','link')}</div><p>${cue()}</p>${timingNote(generate())}${preview(generate())}${generate().length?btn('Start planned workout','start(generate(),types[d.goal])','full primary'):''}${btn('Finish my week','finishWeek()','full')}${btn('+ Empty workout or cardio','start([])','full')}</section><section><h2>Saved routines</h2><p>Save your exercise lineup during a workout.</p>${d.templates.map((t,i)=>`<div class="line"><b class="grow">${esc(t.title)}</b>${btn('Start',`repeat(d.templates[${i}])`)}${btn('Delete',`removeEntry('templates',${i})`,'link')}</div>`).join('')}</section>`
  return `<div class="between"><h1>${esc(h.title)}</h1>${btn('Finish','finish()','primary')}</div>
- <div class="between sticky"><div><small>Elapsed</small><b id="elapsed"></b></div>${btn(h.paused?'Resume':'Pause','pause()')}<div><small id="restLabel">Rest</small><b id="remaining" class="red"></b></div>${btn('+15s','extend()')}</div>
+ <div class="between sticky"><div><small>Elapsed</small><b id="elapsed"></b></div>${btn(h.paused?'Resume':'Pause','pause()')}<div><small id="restLabel">Last rest</small><b id="remaining" class="red"></b></div>${btn('Next ↓',"$('rotateNext').click()")}</div>
  ${sessionBar(h)}${btn('Starting weights','starterForm()','full link')}${ptBlock()}<p>${h.items.length} exercises · ${count(h.items)} sets · ${sum(h.items.map(x=>completed(x).length))} work sets done</p>
  ${h.items.map((x,i)=>{
  let last=past(x)[0],max=maxFor(x)
- return `<section id="exercise${i}"><div class="between"><h2>${esc(x.name)}</h2>${btn('Options',`options(${i})`,'link')}</div><p>${trialLabel(x)?'First lift':x.load+'%'} · ${muscles[x.m]} · ${trialLabel(x)?esc(trialLabel(x)):max?'Max '+(+max.toFixed(1))+' '+d.unit:'Enter weight or use 0 for bodyweight'}<br>${last?'Last · '+completed(last).map(s=>s.w+'×'+s.r).join(' / '):'First session'}${last?.note?'<br>'+esc(last.note):''}</p>
- ${personal(x,h)}${kbNote(x)}<div class="sets"><small>#</small><small>${d.unit}</small><small>Reps</small><small>RIR</small><small>Log</small></div>
+ return `<section id="exercise${i}"><div class="between restInfo"><b class="status" id="cool${i}"></b><button hidden id="more${i}" onclick="addRest(${i})">+15s</button></div><div class="between"><h2>${esc(x.name)}</h2>${btn('Options',`options(${i})`,'link')}</div><p>${trialLabel(x)?'First lift':x.load+'%'} · ${muscles[x.m]} · ${trialLabel(x)?esc(trialLabel(x)):max?'Max '+(+max.toFixed(1))+' '+d.unit:'Enter weight or 0 for bodyweight'}<br>${last?'Last · '+completed(last).map(s=>s.w+'×'+s.r).join(' / '):'First session'}${last?.note?'<br>'+esc(last.note):''}</p>
+ ${bodyHint(h,x)}${personal(x,h)}${kbNote(x)}<div class="sets"><small>#</small><small>${d.unit}</small><small>Reps</small><small>RIR</small><small>Log</small></div>
  ${x.sets.map((s,j)=>`<div class="sets ${s.done?'done':''}"><button class="kind" title="Set details" aria-label="Set ${j+1} details" onclick="setOptions(${i},${j})">${s.warm?'W':s.kind?tags[s.kind][0]:j+1}${s.side?sides[s.side][0]:''}</button>${['w','r','rir'].map((k,q)=>`<input type="number" aria-label="${['Weight','Reps','Reps in reserve'][q]} ${j+1}" inputmode="${q?'numeric':'decimal'}" min="0" step="any" value="${k==='w'&&s.chooseLoad?'':s[k]}" onfocus="this.select()" oninput="setval(${i},${j},'${k}',this)" ${s.done?'disabled':''}>`).join('')}${btn(s.done?'✓':'○',`logSet(${i},${j})`)}</div>`).join('')}
  <div class="between">${btn('+ Set',`addSet(${i})`,'link')}${btn('+ Warm-up',`addSet(${i},true)`,'link')}<small>${heavy(x,x.sets.find(s=>!s.done&&!s.warm)||x.sets.at(-1))?'Heavy · '+clock(restFor(x,x.sets.find(s=>!s.done&&!s.warm)||x.sets.at(-1))):clock(restFor(x,x.sets.find(s=>!s.done&&!s.warm)||x.sets.at(-1)))} rest</small></div>
  <details><summary>Notes & effort</summary><label><input type="checkbox" ${x.heavy?'checked':''} onchange="d.active.items[${i}].heavy=this.checked;save();render()"> Heavy working sets</label><textarea placeholder="Exercise notes" oninput="d.active.items[${i}].note=this.value;save()">${esc(x.note)}</textarea><p>Tap a set number for RPE, type, side or timing. RIR means reps left before failure. Tap a checkmark to undo.</p></details></section>`}).join('')}
@@ -138,24 +138,24 @@ function logSet(i,j){
  if(s.done){
  if(s.began){s.seconds=Math.round((Date.now()-s.began)/1000);delete s.began}
  s.pct=max?s.w/max*100:0
- let heavySet=heavy(x,s),now=Date.now()
+ let heavySet=heavy(x,s),now=Math.max(Date.now(),(timers(h).last?.id||0)+1)
  h.timer={until:now+1000*restFor(x,s),cap:now+1000*(heavySet?360:180),heavy:heavySet,id:now}
- s.id=now;s.restSeconds=restFor(x,s)
+ s.id=now;s.restSeconds=restFor(x,s);s.wasHeavy=heavySet;s.restUntil=h.timer.until;s.restAlert=false
  if(!s.warm&&s.w&&max&&s.r<=12&&estimate(s)>max)say('New estimated best · '+estimate(s).toFixed(1)+' '+d.unit)
- }else if(s.id===h.timer?.id)h.timer=null
+ }else{delete s.id;delete s.restUntil;delete s.restSeconds;syncTimer(h)}
  save();let y=scrollY;render();scrollTo(0,y)
 }
 function elapsed(h){return Math.max(0,Math.floor(((h.paused||Date.now())-h.time-h.breaks)/1000))}
 function tick(){
  let h=d.active;if(!h||!$('remaining'))return
- let t=h.timer,n=t?Math.ceil((t.until-Date.now())/1000):0
+ let t=timers(h).events.filter(t=>t.until>Date.now()).sort((a,b)=>b.id-a.id)[0]||h.timer,n=t?Math.ceil((t.until-Date.now())/1000):0
  $('remaining').textContent=t?n>0?clock(n):'Ready':'—'
  $('restLabel').textContent=t?.heavy?'Heavy rest':'Rest'
  $('elapsed').textContent=clock(elapsed(h))
- if(t&&n<=0&&!t.alerted){t.alerted=true;save();navigator.vibrate?.([180,80,180])}
+ updateRecovery(h)
 }
 setInterval(tick,500)
-function extend(){let t=d.active.timer;if(t&&t.until>Date.now()){t.until=Math.min(t.until+15000,t.cap);save();tick()}else say('Log a set to start a timer')}
+function extend(){let t=timers(d.active).events.filter(t=>t.until>Date.now()).sort((a,b)=>b.id-a.id)[0];if(t)addRest(t.i);else say('Log a set to start a timer')}
 function pause(){let h=d.active;if(h.paused){h.breaks+=Date.now()-h.paused;h.paused=0}else h.paused=Date.now();save();render()}
 function options(i){
  let x=d.active.items[i]
@@ -184,7 +184,7 @@ function discard(){if(confirm('Discard this workout?')){delete d.active;save();g
 function finish(){
  let h=d.active,n=sum(h.items.map(x=>x.sets.filter(s=>s.done).length))
  if(!n&&!h.cardio.length)return say('Log a set or activity first')
- popup('Finish session',`<p>${n} logged sets. Unchecked sets will be dropped.</p>`+fields([['titleField','Name',h.title,'text'],['lengthField','Total minutes',Math.max(1,Math.ceil(elapsed(h)/60),sum(h.cardio.map(c=>c.min)))]])+btn('Save workout','commit()','primary full'))
+ popup('Finish session',`<p>${n} logged sets · ~${Math.round(totalWeight(h))} ${d.unit} moved. Unchecked sets will be dropped.</p>`+fields([['titleField','Name',h.title,'text'],['lengthField','Total minutes',Math.max(1,Math.ceil(elapsed(h)/60),sum(h.cardio.map(c=>c.min)))]])+btn('Save workout','commit()','primary full'))
 }
 function commit(){
  let h=d.active;h.title=$('titleField').value||h.title;h.minutes=clamp($('lengthField').value,1,9999)
@@ -194,13 +194,13 @@ function commit(){
 function removeEntry(k,i){if(confirm('Delete this entry?')){d[k].splice(i,1);closeSave()}}
 
 function progressView(){
- let h=d.history,a=h.slice(0,12).reverse(),vol=a.map(x=>sum(x.items.flatMap(completed).map(s=>s.r*s.w)))
+ let h=d.history,a=h.slice(0,12).reverse(),vol=a.map(totalWeight)
  return `<h1>Progress</h1>${ptProgress()}${extraProgress()}<div class="grid"><div><section><h2>Training history</h2><div class="row stats"><div><strong>${h.length}</strong><small>Workouts</small></div><div><strong>${sum(h.map(x=>x.minutes))}</strong><small>Minutes</small></div><div><strong>${sum(h.map(x=>sum(x.items.map(y=>completed(y).length))))}</strong><small>Work sets</small></div></div>
  ${a.length?'<p>Volume · last '+a.length+' sessions ('+d.unit+' × reps)</p>'+chart(vol):'<p>Finish a workout to see your history.</p>'}
- ${h.map((x,i)=>`<details><summary>${date(x.time)} · ${esc(x.title)}</summary><p>${x.minutes} min · ${Math.round(sum(x.items.flatMap(completed).map(s=>s.r*s.w)))} ${d.unit} lifted</p>${x.items.map(y=>'<b>'+esc(y.name)+'</b><p>'+y.sets.map(s=>(s.warm?'W ':'')+s.w+' × '+s.r+(s.kind?' '+tags[s.kind]:'')+(s.side?' '+sides[s.side]:'')+(s.help?' −'+s.help:'')+(s.rir!==''?' @ '+s.rir+' RIR':'')).join(' / ')+' '+esc(y.note)+'</p>').join('')}${x.cardio.map(c=>'<p>'+esc(c.name)+' · '+c.min+' min · '+c.mi+' mi · '+esc(c.info)+'</p>').join('')}<p>${esc(x.notes)}</p><div class="row">${!d.active&&x.items.length?btn('Repeat',`repeat(d.history[${i}])`):''}${btn('Edit',`editHistory(${i})`)}${btn('Delete',`removeEntry('history',${i})`,'link')}</div></details>`).join('')}</section>
+ ${h.map((x,i)=>`<details><summary>${date(x.time)} · ${esc(x.title)}</summary><p>${x.minutes} min · ${Math.round(totalWeight(x))} ${d.unit} lifted</p>${x.items.map(y=>'<b>'+esc(y.name)+'</b><p>'+y.sets.map(s=>(s.warm?'W ':'')+loadText(x,y,s)+' × '+s.r+(s.kind?' '+tags[s.kind]:'')+(s.side?' '+sides[s.side]:'')+(s.help?' −'+s.help:'')+(s.rir!==''?' @ '+s.rir+' RIR':'')).join(' / ')+' '+esc(y.note)+'</p>').join('')}${x.cardio.map(c=>'<p>'+esc(c.name)+' · '+c.min+' min · '+c.mi+' mi · '+esc(c.info)+'</p>').join('')}<p>${esc(x.notes)}</p><div class="row">${!d.active&&x.items.length?btn('Repeat',`repeat(d.history[${i}])`):''}${btn('Edit',`editHistory(${i})`)}${btn('Delete',`removeEntry('history',${i})`,'link')}</div></details>`).join('')}</section>
  <section><h2>Personal records</h2><p>Top estimated maximum · Epley, up to 12 reps</p>${db().map((x,i)=>{let a=past(x).flatMap(completed);if(!a.length)return '';return `<div class="line"><b class="grow">${esc(x.name)}</b>${btn(maxFor(x)?maxFor(x).toFixed(1)+' '+d.unit:Math.max(...a.map(s=>s.r))+' reps',`detail(${i})`,'link')}</div>`}).join('')}</section></div>
  <div><section><div class="between"><h2>Measurements</h2>${btn('+ Log','bodyLog()','link')}</div>${chart(d.body.slice(0,12).reverse().map(x=>x.w))}${d.body.map((b,i)=>`<div class="line"><span class="grow">${date(b.time)} · ${b.w} ${d.unit}<small>${b.waist?'Waist '+b.waist+' in · ':''}${b.bf?b.bf+'% body fat · '+(b.w*(1-b.bf/100)).toFixed(1)+' lean '+d.unit:''}</small></span>${btn('Delete',`removeEntry('body',${i})`,'link')}</div>`).join('')}</section>
- <section><h2>Data & backups</h2><p>Forge 9 · <a class="red" href="update.html">Refresh offline app</a></p><p>Full backups include health routines and PT history. Saved only in this browser. Export before changing devices or clearing site data. Restoring replaces all Forge data.</p>${btn('Export full backup','fullBackup()','full')}${btn('Export sets CSV','download(true)','full')}<label>Restore JSON backup<input type="file" accept=".json" onchange="restoreData(this.files[0])"></label></section></div></div>`
+ <section><h2>Data & backups</h2><p>Forge 10 · <a class="red" href="update.html">Refresh offline app</a></p><p>Full backups include health routines and PT history. Saved only in this browser. Export before changing devices or clearing site data. Restoring replaces all Forge data.</p>${btn('Export full backup','fullBackup()','full')}${btn('Export sets CSV','download(true)','full')}<label>Restore JSON backup<input type="file" accept=".json" onchange="restoreData(this.files[0])"></label></section></div></div>`
 }
 function chart(a){return a.length?`<div class="chart">${a.map(x=>`<div title="${x}" style="height:${Math.max(2,x/Math.max(1,...a)*100)}%"></div>`).join('')}</div><div class="between"><small>First · ${+a[0].toFixed(1)}</small><small>Latest · ${+a.at(-1).toFixed(1)}</small></div>`:''}
 function editHistory(i){

@@ -99,7 +99,7 @@ function makeExercise(x,n=2){
 function buildPlan(finish=false,limit=d.limit,counts=totals()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-sessions())
  let a=[],budget=Math.max(0,(limit-d.cardioTime)*60*(check?.easy?.75:1)-ptMinutes()*60)
- const fit=y=>{while(y.sets.length&&duration(y)>budget)y.sets.pop();if(y.sets.length){a.push(y);budget-=duration(y)}}
+ const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)y.sets.pop();if(y.sets.length)a.push(y)}
  let t=nextTemplate()
  if(t&&!finish){
  for(let x of t.items)if(allowed(x)&&!ptProtect(x)&&!creditList(x).some(([m])=>skip.includes(m))){
@@ -113,7 +113,8 @@ function buildPlan(finish=false,limit=d.limit,counts=totals()){
  let pool=db().filter(allowed).filter(x=>!ptProtect(x)&&!creditList(x).some(([m])=>skip.includes(m)))
  let due=left.map(n=>finish?n:Math.ceil(n/days))
  let used=new Set()
- for(let round=0;round<10&&budget>=120;round++){
+ for(let round=0;round<10&&budget>0;round++){
+ let before=a.length
  for(let i of order){
  if(due[i]<=0||left[i]<=0)continue
  let choices=pool.filter(z=>z.m===i&&!used.has(z.name))
@@ -127,7 +128,9 @@ function buildPlan(finish=false,limit=d.limit,counts=totals()){
  used.add(y.name);fit(y)
  for(let [m,v] of creditList(y)){left[m]-=v*y.sets.length;due[m]-=v*y.sets.length}
  if(lightWeek())due[i]=0
- }}
+ }
+ if(a.length===before)break
+ }
  return a
 }
 function athletePlan(){
@@ -203,12 +206,7 @@ function preferenceScore(z,x){
  if(!x)return Number(!!rule(z).favorite)
  return 100*Number(z.m===x.m)+20*Number(movement(z)[0]===movement(x)[0])+5*Number(!!rule(z).favorite)+2*Number(!!past(z).length)+creditList(z).filter(([m])=>creditList(x).some(([j])=>j===m)).length
 }
-function setDuration(x){
- let samples=past(x).slice(0,8).flatMap(completed).map(s=>s.seconds).filter(n=>n>0&&n<300)
- let seconds=samples.length?avg(samples):45
- let cost=sum(x.sets.map((s,i)=>seconds+(i?restFor(x,x.sets[i-1]):0)))
- return cost+Math.max(75,restFor(x,x.sets.at(-1)))
-}
+function setDuration(x){return schedule([x]).seconds}
 function goalProfile(i){
  d.byGoal??={}
  d.byGoal[d.goal]={base:d.base,targets:d.targets.slice(),load:d.load,windows:structuredClone(d.windows)}
@@ -221,7 +219,13 @@ function smartShorten(){
  let h=d.active,n=+prompt('Minutes remaining')
  if(!(n>0))return
  let a=structuredClone(h.items).sort((x,y)=>(y.m===d.priority)-(x.m===d.priority)||creditList(y).length-creditList(x).length)
- for(let x of a)x.sets=x.sets.filter(s=>{if(s.done)return true;let cost=(45+restFor(x,s))/60;if(n<cost)return false;n-=cost;return true})
+ let limit=Math.max(0,n-ptMinutes()-Math.max(0,d.cardioTime-sum(h.cardio.map(c=>c.min))))*60
+ let keep=a.map(x=>({...x,sets:x.sets.filter(s=>s.done)}))
+ for(let [i,x] of a.entries())for(let s of x.sets)if(!s.done){
+ keep[i].sets.push(s)
+ if(schedule(keep,{...h,items:keep}).seconds>limit)keep[i].sets.pop()
+ }
+ a=keep
  a=a.filter(x=>x.sets.length)
  let available=a.filter(x=>!x.group&&x.sets.some(s=>!s.done&&!heavy(x,s))),u=available[0],v=available.find(y=>u&&creditList(u).every(([m])=>!creditList(y).some(([j])=>j===m)))
  if(!confirm('Keep '+sum(a.map(x=>x.sets.filter(s=>!s.done).length))+' pending sets, with priority and compound exercises first?'))return

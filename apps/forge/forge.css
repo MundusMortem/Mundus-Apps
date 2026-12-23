@@ -52,3 +52,9 @@ main h1+details{margin-top:20px}
 .ptForm .ptSave{position:sticky;bottom:-20px;padding:10px 0 20px;background:#1b1a20;margin-top:12px}
 .ptTime{text-align:center;padding-top:12px}.ptTime h1{font-size:40px;color:#94ebd0}
 .ptExercise .row{align-items:end}.ptExercise label{margin:8px 0}
+#app section.available{background:#10291f;border:1px solid #388f67}
+#app section.cooling{background:#27282d;border:1px solid #64656e}
+.cooling .status{color:#dedee5}.available .status{color:#86efb8}
+.status{font-size:14px}.restInfo{margin:8px 0;min-height:32px}.restInfo button{font-size:12px;padding:7px 10px}
+#rotateNext{color:#99efbf;background:#163526;white-space:normal}#rotateNext.waiting{color:#eee;background:#383940}
+[id^=exercise]{scroll-margin-top:98px}

@@ -1,7 +1,7 @@
 const tags=['Normal','Warm-up','Drop','Partial','Failure','Assisted','Weighted'],sides=['Both','Left','Right']
 function setOptions(i,j){
  let x=d.active.items[i],s=x.sets[j]
- popup(x.name+' · Set '+(j+1),pick('setKind','Type',tags,s.warm?1:s.kind||0)+pick('setSide','Side',sides,s.side||0)+fields([['rpe','RPE (optional, 10 − RIR)',s.rir===''?'':10-s.rir],['helpWeight','Assistance ('+d.unit+')',s.help||0],['workSeconds','Active seconds',s.seconds||0]])+btn('Save set details',`updateSet(${i},${j})`,'primary full')+btn('Start timing this set',`timeSet(${i},${j})`,'full'))
+ popup(x.name+' · Set '+(j+1),pick('setKind','Type',tags,s.warm?1:s.kind||0)+pick('setSide','Side',sides,s.side||0)+fields([['rpe','RPE (optional, 10 − RIR)',s.rir===''?'':10-s.rir],['helpWeight','Assistance ('+d.unit+')',s.help||0],['workSeconds','Active seconds',s.seconds||0],['bwShare','Body weight % for zero load (estimate)',s.bwPct??Math.round(bodyShare(x)*100)]])+btn('Save set details',`updateSet(${i},${j})`,'primary full')+btn('Start timing this set',`timeSet(${i},${j})`,'full'))
 }
 function timeSet(i,j){
  let s=d.active.items[i].sets[j]
@@ -12,7 +12,7 @@ function updateSet(i,j){
  let s=d.active.items[i].sets[j]
  s.side=num('setSide');s.kind=num('setKind');s.warm=s.kind===1
  s.rir=s.kind===4?0:value('rpe')===''?'':10-clamp(num('rpe'),0,10)
- s.help=num('helpWeight');s.seconds=clamp(num('workSeconds'),0,3600)
+ s.bwPct=clamp(num('bwShare'),0,100);s.help=num('helpWeight');s.seconds=clamp(num('workSeconds'),0,3600)
  closeSave()
 }
 function sessionBar(h){
@@ -20,7 +20,7 @@ function sessionBar(h){
  return `<div class="row">${btn('Ghost','pickGhost()')}${btn('Intervals','intervals()')}${btn('Circuits','groups()')}</div>
  ${g?`<article><div class="between"><b>Ghost · ${date(g.time)}</b>${btn('Stop','delete d.active.ghost;closeSave()','link')}</div><small>Today / ${esc(g.title)}</small><p>${totalReps(h)} / ${totalReps(g)} reps · ${Math.round(totalWeight(h))} / ${Math.round(totalWeight(g))} ${d.unit} · ${Math.floor(elapsed(h)/60)} / ${g.minutes} min</p></article>`:''}
  ${d.interval?'<button class="full" id="intervalBadge" onclick="intervals()">Timer</button>':''}
- ${nextRound(h)}`
+ <p id="workETA"></p><button class="full" id="rotateNext" hidden></button><small>Green means ready. Gray shows shared muscle rest. Estimates assume 20 seconds to switch exercises.</small>`
 }
 function pickGhost(){
  let hs=d.history.map((h,i)=>({h,i})).filter(({h})=>h.items.some(x=>d.active.items.some(z=>x.name===z.name)))
@@ -28,13 +28,9 @@ function pickGhost(){
  popup('Race a past workout',hs.length?one(hs.slice().sort((a,b)=>totalWeight(b.h)-totalWeight(a.h))[0],'Highest volume · ')+hs.map(z=>one(z)).join(''):'<p>No prior session shares an exercise with this workout yet.</p>')
 }
 function groups(){
- popup('Supersets & circuits','<p>Assign the same letter to movements performed in rotation. Two form a superset. Three or more form a circuit. Heavy rest stays in effect.</p>'+d.active.items.map((x,i)=>pick('grp'+i,esc(x.name),['Solo','A','B','C','D'],x.group||0)).join('')+btn('Apply groups','saveGroups()','primary full'))
+ popup('Supersets & circuits','<p>Forge automatically rotates between ready exercises when this saves time. Assign the same letter to movements performed in rotation. Two form a superset. Three or more form a circuit. Heavy rest stays in effect.</p>'+d.active.items.map((x,i)=>pick('grp'+i,esc(x.name),['Solo','A','B','C','D'],x.group||0)).join('')+btn('Apply groups','saveGroups()','primary full'))
 }
 function saveGroups(){d.active.items.forEach((x,i)=>x.group=num('grp'+i));closeSave()}
-function nextRound(h){
- let rounds=h.items.map((x,i)=>({x,i,n:x.sets.filter(s=>s.done).length})).filter(z=>z.x.group&&z.x.sets.length>z.n).sort((a,b)=>a.x.group-b.x.group||a.n-b.n)
- let z=rounds[0];return z?btn('Group '+(' ABCD'[z.x.group])+' · Next '+esc(z.x.name),`$('exercise${z.i}').scrollIntoView({block:'center'})`,'full'):''
-}
 function personal(x,h){
  let g=d.history.find(y=>y.time===h.ghost)?.items.find(y=>y.name===x.name)
  return `<small>${x.group?'Group '+(' ABCD'[x.group])+' · ':''}${esc(rule(x).cue||x.reason||movement(x)[1])}</small>${g?'<p>Ghost · '+completed(g).map(s=>s.w+' × '+s.r).join(' / ')+'</p>':''}`
@@ -115,3 +111,105 @@ function inventory(){
  d.stock=value('stock');save();$('platesOut').textContent=(paths.get(best).join(' + ')||'No plates')+' per side · '+(target-best)/50+' '+d.unit+' short'
 }
 
+
+// Recovery uses movement anatomy even when secondary volume credit is disabled.
+function involved(x){
+ let weights=rule(x).weights
+ return muscles.map((_,i)=>i).filter(i=>i===x.m||x.other.includes(i)||weights?.[i]>0)
+}
+function timers(h,now=Date.now()){
+ let locks=muscles.map(()=>0),last=null,events=[]
+ h.items.forEach((x,i)=>{
+ for(let s of x.sets){
+ if(!s.done||!s.id||!s.restSeconds)continue
+ let until=s.restUntil??(h.timer?.id===s.id?h.timer.until:s.id+s.restSeconds*1000)
+ let t={id:s.id,until,heavy:s.wasHeavy??heavy(x,s),s,i}
+ t.cap=t.id+(t.heavy?360:180)*1000
+ events.push(t)
+ if(!last||last.id<=s.id)last=t
+ if(until>now)for(let m of involved(x))locks[m]=Math.max(locks[m],until)
+ }
+ })
+ return {locks,last,events}
+}
+function syncTimer(h){
+ let t=timers(h).last
+ h.timer=t?{id:t.id,until:t.until,cap:t.cap,heavy:t.heavy}:null
+}
+function addRest(i){
+ let h=d.active,now=Date.now(),t=timers(h,now).events.filter(t=>t.i===i&&t.until>now).sort((a,b)=>b.until-a.until)[0]
+ if(!t)return say('No running timer for this exercise')
+ if(t.until>=t.cap)return say('Rest limit reached')
+ t.s.restUntil=Math.min(t.cap,t.until+15000)
+ t.s.restSeconds=(t.s.restUntil-t.id)/1000
+ syncTimer(h);save();tick()
+}
+function workSeconds(x){
+ let samples=past(x).slice(0,8).flatMap(completed).map(s=>s.seconds).filter(n=>n>0&&n<300)
+ return samples.length?Math.round(avg(samples)):45
+}
+// Simulate a rotating circuit and straight sets. Setup can happen during rest.
+function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null){
+ let initial=muscles.map((_,i)=>Math.max(0,Math.ceil(((state?.locks[i]||0)-now)/1000)))
+ let jobs=items.map((x,i)=>({i,x,ms:involved(x),work:workSeconds(x),sets:x.sets.filter(s=>!s.done).map(s=>({rest:restFor(x,s),work:s.seconds||0}))})).filter(j=>j.sets.length)
+ let previous=state?.last?.i??-1
+ function simulate(auto){
+ let ready=initial.slice(),t=0,idle=0,setup=0,prev=previous,order=[],left=jobs.map(j=>j.sets.length)
+ while(true){
+ let best=-1,start=Infinity,switchTime=0
+ for(let k=0;k<jobs.length;k++){
+ if(!left[k])continue
+ let j=jobs[k],change=prev<0||prev===j.i?0:Math.max(0,20-(!t&&state?.last?Math.floor((now-state.last.id)/1000):0))
+ let at=Math.max(t+change,...j.ms.map(m=>ready[m]))
+ if(at<start){best=k;start=at;switchTime=change}
+ if(!auto)break
+ }
+ if(best<0)break
+ let j=jobs[best],s=j.sets[j.sets.length-left[best]--]
+ setup+=switchTime;idle+=start-t-switchTime;t=start+(s.work||j.work)
+ order.push(j.i);prev=j.i
+ for(let m of j.ms)ready[m]=t+s.rest
+ }
+ return {seconds:t,idle,setup,order}
+ }
+ let straight=simulate(false),rotate=simulate(true)
+ return rotate.seconds<straight.seconds?{...rotate,saved:straight.seconds-rotate.seconds}:{...straight,saved:0}
+}
+function sessionMinutes(items){return minutes(items)+ptMinutes()+d.cardioTime}
+function timingNote(items){
+ if(!items.length)return ''
+ let p=schedule(items)
+ return '<p>'+ (p.saved?'Auto circuit · saves '+clock(p.saved):'Straight sets')+' · '+clock(p.idle)+' waiting · '+clock(p.setup)+' switching'+(d.cardioTime?' · '+d.cardioTime+' min cardio':'')+(ptMinutes()?' · '+ptMinutes()+' min PT':'')+'</p>'
+}
+function updateRecovery(h,now=Date.now()){
+ let state=timers(h,now),changed=false
+ for(let t of state.events)if(t.until<=now&&!t.s.restAlert){t.s.restAlert=true;changed=true}
+ if(changed){save();navigator.vibrate?.([180,80,180])}
+ let p=schedule(h.items,h,now,state),next=p.order[0]
+ let manual=h.items.map((x,i)=>({x,i,n:x.sets.filter(s=>s.done).length})).filter(z=>z.x.group&&z.n<z.x.sets.length).sort((a,b)=>a.x.group-b.x.group||a.n-b.n)
+ let ready=i=>involved(h.items[i]).every(m=>state.locks[m]<=now)
+ let chosen=manual.find(z=>ready(z.i))
+ if(chosen)next=chosen.i
+ if(next!==undefined&&!ready(next)){
+ let k=h.items.findIndex((x,i)=>ready(i)&&x.sets.some(s=>!s.done))
+ if(k>=0)next=k
+ }
+ let tip=$('rotateNext')
+ if(tip){
+ tip.hidden=next===undefined
+ if(next!==undefined){
+ tip.className=ready(next)?'full':'full waiting';tip.textContent=(ready(next)?'Ready · ':'Up next · ')+h.items[next].name+' ↓'
+ tip.onclick=()=>$('exercise'+next).scrollIntoView({block:'center'})
+ }
+ }
+ let eta=$('workETA'),extra=ptMinutes()+Math.max(0,d.cardioTime-sum(h.cardio.map(c=>c.min)))
+ if(eta)eta.textContent=(manual.length?'Custom groups':'Auto circuit')+' · ~'+(Math.ceil(p.seconds/60)+extra)+' min left · '+clock(p.idle)+' waiting · '+Math.round(totalWeight(h))+' '+d.unit+' moved'
+ h.items.forEach((x,i)=>{
+ let card=$('exercise'+i),tag=$('cool'+i),more=$('more'+i)
+ if(!card||!tag)return
+ let blocked=involved(x).filter(m=>state.locks[m]>now),end=Math.max(now,...blocked.map(m=>state.locks[m])),done=x.sets.every(s=>s.done)
+ card.className=blocked.length?'cooling':done?'finished':'available'
+ tag.textContent=(done?'Complete · ':'')+(blocked.length?clock(Math.ceil((end-now)/1000))+' · '+blocked.map(m=>muscles[m]).join(', '):done?'Recovered':'Ready')
+ if(more)more.hidden=!state.events.some(t=>t.i===i&&t.until>now)
+ })
+}

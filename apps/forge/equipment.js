@@ -238,7 +238,7 @@ function repeatAvailable(t){
  if(items.length<t.items.length&&!confirm('Skip '+(t.items.length-items.length)+' unavailable exercises for '+gearLabel()+'?'))return
  start(items.map(x=>{
  let y=exercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
- y.sets=x.sets.map(({w,r,warm,kind,side,help})=>({w,r,warm,kind,side,help,done:false,rir:''}))
+ y.sets=x.sets.map(({w,r,warm,kind,side,help,bwPct})=>({w,r,warm,kind,side,help,bwPct,done:false,rir:''}))
  return adaptLoads(y)
  }),t.title)
 }

@@ -1,4 +1,4 @@
-const allSets=h=>h.items.flatMap(completed),totalWeight=h=>sum(allSets(h).map(s=>s.w*s.r)),totalReps=h=>sum(allSets(h).map(s=>s.r))
+const allSets=h=>h.items.flatMap(completed),totalWeight=h=>sum(h.items.map(x=>itemWeight(h,x))),totalReps=h=>sum(allSets(h).map(s=>s.r))
 const avg=a=>a.length?+(sum(a)/a.length).toFixed(1):0
 const metric=(label,n)=>`<div><strong>${esc(n)}</strong><small>${label}</small></div>`
 const panel=(title,body)=>`<details><summary>${title}</summary>${body}</details>`
@@ -24,10 +24,11 @@ function todayTools(){
  return `<div class="line"><div class="grow"><b>${esc(splitName())} · ${lightWeek()?'Deload':types[d.goal]}</b><small>${readiness(c)}</small></div>${btn(c?'Edit check-in':'Check in','checkin()')}</div>`
 }
 let mapMode=0
+function mapWeek(){return week().concat(d.active?[d.active]:[])}
 function muscleMap(){
- let a=totals(),freq=[],rest=[],data=[]
+ let a=totals(mapWeek(),mapMode===3),freq=[],rest=[],data=[]
  for(let i=0;i<10;i++){
- let hits=d.history.filter(h=>h.items.some(x=>completed(x).length&&creditList(x).some(([m])=>m===i)))
+ let hits=(d.active?[d.active,...d.history]:d.history).filter(h=>h.items.some(x=>completed(x).length&&creditList(x).some(([m])=>m===i)))
  freq[i]=new Set(hits.filter(h=>h.time>=startWeek()).map(h=>day(h.time))).size
  rest[i]=hits.length?Math.floor((Date.now()-hits[0].time)/3600000):null
  let ratio=[a[i]/d.targets[i],freq[i]/2,rest[i]===null?0:Math.min(1,rest[i]/48),1-Math.min(1,a[i]/d.targets[i])][mapMode]
@@ -44,15 +45,15 @@ function muscleMap(){
  }
  return `<section><div class="between"><h2>Muscle map</h2>${btn('Details','mapBreakdown()','link')}</div>${pick('mapSelect','View',['Weekly sets','Training frequency','Time since training','Remaining work'],mapMode,'mapMode=+this.value;render()')}
  <svg viewBox="0 0 214 232" class="anatomy" role="img" aria-label="Front and back muscle activity">${figure(false)+figure(true)}<g text-anchor="middle" fill="#b9b6be" font-size="10"><text x="53" y="230">Front</text><text x="161" y="230">Back</text></g></svg>
- <p>${['Green meets target. Red shows partial progress.','Green means two or more training days this week.','Green marks 48+ hours since training. This is a time estimate, not a recovery measurement.','Brighter red means more work remaining.'][mapMode]} Purple marks exclusions.</p>
+ <p>${['All logged work sets this week, including the current session. Red shows partial progress. Green meets the set count. Muscle targets below apply your filters.','Green means two or more training days this week.','Green marks 48+ hours since training. This is a time estimate, not a recovery measurement.','Brighter red means more work remaining.'][mapMode]} Purple marks exclusions.</p>
  <div class="maplist">${muscles.map((m,i)=>`<div><i style="background:${data[i]}"></i>${m} <b>${[a[i]+'/'+d.targets[i],freq[i]+'d',rest[i]===null?'—':rest[i]+'h',Math.max(0,d.targets[i]-a[i])][mapMode]}</b></div>`).join('')}</div></section>`
 }
 function mapBreakdown(){
- let a=totals()
- popup('Weekly volume',muscles.map((m,i)=>{
- let direct=sum(week().flatMap(h=>h.items.filter(x=>x.m===i).map(x=>completed(x).filter(qualifies).length)))
+ let a=totals(mapWeek(),false),qualified=totals(mapWeek())
+ popup('Weekly volume','<p>All work sets, excluding warm-ups. Qualifying sets also meet your rep, intensity and effort filters.</p>'+muscles.map((m,i)=>{
+ let direct=sum(mapWeek().flatMap(h=>h.items.filter(x=>x.m===i).map(x=>completed(x).length)))
  let [lo,hi]=d.windows[i]||[1,20]
- return `<div class="line"><div class="grow"><b>${m}</b><small>${direct} direct · ${+(a[i]-direct).toFixed(2)} secondary</small></div>${a[i]>hi?'Above max':a[i]<lo?'Below min':a[i]>=d.targets[i]?'Met':'In range'}</div>`
+ return `<div class="line"><div class="grow"><b>${m}</b><small>${direct} direct · ${+(a[i]-direct).toFixed(2)} secondary · ${qualified[i]} qualifying</small></div>${a[i]>hi?'Above max':a[i]<lo?'Below min':a[i]>=d.targets[i]?'Met':'In range'}</div>`
  }).join(''))
 }
 function qualifies(s){return s.r>=d.low&&s.r<=d.high&&(s.rir===''?d.rir===10:s.rir<=d.rir)&&(!d.min||s.pct>=d.min)}
@@ -76,7 +77,7 @@ function records(i){
  for(let y of a.slice().reverse())trend.push(Math.max(0,...completed(y).filter(t=>t.r<=12).map(estimate)))
  let left=s.filter(t=>t.side===1),right=s.filter(t=>t.side===2)
  return `<h3>${esc(x.name)}</h3><p>${s.length} sets · ${sum(s.map(t=>t.r))} reps · ${hist.length} sessions</p>
- <p>Best single · ${best[1]||'—'} · Best load · ${Math.max(0,...s.map(t=>t.w))} ${d.unit}<br>Best session volume · ${Math.max(0,...hist.map(h=>sum(h.items.filter(y=>y.name===x.name).flatMap(completed).map(t=>t.w*t.r))))}</p>
+ <p>Best single · ${best[1]||'—'} · Best load · ${Math.max(0,...s.map(t=>t.w))} ${d.unit}<br>Best session volume · ${Math.max(0,...hist.map(h=>sum(h.items.filter(y=>y.name===x.name).map(y=>itemWeight(h,y)))))}</p>
  <p>Peak estimated 1RM / bodyweight · ${bw&&Math.max(0,...trend)?(Math.max(...trend)/bw).toFixed(2)+'×':'—'}</p>
  ${trend.length>=3&&trend.at(-1)>0&&trend.at(-1)<=trend.at(-2)&&trend.at(-2)<=trend.at(-3)?'<p>Three sessions without a new estimated high. Review effort, rest and progression.</p>':''}
  <small>Estimated max · last 16 performances, up to 12 reps</small>${chart(trend.filter(Boolean).slice(-16))}
@@ -117,3 +118,38 @@ function character(){
 }
 function extraProgress(){return character()+analytics()+recoveryReport()+experiments()+physique()+transfer()}
 
+
+// Effective resistance is for volume only. Keep the logged external load intact.
+function bodyShare(x){
+ let n=x.name.toLowerCase().replace(/[ -]/g,'')
+ if(n.includes('pushup'))return n.includes('knee')?.5:n.includes('incline')?.45:n.includes('decline')?.75:.7
+ if(/pullup|chinup|^dip$/.test(n))return 1
+ if(/invertedrow|australianrow/.test(n))return .6
+ if(/squat|lunge|stepup|calfraise/.test(n)&&!['Gym','Band'].includes(x.e))return .85
+ if(x.e!=='Bodyweight'&&!required(x).includes('bw'))return 0
+ if(/bridge|hipthrust/.test(n))return .5
+ if(/crunch|situp/.test(n))return .4
+ if(/legraise|kneeraise/.test(n))return .3
+ return 0
+}
+function weighAt(h,s){
+ let time=s?.id||h.time
+ return d.body.reduce((a,b)=>b.w>0&&b.time<=time&&(!a||b.time>a.time)?b:a,null)?.w||0
+}
+function effectiveWeight(h,x,s){
+ if(s.w>0)return s.w
+ let fraction=s.bwPct!=null?s.bwPct/100:bodyShare(x)
+ return Math.max(0,weighAt(h,s)*fraction-(s.help||0))
+}
+function itemWeight(h,x){return sum(completed(x).map(s=>effectiveWeight(h,x,s)*s.r))}
+function loadText(h,x,s){
+ let w=effectiveWeight(h,x,s)
+ return s.w|| (w?'≈'+(+w.toFixed(1))+' '+d.unit+' BW':(bodyShare(x)||s.bwPct?'BW (no prior weigh-in)':'0'))
+}
+function bodyHint(h,x){
+ let s=x.sets.find(s=>!s.done&&!s.warm)??x.sets[0]
+ if(!s||s.w)return ''
+ let pct=s.bwPct??Math.round(bodyShare(x)*100)
+ if(!pct)return '<small>For unloaded movements, set a body weight percentage by tapping the set number.</small>'
+ return '<small>0 '+d.unit+' · '+pct+'% body weight · '+(weighAt(h,s)?'≈'+(+effectiveWeight(h,x,s).toFixed(1))+' '+d.unit+' per rep':'Log a weigh-in under Progress → Measurements')+' · Tap a set number to adjust</small>'
+}

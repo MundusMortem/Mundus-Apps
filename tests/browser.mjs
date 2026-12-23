@@ -101,6 +101,12 @@ try {
     assert.equal(await page.getByLabel('Weight 2',{exact:true}).first().inputValue(),'40');
     await click('○');
     assert.equal(await page.locator('#restLabel').textContent(),'Heavy rest');
+    assert.equal(await page.locator('#exercise0').getAttribute('class'),'cooling');
+    assert.equal(await page.locator('#exercise1').getAttribute('class'),'available');
+    assert.match(await page.locator('#rotateNext').textContent(),/Ready/);
+    await page.locator('#exercise1').getByRole('button',{name:'○',exact:true}).first().click();
+    assert.equal(await page.locator('#exercise1').getAttribute('class'),'cooling');
+    assert.equal(await page.locator('#exercise0').getAttribute('class'),'cooling');
     const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('mundus-forge-1')));
     assert.deepEqual(saved.targets,[15,...Array(9).fill(20)]);
     assert.equal(saved.load,85);
