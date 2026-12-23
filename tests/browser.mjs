@@ -141,6 +141,15 @@ try {
     assert.deepEqual(saved.targets,[15,...Array(9).fill(20)]);
     assert.equal(saved.load,85);
     assert.equal(saved.active.timer.until-saved.active.timer.id,360000);
+    await click('Today');
+    const chest=page.locator('.maplist div').filter({hasText:'Chest'});
+    assert.equal(await chest.locator('b').innerText(),'1/15');
+    await page.getByText('1 / 15 sets',{exact:true}).waitFor();
+    await page.locator('#mapSelect').selectOption('3');
+    assert.equal(await chest.locator('b').innerText(),'14');
+    await page.getByLabel('Apply set filters to map, targets and planning').click();
+    assert.equal(await chest.locator('b').innerText(),'14');
+    await page.getByLabel('Apply set filters to map, targets and planning').click();
     await page.reload();
     await click('Resume workout →');
     await click('Finish');

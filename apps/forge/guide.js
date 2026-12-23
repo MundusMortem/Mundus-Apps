@@ -35,6 +35,7 @@ function loadInfo(x){
  if(['bb','trap','ez'].includes(key))return 'Total including the bar'
  return x.e==='Bodyweight'?'Enter only extra weight. Use 0 for bodyweight.':'Enter external load'
 }
+function currentReason(x){return (x.reason||'').replace(/^.*? · [0-9.e+-]+ sets left this week[.] /,'')}
 function targetSource(x){
  let s=x.sets.find(s=>!s.warm&&!s.done)||x.sets[0]
  if(loadPrompt(x,s))return 'Choose weight or mark unloaded'
@@ -44,7 +45,7 @@ function targetSource(x){
  if(lightWeek())return 'Deload week · reduced target'
  if(d.goal===2&&maxFor(x))return 'Power · percentage takes priority'
  if(d.records[x.name]&&[0,3].includes(rule(x).mode??d.mode))return 'Tested max × target, rounded to equipment'
- return (modes[rule(x).mode??d.mode]||'Plan')+' · '+(x.reason||'Saved load')
+ return (modes[rule(x).mode??d.mode]||'Plan')+' · '+(currentReason(x)||'Saved load')
 }
 function chooseTime(){
  popup('Time available',range('Only today','',15,180,5,' min',budgetToday(),'')+
@@ -224,7 +225,7 @@ const helpTopics=[
  ['Load, RIR and RPE','1RM means a one-repetition maximum. RIR is the number of additional clean reps you think you could do. Two left corresponds to about 8 out of 10 RPE (effort). Leave unknown RIR blank. Tap a set number for assistance, implements, timing and bodyweight percentage. W denotes warm-up.'],
  ['Weights and volume','For presses with two dumbbells enter one weight. Use set details for one or two implements. Existing logs without a count retain one. A push-up at zero uses roughly 70% of your last recorded weight. Added weight on bodyweight exercises increases the estimate. Assistance reduces it. Work-set volume sums estimated load × reps. This cannot measure force or compare different movements precisely.'],
  ['Starting weights and progression','Trial loads are optional rough estimates. Check each load and reduce or replace it as needed. A tested max can override automatic progression. Open a Library exercise for individual rules. See Plan → Progression for increments. A missed target, changed intensity or missing RIR can affect the next load.'],
- ['Weekly targets and exclusions','The baseline resets individual targets and ranges. Undo is available in Plan. Secondary credit changes the volume tally. Recovery and daily exclusions still consider secondary muscles. A check-in affects today. Library exclusions persist. Warm-ups do not count. Compare Progress with the filters in Plan.'],
+ ['Weekly targets and exclusions','The baseline resets individual targets and ranges. Undo is available in Plan. Secondary credit changes the volume tally. Recovery and daily exclusions still consider secondary muscles. A check-in affects today. Library exclusions persist. Warm-ups do not count. Today → Muscle map counts logged work including the active workout. Three push-up sets give three chest sets and, at half credit, 1.5 triceps sets. Enable filters for stricter targets. Details explains exclusions.'],
  ['Schedule and cardio','Tap dates to see history or estimates and to override a date. Weekly schedule sets lifting days and cardio. Flexible mode separates your quota from checked days. Future workouts change as you log. The Norwegian 4×4 timer includes warm-up, four hard intervals with active recovery between them, and cool-down.'],
  ['Sounds and screen','Two short tones signal go. One long tone signals stop. Use Timer sounds to test them with media volume low at first. Check Bluetooth output and mute. Library → Tools has screen wake lock. Keep Forge visible. A locked phone or background tab can delay or silence alerts.'],
  ['Physical therapy and heel raises','Open Plan to choose a routine and review its sources. Record heel-raise rounds, symptoms and next-morning response. Check progression before increasing load. Toe angles are optional variations. Forge rules are estimates and cannot diagnose pain or clear an injury. Use your clinician’s plan where it differs. Closing a PT panel ends its hold timer. The cardio timer continues after closing its panel.'],

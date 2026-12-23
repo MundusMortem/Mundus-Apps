@@ -100,7 +100,7 @@ function makeExercise(x,n=2){
  return adaptLoads({...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason})
 }
 function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
- let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>Math.max(0,v-counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
+ let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>remainingSets(i,counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
  let a=[],budget=Math.max(0,(limit-cardioBudget()-bufferMinutes())*60*(check?.easy?.75:1)-ptMinutes()*60)
  const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)y.sets.pop();if(y.sets.length)a.push(y)}
  let t=nextTemplate()
@@ -127,9 +127,8 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
  let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
  if(lightWeek())n=Math.ceil(n/2)
  let y=makeExercise(choices[0],n);y.sets=y.sets.slice(0,Math.min(d.goal===2?8:4,Math.ceil(left[i])))
- y.reason=muscles[i]+' · '+left[i]+' sets left this week. '+y.reason
  used.add(y.name);fit(y)
- for(let [m,v] of creditList(y)){left[m]-=v*y.sets.length;due[m]-=v*y.sets.length}
+ for(let [m,v] of creditList(y)){left[m]=+(left[m]-v*y.sets.length).toFixed(8);due[m]=+(due[m]-v*y.sets.length).toFixed(8)}
  if(lightWeek())due[i]=0
  }
  if(a.length===before)break
@@ -245,7 +244,7 @@ function paceReport(h){
 }
 function planNotice(items){
  if(d.active)return ''
- let existing=totals(),weeksLeft=Math.max(1,d.days-(previewSessions??sessions())),remaining=sum(d.targets.map((v,i)=>ptProtect({m:i})?0:Math.max(0,v-existing[i])))
+ let existing=totals(),weeksLeft=Math.max(1,d.days-(previewSessions??sessions())),remaining=sum(d.targets.map((v,i)=>remainingSets(i,existing[i])))
  let shortfall=remaining>sum(items.map(x=>sum(creditList(x).map(([m,v])=>v))*x.sets.length))*weeksLeft
  return shortfall?'<p class="note">This pace may leave sets unfinished. Review your time budget, weekly targets and equipment.</p>':''
 }

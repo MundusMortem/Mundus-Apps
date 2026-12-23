@@ -33,7 +33,7 @@ function groups(){
 function saveGroups(){d.stations=num('workStations');d.active.items.forEach((x,i)=>x.group=num('grp'+i));closeSave()}
 function personal(x,h){
  let g=d.history.find(y=>y.time===h.ghost)?.items.find(y=>y.name===x.name)
- return `<small>${x.group?'Group '+(' ABCD'[x.group])+' · ':''}${esc(rule(x).cue||x.reason||movement(x)[1])}</small>${g?'<p>Ghost · '+completed(g).map(s=>s.w+' × '+s.r).join(' / ')+'</p>':''}`
+ return `<small>${x.group?'Group '+(' ABCD'[x.group])+' · ':''}${esc(rule(x).cue||currentReason(x)||movement(x)[1])}</small>${g?'<p>Ghost · '+completed(g).map(s=>s.w+' × '+s.r).join(' / ')+'</p>':''}`
 }
 function cardioForm(){
  let choices=['Running','Cycling','Walking','Rucking','Rowing','Stairs','HIIT','Loaded carry','Calisthenics','Mobility','Swimming','Custom']

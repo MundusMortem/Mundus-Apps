@@ -72,7 +72,7 @@ async function fullBackup(prefix="forge-"){
  exportFile(prefix+today()+'.json',JSON.stringify({version:2,forge:state,images}));d.backup=Date.now();save();if(page===3)render();return true
  }catch{alert('Backup incomplete. Check local image access.')}
 }
-const programKeys=['goal','load','rest','other','days','base','targets','fraction','limit','gear','templates','custom','min','rir','unit','priority','excluded','step','rules','profiles','split','rotation','mode','block','deload','weekdays','windows','low','high','cardioTime','cardioWeek','cardioMode','flex','stations','switchSeconds','buffer']
+const programKeys=['goal','load','rest','other','days','base','targets','fraction','limit','gear','templates','custom','min','rir','unit','priority','excluded','step','rules','profiles','split','rotation','mode','block','deload','weekdays','windows','low','high','cardioTime','cardioWeek','cardioMode','flex','stations','switchSeconds','buffer','filterTargets']
 function sharePlan(){
  if(!confirm('Share '+d.templates.length+' routines and '+d.profiles.length+' gym profiles including names, equipment, weights, exclusions and weekly schedule? History, health logs, individual dates and photos stay private.'))return
  let program=structuredClone(Object.fromEntries(programKeys.map(k=>[k,d[k]])))

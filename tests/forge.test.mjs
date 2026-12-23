@@ -259,7 +259,7 @@ d.min=65;d.rir=3;d.body=[{time:Date.now()+10000,w:250},{time:Date.now()-10000,w:
 start([x])
 x.sets.forEach((s,i)=>{s.r=10;s.w=0;logSet(0,i)})
 assert.equal(totalWeight(d.active),4200)
-assert.equal(totals(mapWeek())[0],0)
+assert.equal(totals(week(),true)[0],0);assert.equal(totals()[0],3)
 assert.match(muscleMap(),/Chest <b>3\\/6/)
 $('lengthField').value=10;commit()
 assert.match(muscleMap(),/Chest <b>3\\/6/)
@@ -370,4 +370,41 @@ toolKind=1;$('v2').value='160';calculate();assert.match($('resultCalc').textCont
 $('stock').value='45x2,5x1';$('target').value='135';$('bar').value='45';inventory()
 assert.match($('platesOut').textContent,/0 lb short/);assert.equal(testState(JSON.parse(JSON.stringify(d))).plates.lb,'45x2,5x1')
 assert.equal(listLib('').split('libEntry').length-1,12)
+`))
+test('Weekly credit is identical in Train, Today, map, details and remaining work across undo and save',()=>run(`
+let x=exercise(db().find(x=>x.name==='Push-up'),5)
+d.min=65;d.rir=3;start([x])
+x.sets[3].warm=true
+for(let i=0;i<4;i++)logSet(0,i)
+function check(n){
+ let a=totals()
+ assert.equal(a[0],n);assert.equal(a[7],n/2)
+ assert.ok(volume(a).includes(n+' / 6 sets'))
+ mapMode=0;assert.ok(muscleMap().includes('Chest <b>'+n+'/6'))
+ mapMode=3;assert.ok(muscleMap().includes('Chest <b>'+(6-n)+'</b>'))
+ mapBreakdown();assert.ok(modal.innerHTML.includes('Chest · '+n+' · '+(6-n)+' left'))
+ if(d.active)assert.ok(train().includes('Chest this week · '+n+' / 6 · '+(6-n)+' left'))
+}
+check(3);logSet(0,2);check(2);logSet(0,2);check(3)
+d.filterTargets=true;check(0);assert.match(modal.innerHTML,/unknown % of max/)
+d.min=0;check(0);assert.match(modal.innerHTML,/missing RIR/)
+x.sets[0].rir=2;check(1)
+d.filterTargets=false;check(3)
+d.targets[0]=3;assert(!generate(true).some(y=>y.m===0));d.targets[0]=6
+$('lengthField').value=12;commit();check(3)
+assert.equal(sessions(),1)
+d.fraction=false;assert.equal(totals()[7],0)
+d.history[0].time=startWeek()-1;check(0);assert.equal(sessions(),0)
+`))
+test('Weekly views handle duplicated training days, fractional credits, future and prior weeks',()=>run(`
+let x=exercise(catalog[0],1);x.sets[0].done=true;x.sets[0].r=10
+d.rules[x.name]={weights:{7:.3}}
+let make=time=>({time,items:[x],minutes:20,cardio:[]})
+d.history=[make(Date.now()+nday),make(startWeek()),make(startWeek()),make(startWeek()-1)]
+d.active=make(startWeek()-1)
+assert.equal(sessions(),1);assert.equal(totals()[0],2);assert.equal(totals()[7],.6)
+mapMode=1;assert.ok(muscleMap().includes('Chest <b>1d'))
+mapMode=3;assert.ok(muscleMap().includes('Triceps <b>5.4</b>'))
+d.active=make(Date.now());assert.equal(totals()[0],3)
+d.active.items=[{...x,sets:[{...x.sets[0],r:0}]}];assert.equal(totals()[0],2)
 `))

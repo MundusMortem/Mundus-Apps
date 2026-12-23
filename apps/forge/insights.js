@@ -24,14 +24,18 @@ function todayTools(){
  return `<div class="line"><div class="grow"><b>${esc(splitName())} · ${lightWeek()?'Deload':types[d.goal]}</b><small>${readiness(c)}</small></div>${btn(c?'Edit check-in':'Check in','checkin()')}</div>`
 }
 let mapMode=0
-function mapWeek(){return week().concat(d.active?[d.active]:[])}
-function muscleMap(){
- let a=totals(mapWeek(),mapMode===3),freq=[],rest=[],data=[]
- for(let i=0;i<10;i++){
- let hits=(d.active?[d.active,...d.history]:d.history).filter(h=>h.items.some(x=>completed(x).length&&creditList(x).some(([m])=>m===i)))
- freq[i]=new Set(hits.filter(h=>h.time>=startWeek()).map(h=>day(h.time))).size
- rest[i]=hits.length?Math.floor((Date.now()-hits[0].time)/3600000):null
- let ratio=[a[i]/d.targets[i],freq[i]/2,rest[i]===null?0:Math.min(1,rest[i]/48),1-Math.min(1,a[i]/d.targets[i])][mapMode]
+function countingSwitch(){
+ return `<label><input type="checkbox" ${d.filterTargets?'checked':''} onchange="change('filterTargets',this.checked)"> Apply set filters to map, targets and planning</label>`
+}
+function muscleMap(W=week(),a=totals(W)){
+ let freq=[],rest=[],data=[]
+ let now=Date.now(),history=(d.active?[d.active,...d.history]:d.history).filter(h=>h.time<=now)
+ for(let i=0;i<muscles.length;i++){
+ let hit=h=>h.items.some(x=>creditList(x).some(([m])=>m===i)&&completed(x).some(s=>!d.filterTargets||qualifies(s)))
+ freq[i]=new Set(W.filter(hit).map(h=>localDate(h.time))).size
+ let last=history.filter(hit).reduce((t,h)=>Math.max(t,h.time),-Infinity)
+ rest[i]=Number.isFinite(last)?Math.floor((now-last)/3600000):null
+ let ratio=[a[i]/d.targets[i],freq[i]/2,rest[i]===null?0:Math.min(1,rest[i]/48),remainingSets(i,a[i])/d.targets[i]][mapMode]
  data.push(latest()?.avoid.includes(i)?'#a894ff':ratio<=0?'#38363f':ratio<.5?'#883543':ratio<1?'#f24b60':mapMode===3?'#ff344b':'#68d9b4')
  }
  const part=(i,path)=>`<path d="${path}" fill="${data[i]}" stroke="#16151c" stroke-width="1.3"><title>${muscles[i]}</title></path>`
@@ -45,18 +49,35 @@ function muscleMap(){
  }
  return `<section><div class="between"><h2>Muscle map</h2>${btn('Details','mapBreakdown()','link')}</div>${pick('mapSelect','View',['Weekly sets','Training frequency','Time since training','Remaining work'],mapMode,'mapMode=+this.value;render()')}
  <svg viewBox="0 0 214 232" class="anatomy" role="img" aria-label="Front and back muscle activity">${figure(false)+figure(true)}<g text-anchor="middle" fill="#b9b6be" font-size="10"><text x="53" y="230">Front</text><text x="161" y="230">Back</text></g></svg>
- <p>${['All logged work sets this week, including the current session. Red shows partial progress. Green meets the set count. Muscle targets below apply your filters.','Green means two or more training days this week.','Green marks 48+ hours since training. This is a time estimate, not a recovery measurement.','Brighter red means more work remaining.'][mapMode]} Purple marks exclusions.</p>
- <div class="maplist">${muscles.map((m,i)=>`<div><i style="background:${data[i]}"></i>${m} <b>${[a[i]+'/'+d.targets[i],freq[i]+'d',rest[i]===null?'—':rest[i]+'h',Math.max(0,d.targets[i]-a[i])][mapMode]}</b></div>`).join('')}</div></section>`
+ ${countingSwitch()}<small>${basis()} · ${W.includes(d.active)?'Includes logged sets in the active workout.':d.active?'Active workout started outside this week.':'Monday–Sunday.'}</small>
+ <p>${['Red shows partial progress. Green meets the target. Details shows credit by exercise.','Green means two or more training days this week.','Green marks 48+ hours since training. This is a time estimate, not a recovery measurement.','Brighter red means more work remaining. PT replaces the calf target when enabled.'][mapMode]} Purple marks exclusions.</p>
+ <div class="maplist">${muscles.map((m,i)=>`<div><i style="background:${data[i]}"></i>${m} <b>${[ptProtect({m:i})?a[i]+' · PT':a[i]+'/'+d.targets[i],freq[i]+'d',rest[i]===null?'—':rest[i]+'h',ptProtect({m:i})?'PT':remainingSets(i,a[i])][mapMode]}</b></div>`).join('')}</div></section>`
 }
+function filterReason(s){
+ if(s.r<d.low||s.r>d.high)return 'outside rep range'
+ if(d.min&&!(s.pct>=d.min))return s.pct?'below minimum load':'unknown % of max'
+ if(d.rir<10&&(s.rir===''||s.rir==null))return 'missing RIR'
+ if(s.rir!==''&&s.rir!=null&&s.rir>d.rir)return 'above RIR limit'
+ return ''
+}
+function qualifies(s){return !filterReason(s)}
 function mapBreakdown(){
- let a=totals(mapWeek(),false),qualified=totals(mapWeek())
- popup('Weekly volume','<p>All work sets, excluding warm-ups. Qualifying sets also meet your rep, intensity and effort filters.</p>'+muscles.map((m,i)=>{
- let direct=sum(mapWeek().flatMap(h=>h.items.filter(x=>x.m===i).map(x=>completed(x).length)))
- let [lo,hi]=d.windows[i]||[1,20]
- return `<div class="line"><div class="grow"><b>${m}</b><small>${direct} direct · ${+(a[i]-direct).toFixed(2)} secondary · ${qualified[i]} qualifying</small></div>${a[i]>hi?'Above max':a[i]<lo?'Below min':a[i]>=d.targets[i]?'Met':'In range'}</div>`
- }).join(''))
+ let W=week(),a=totals(W),raw=totals(W,false),qualified=totals(W,true)
+ let rows=muscles.map((m,i)=>{
+ let direct=0,lines=[]
+ for(let h of W)for(let x of h.items){
+ let weight=creditList(x).find(([k])=>k===i)?.[1],sets=completed(x)
+ if(!weight||!sets.length)continue
+ let counted=d.filterTargets?sets.filter(qualifies):sets
+ if(x.m===i)direct+=counted.length
+ let skipped=d.filterTargets?sets.map(filterReason).filter(Boolean):[]
+ lines.push(`<p>${date(h.time)}${h===d.active?' · active':''} · ${esc(x.name)}<small>${sets.length} logged · ${counted.length} × ${weight} ${x.m===i?'direct':'secondary'} = ${+(counted.length*weight).toFixed(2)}${skipped.length?' · '+skipped.length+' excluded ('+[...new Set(skipped)].join(', ')+')':''}</small></p>`)
+ }
+ let [lo,hi]=d.windows[i]||[1,20],status=ptProtect({m:i})?'PT rotation':a[i]>=d.targets[i]?'Met':remainingSets(i,a[i])+' left'
+ return `<details><summary>${m} · ${a[i]} · ${status}</summary><small>${direct} direct + ${+(a[i]-direct).toFixed(2)} secondary · ${raw[i]} before filters · ${qualified[i]} qualifying</small>${a[i]>hi?'Above warning threshold':a[i]<lo&&!ptProtect({m:i})?'Below minimum':''}${lines.join('')||'<p>No work sets this week.</p>'}</details>`
+ })
+ popup('Weekly volume','<p>'+basis()+' · Warm-ups, PT and unlogged sets are excluded. Each work set counts once in the workout and may also give partial credit to other muscles.</p><small>Plan → Set filters · '+d.low+'–'+d.high+' reps · minimum '+d.min+'% · maximum '+d.rir+' RIR</small>'+rows.join(''))
 }
-function qualifies(s){return s.r>=d.low&&s.r<=d.high&&(s.rir===''?d.rir===10:s.rir<=d.rir)&&(!d.min||s.pct>=d.min)}
 function stats(hist){
  let S=hist.flatMap(allSets),time=sum(hist.map(h=>h.minutes)),r=S.filter(s=>s.rir!==''),pct=S.filter(s=>s.pct)
  return [hist.length,S.length,sum(hist.map(totalReps)),Math.round(sum(hist.map(totalWeight))),time,time?+(60*S.filter(qualifies).length/time).toFixed(1):0,r.length?avg(r.map(s=>s.rir)):'—',pct.length?avg(pct.map(s=>s.pct))+'%':'—',sum(hist.flatMap(h=>h.cardio.map(c=>c.min)))]

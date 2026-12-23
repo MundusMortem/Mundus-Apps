@@ -52,11 +52,14 @@ function forecast(k){
  previewSessions=first===base?sessions():0
  for(let dt=first;dt<=k;dt=shiftDate(dt,1)){
  plannedDate=dt
- if(!onDate(dt).lift||dt!==k&&sessionsOn(dt).some(h=>h.items.length))continue
- let items=dt===base&&d.active?d.active.items:generate(false,budgetToday(),counts)
+ let active=dt===base&&d.active&&localDate(d.active.time)===base?d.active:null
+ if(!active&&(!onDate(dt).lift||dt!==k&&sessionsOn(dt).some(h=>h.items.some(x=>completed(x).length))))continue
+ let items=active?active.items:generate(false,budgetToday(),counts)
  if(dt===k)return {items,title:splitName(),minutes:sessionMinutes(items),range:switchEstimate(items)}
- for(let x of items)for(let [m,v] of credits(x))counts[m]+=v*x.sets.filter(s=>!s.warm).length
- if(items.length){d.cycle++;previewSessions++}
+ for(let x of items)for(let [m,v] of credits(x))counts[m]+=v*x.sets.filter(s=>!s.warm&&!s.done).length
+ if(items.length&&!sessionsOn(dt).some(h=>h.items.some(x=>completed(x).length))){
+ d.cycle++;if(!active||!items.some(x=>completed(x).length))previewSessions++
+ }
  }
  }finally{d=original;plannedDate=null;previewSessions=null}
 }
