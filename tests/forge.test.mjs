@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -467,4 +467,35 @@ assert.notEqual(generate()[0].name,'Bench press')
 let before=JSON.stringify(d)
 forecast(shiftDate(today(),6));assert.equal(JSON.stringify(d),before);assert.equal(projectedLifts.length,0)
 d.variety=0;assert.equal(generate()[0].name,'Bench press')
+`))
+test('Onboarding previews are reversible, use equipment, preserve privacy and honor the week',()=>run(`
+const saved=JSON.stringify(d)
+setupForge(true)
+for(let n=1;n<=7;n++){
+ intro.days=setupDays.slice(0,n)
+ assert.equal(setupSplit(),n>=5?2:n===4?1:0)
+}
+intro.goal=1;intro.gear=-1;intro.minutes=30;intro.variety=3;intro.page=3;intro.trial=true;intro.mass=0
+assert.ok(setupProblem());intro.mass=165;assert(!setupProblem())
+intro.trial=false;intro.page=4;intro.days=[dateAt(today()).getDay()]
+let html=introReview()
+assert.match(html,/Kettlebell only/);assert.match(html,/Hypertrophy/);assert.equal(JSON.stringify(d),saved)
+assert(intro.canStart)
+finishSetup(true)
+assert(d.active.items.length&&d.active.items.every(x=>x.e==='Kettlebell'))
+assert(d.active.planned<=30);assert.equal(d.variety,3);assert.equal(d.starter,undefined)
+assert.equal(d.goal,1);assert.equal(d.days,1)
+let active=JSON.stringify(d)
+setupForge();intro.goal=2;intro.gear=0;exitIntro()
+assert.equal(JSON.stringify(d),active)
+`))
+test('Onboarding retains nested gym changes only on confirmation and keeps returning schedules',()=>run(`
+d.flex=true;d.days=4;d.split=1;d.targets[0]=16
+setupForge();intro.page=1
+stageGym({name:'Custom A',itemsGear:['kb'],unit:'lb'},0)
+assert.equal(d.profiles.length,0);assert.equal(intro.gear,5)
+intro.page=4;assert.match(introReview(),/Custom A/)
+finishSetup();assert.equal(d.gear,5);assert.equal(d.profiles.length,1);assert.equal(d.days,4)
+assert.equal(d.targets[0],16);assert.equal(d.split,1);assert.equal(d.flex,true)
+assert.equal(testState(JSON.parse(JSON.stringify(d))).gear,5)
 `))

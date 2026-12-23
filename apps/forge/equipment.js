@@ -209,13 +209,14 @@ function parseWeights(input){
 function saveInventory(){
  let itemsGear=chosenGear(),name=value('profileName').trim(),loads={}
  if(!name||!itemsGear.length)return alert('Enter a name and select your equipment.')
- if(d.profiles.some((p,i)=>i!==gearEditIndex&&p.name.toLowerCase()===name.toLowerCase()))return alert('That location already exists. Pick another name or edit it.')
+ if((intro?.profiles||d.profiles).some((p,i)=>i!==gearEditIndex&&p.name.toLowerCase()===name.toLowerCase()))return alert('That location already exists. Pick another name or edit it.')
  for(let k of loadIds)if(!$('loadRow_'+k).hidden){
  try{let a=parseWeights(value('load_'+k));if(a.length)loads[k]=a}
  catch{alert('Check '+loadNames[k]+'. Use 20, 35, 50 or 5-50/5.');$('gearLimits').open=true;$('load_'+k).focus();return}}
  let p={name,itemsGear,loads,unit:num('inventoryUnit')?'kg':'lb'}
  if(d.profiles[gearEditIndex]?.plates)p.plates=d.profiles[gearEditIndex].plates
  if(d.profiles[gearEditIndex]?.shareId)p.shareId=d.profiles[gearEditIndex].shareId
+ if(intro)return stageGym(p,intro.profiles.length)
  if(gearEditIndex<0)gearEditIndex=d.profiles.length
  d.profiles[gearEditIndex]=p;d.gear=gearEditIndex+5
  closeSave();say('Using '+name)

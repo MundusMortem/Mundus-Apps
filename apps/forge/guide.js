@@ -57,12 +57,11 @@ const weekdayText=()=>d.flex?'Flexible · '+d.days+' lifts / week':d.weekdays.ma
 function weekCount(){return d.flex?d.days:d.weekdays.length}
 function syncDays(){if(!d.flex)d.days=d.weekdays.length}
 function homeHeader(items){
- let active=d.active,k=today(),plan=onDate(k),newUser=!d.welcomed&&!d.history.length&&!active&&!d.ptPlans.length
+ let active=d.active,k=today(),plan=onDate(k)
  let hero=active?esc(active.title):!plan.lift&&!d.flex?(plan.program?cardioNames[plan.program]:'Rest day'):items.length?types[d.goal]+' · '+d.load+'% target':'No lifting due'
  let n=missing(items),scheduled=plan.lift||d.flex
  let startButton=items.length?btn('Start workout →','start(generate(),types[d.goal])','primary full'):btn('Start empty workout →',"start([])",'full')
  return `<div class="between"><h1>Today</h1>${btn('Help','helpCenter()','link')}</div>
- ${newUser?`<section class="welcome"><b>Make Forge yours</b><p>Pick your gym, days and time.</p><div class="row">${btn('Set up Forge','setupForge()','primary')}${btn('Skip for now','d.welcomed=true;closeSave()','link')}</div></section>`:''}
  ${dateStrip()}
  <section class="hero feature"><div class="tag">${active?'In progress':plan.lift||d.flex?'Next workout':'Today’s plan'}</div>
  <h2>${hero}</h2>
@@ -78,39 +77,6 @@ function homeHeader(items){
 }
 function completedCount(h){return sum(h.items.map(x=>x.sets.filter(s=>s.done).length))}
 function remainingTime(h){return Math.ceil(schedule(h.items,h).seconds/60)+extraMinutes(h.items)+ptMinutes()+Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min)))}
-function setupForge(){
- let choices=[0,-1,1,2,3,4,...d.profiles.map((_,i)=>i+5)]
- popup('Set up Forge',`<h3>1 · Where do you train?</h3>
- <label>Gym<select id="firstGym" onchange="setupCount()">${choices.map(i=>'<option value="'+i+'" '+(i===d.gear?'selected':'')+'>'+esc(i===-1?'Kettlebell only':i>=5?d.profiles[i-5].name:presetLabels[i])+'</option>').join('')}</select></label>
- <small id="gymCount"></small><div class="row">${btn('Build a gym','gearEditor(false)')}${btn('Import gym','openGymImport()')}</div>
- <h3>2 · What fits your week?</h3>${pick('firstGoal','Training goal',types,d.goal)}
- ${fields([['firstTime','Minutes per session',d.limit]])}
- <div class="checks">${[1,2,3,4,5,6,0].map(i=>box('firstDay'+i,dayNames[i],d.weekdays.includes(i))).join('')}</div>
- <h3>3 · Starting weights</h3><p>Logged lifts take priority. Choose manual entry or estimate new lifts with optional local body data. You can change this any time.</p>
- ${pick('firstLoads','Load setup',['History and manual entry','History plus trial weights'],d.starter?1:0)}
- ${fields([['firstMass','Optional weight ('+d.unit+')',d.starter?.weight??d.body[0]?.w??'']])}${pick('firstLevel','Experience',trialLevels,d.starter?.level||0)}
- <small>Workouts stay in this browser. Use Progress → Backups before changing devices. Physical therapy is optional in Plan.</small>
- ${btn('Save & review workout','finishSetup()','primary full')}`)
- setupCount()
-}
-function setupCount(){
- let prev=d.gear
- try{d.gear=num('firstGym');$('gymCount').textContent=db().filter(allowed).length+' compatible exercises'}finally{d.gear=prev}
-}
-function finishSetup(){
- let days=[1,2,3,4,5,6,0].filter(i=>checked('firstDay'+i)),time=num('firstTime'),kg=num('firstMass')*(d.unit==='kg'?1:.45359237)
- if(!days.length||!Number.isInteger(time)||time<15||time>180)return alert('Choose lifting days and 15–180 whole minutes.')
- if(num('firstLoads')&&(kg<25||kg>500))return alert('Check body weight and units or use manual entry.')
- let goalIndex=num('firstGoal')
- d.gear=num('firstGym');d.limit=time;delete d.dayBudget
- d.weekdays=days;d.flex=false;syncDays();d.welcomed=true
- if(num('firstLoads'))d.starter={weight:num('firstMass'),level:num('firstLevel')};else delete d.starter
- if(goalIndex!==d.goal)goalProfile(goalIndex)
- save();go(0)
- let a=generate()
- popup('Review your workout','<h3>'+esc(gearLabel())+' · '+switchEstimate(a)+'</h3><p>'+weekdayText()+' · '+stationLabels[d.stations??3]+' · heavy rest '+clock(d.rest)+'</p>'+planNotice(a)+timingNote(a)+preview(a)+
- '<p>'+missing(a)+' exercises need a load. Choose a weight you control. Use Options to swap a movement.</p>'+btn('Edit setup','setupForge()','full')+btn('View today','modal.close()','primary full'))
-}
 let planDraft={},undoVolume=null
 function planBasics(){
  return `<div class="between"><h1>Plan</h1>${btn('Setup','setupForge()','link')}${btn('Help','helpCenter()','link')}</div>

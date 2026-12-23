@@ -143,12 +143,13 @@ async function readGymFile(file){
  try{gymCheck(file.size<1000000);let gym=validGym(JSON.parse(await file.text()));if(modal.open&&$('importStatus'))reviewGym(gym)}catch{gymError()}
 }
 function gymMatch(g){
- let exact=d.profiles.findIndex(p=>p.shareId===g.id)
- return exact>=0?exact:d.profiles.findIndex(p=>p.name.trim().toLowerCase()===g.name.toLowerCase())
+ let locations=intro?.profiles||d.profiles
+ let exact=locations.findIndex(p=>p.shareId===g.id)
+ return exact>=0?exact:locations.findIndex(p=>p.name.trim().toLowerCase()===g.name.toLowerCase())
 }
 function reviewGym(g){
  stopGymScanner()
- let match=gymMatch(g),current=d.profiles[match]
+ let match=gymMatch(g),current=(intro?.profiles||d.profiles)[match]
  pendingGym={g,match,current}
  popup('Preview gym',`<div class="gymShare">${gymDescription(g)}
  <p>Only this location changes. Your plan, personal records, active workout and history stay as they are.</p>
@@ -160,14 +161,15 @@ function reviewGym(g){
  <small id="gymResult" role="status"></small></div>`)
 }
 function importGym(update){
- let {g,match,current}=pendingGym
- let name=value('gymImportName').trim(),target=update?match:d.profiles.length
+ let {g,match,current}=pendingGym,locations=intro?.profiles||d.profiles
+ let name=value('gymImportName').trim(),target=update?match:locations.length
  const error=s=>$('gymResult').textContent=s
  if(!gymText(name))return error('Enter a gym name up to 256 characters.')
- if(update&&(!current||d.profiles[target]!==current))return error('Reopen this share to review the latest location.')
- if(d.profiles.some((p,i)=>i!==target&&p.name.trim().toLowerCase()===name.toLowerCase()))return error('Choose a different name or update the existing location.')
- const shareId=!update&&d.profiles.some(p=>p.shareId===g.id)?gymId():g.id
+ if(update&&(!current||locations[target]!==current))return error('Reopen this share to review the latest location.')
+ if(locations.some((p,i)=>i!==target&&p.name.trim().toLowerCase()===name.toLowerCase()))return error('Choose a different name or update the existing location.')
+ const shareId=!update&&locations.some(p=>p.shareId===g.id)?gymId():g.id
  const p={name,shareId,unit:g.unit,loads:g.weights,...g.legacy?{gears:g.legacy}:{itemsGear:g.items}}
+ if(intro){pendingGym=null;return stageGym(p,target,checked('gymActivate'))}
  const profiles=d.profiles.slice();profiles[target]=p
  const gear=checked('gymActivate')?target+5:d.gear
  try{localStorage.setItem(key,JSON.stringify({...d,profiles,gear}))}

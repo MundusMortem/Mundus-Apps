@@ -96,3 +96,52 @@ main .sets{grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9f
 .mix{margin:12px 0;flex-wrap:wrap}
 #rotationPreview .line{flex-wrap:wrap}
 #rotationPreview .grow{min-width:110px}
+
+/* First-run plan builder */
+body:has(#intro[open]){overflow:hidden}
+#intro{color:#faf8fc;background:#151419;border:1px solid #37353e;border-radius:26px;padding:0;width:min(496px,96vw);max-width:100vw;max-height:94dvh;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#56515d #151419}
+#intro::backdrop{background:#060609db;backdrop-filter:blur(10px)}
+.introWrap{display:flex;flex-direction:column;min-height:min(675px,92dvh);padding:0 24px}
+.introTop,.introActions,.introSteps,.timePicks{display:flex;align-items:center;gap:8px}
+.introTop{justify-content:space-between;padding-top:10px}
+.introTop b{color:#f0ebf4;font-size:12px;letter-spacing:1.5px}.introTop span{color:#ff6675}
+#intro .link{color:#dfd9e5}.introSteps{gap:5px;margin:5px 0 20px}
+.introSteps i{flex:1;border-radius:8px;height:4px;background:#37343d}.introSteps .filled{background:#ff6473}
+.introContent{flex:1}#intro h2{font-size:clamp(27px,7vw,33px);line-height:1.07;letter-spacing:-1.2px;outline:none;text-wrap:balance}
+#intro h3{margin-top:23px}#intro p{font-size:15px;line-height:1.45;margin:10px 0 16px;color:#cdc8d4}
+#intro label,#intro small{font-size:14px;line-height:1.4;color:#c3bfcb}
+#intro .introHero{padding:21px 16px;border-radius:19px;background:url(bar.svg) right -32px center/58% auto no-repeat,radial-gradient(circle at 86% 42%,#a6203c,transparent 66%),#2a1e29}
+#intro .introHero small{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#ffabb5;margin-bottom:9px}
+.pickStack,.introDays{display:grid;gap:9px}.pickStack{grid-template-columns:minmax(0,1fr)}
+#intro .pickCard{display:flex;align-items:center;text-align:left;gap:12px;padding:15px;background:#201f26;border:1px solid #393740;color:#fcf9ff;border-radius:16px;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+#intro .pickCard svg{color:#dbd4e2;flex-shrink:0}.pickCard span{flex:1}
+#intro .pickCard small{margin-top:4px;font-weight:400;font-size:13px}
+.pickCard i{width:18px;height:18px;border-radius:50%;border:1px solid #716d79;flex-shrink:0}
+#intro button[aria-pressed=true]{background:#371f28;border-color:#ff6978;box-shadow:inset 0 0 0 1px #ff6978}
+#intro button[aria-pressed=true] svg,#intro #firstStyle{color:#ff8391}
+.pickCard[aria-pressed=true] i{background:#ff7483;border-color:#ff7483;color:#19141a;display:grid;place-items:center}
+.pickCard[aria-pressed=true] i:after{content:'✓';font-style:normal;font-size:13px;font-weight:bold}
+#intro .localNote{margin:17px 0 6px;font-size:13px}
+.gymGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#intro .gymGrid button{align-items:flex-start;flex-direction:column;position:relative;font-size:14px;gap:8px;padding:13px}
+.gymGrid i{position:absolute;top:13px;right:13px}
+#intro .row{margin:13px 0;flex-wrap:wrap}#intro .row button{flex:1}
+.introDays{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#intro .introDays button{padding:10px 0}
+#intro .timePicks{margin-top:10px;gap:6px}#intro .timePicks button{flex:1;padding:10px 0;text-align:center;border-radius:11px}.timePicks i{display:none}
+#intro .introHint,#intro .trialOpt{padding:12px;border-radius:12px;background:#24232b;color:#f2eef6}
+#intro #firstStyle{float:right}
+#intro .reviewPlan{padding:16px;margin-top:17px;background:linear-gradient(115deg,#30202d,#682032);border-radius:18px;overflow-wrap:anywhere}
+.reviewPlan strong{display:block;font-size:20px;margin-top:8px}#intro .reviewPlan p{margin:4px 0 0;color:#f1e8ee}
+.sampleWeek{margin:12px 0}.sampleWeek>div{min-width:0;text-align:center;background:#24232b;border-radius:9px;padding:10px 0;font-size:12px}
+#intro .sampleWeek small{font-size:10px;margin-top:4px}.sampleWeek .liftDay{background:#502431}#intro .liftDay small{color:#ffafbb}
+.firstExercises{margin:10px 0 16px}.firstExercises .grow{overflow-wrap:anywhere}.firstExercises .line>span{flex-shrink:0}
+.introBottom{position:sticky;bottom:0;padding:14px 0 max(16px,env(safe-area-inset-bottom));background:#151419;box-shadow:0 -12px 16px -5px #151419;margin-top:10px}
+.introActions button:last-child{flex:1}#intro .introBottom button{min-height:49px;border-radius:15px;font-size:16px}#intro button.primary{color:#1b0c10;background:#ff7482;font-weight:800}
+#intro .introBottom>.primary{margin:0 0 8px}#intro #firstError:not(:empty){color:#ffacb7;margin-bottom:10px}
+@media(max-width:540px){
+ #intro{margin:0;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ .introWrap{min-height:100%;padding:max(0px,env(safe-area-inset-top)) clamp(14px,5vw,24px) 0}
+ #intro .pickCard{padding:13px;gap:9px}
+}
+@media(max-height:485px){.introBottom{position:static}}
