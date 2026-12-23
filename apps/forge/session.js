@@ -79,7 +79,7 @@ function paintTimer(){
  for(let k of ['intervalClock','intervalBadge'])if($(k))$(k).textContent=(t.paused?'Paused · ':'')+s.label
 }
 setInterval(paintTimer,400)
-function holdTimer(){let t=d.interval;if(timerState(t).phase==='end'&&t.mode!==4)return;chirp(!t.paused);if(t.paused){t.start+=Date.now()-t.paused;t.paused=0}else t.paused=Date.now();save();intervals()}
+function holdTimer(){let t=d.interval;if(timerState(t).phase==='end'&&t.mode!==4)return;chirp(!t.paused||timerState(t).label.startsWith('Rest')||timerState(t).label.startsWith('Active')||timerState(t).label.startsWith('Cool'));if(t.paused){t.start+=Date.now()-t.paused;t.paused=0}else t.paused=Date.now();save();intervals()}
 function stopTimer(){if(d.interval.mode===4||timerState(d.interval).phase!=='end')chirp(true);delete d.interval;closeSave()}
 function recordTimer(){let t=d.interval;d.active.cardio.push({name:timerTypes[t.mode],min:+(timerState(t).elapsed/60).toFixed(2),mi:0,info:t.mode===4?'':t.work+'s / '+t.rest+'s · '+t.n+' planned rounds'});stopTimer()}
 let screenLock

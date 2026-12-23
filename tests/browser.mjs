@@ -44,8 +44,34 @@ try {
     for(const name of ['Today','Train','Library','Progress','Plan']){
       await click(name);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      const layout=await page.evaluate(()=>{
+        const visible=[...document.querySelectorAll('main button,main input,main select,main summary')].filter(e=>e.getBoundingClientRect().height);
+        const labels=['Start workout →','Choose equipment','Session budget','Timers & calculators','Plate calculator','Training history','Data & backups'];
+        const points=labels.map(label=>[label,[...document.querySelectorAll('main button,main summary,main h2,main input')].find(e=>e.textContent===label||e.getAttribute('aria-label')===label)?.getBoundingClientRect().top]).filter(a=>a[1]!=null);
+        return {height:document.documentElement.scrollHeight,controls:visible.length,small:visible.filter(e=>e.getBoundingClientRect().height<44).length,points};
+      });
+      console.log('Forge layout',width,name,JSON.stringify(layout));
     }
     await click('Plan');
+    await page.getByText('Timer sounds',{exact:true}).click();
+    await click('Test go');
+    await click('Test stop');
+    const rendered=await page.evaluate(async()=>{
+      const live=audioBus;
+      try{
+        const result=[];
+        for(const stop of [false,true]){
+          audioBus=new OfflineAudioContext(1,44100,44100);
+          chirp(stop);
+          const samples=(await audioBus.startRendering()).getChannelData(0);
+          const rms=(a,b)=>Math.sqrt(samples.slice(a*44100,b*44100).reduce((n,x)=>n+x*x,0)/((b-a)*44100));
+          result.push([rms(.03,.09),rms(.17,.21),rms(.26,.32),rms(.65,.72),rms(.85,.95)]);
+        }
+        return result;
+      }finally{audioBus=live}
+    });
+    assert.ok(rendered[0][0]>.06&&rendered[0][1]===0&&rendered[0][2]>.06&&rendered[0][3]===0);
+    assert.ok(rendered[1][3]>rendered[0][0]&&rendered[1][4]===0);
     await click('Choose equipment');
     const gear=page.getByRole('dialog',{name:'Choose equipment'});
     await gear.getByRole('checkbox',{name:'Kettlebell',exact:true}).check();

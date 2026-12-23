@@ -87,7 +87,7 @@ function plan(){
  return `<h1>Training plan</h1>${btn('Weekly schedule & cardio','cardioPlan()','full')}${starterCard()}${gearCard()}${ptSettings()}<p>Each training goal saves its own volume and intensity. Program and range changes use Save.</p>${athletePlan()}<div class="grid"><div><section><h2>Programming</h2>${select('Training goal','goal',types,'goal(+this.value)')}${range('Plan intensity','load',lo,hi,5,'% 1RM')}<p>${cue()} ${d.goal===0&&d.load<80?'For strength, ACSM highlights loads at or above 80%.':''}</p>
  <p>Target · ${prescription(catalog[0]).r} reps per set. Enter a tested maximum in Library or log a set to estimate loads.</p>
  ${select('First priority','priority',muscles)}${range('Training days per week','days',2,7,1,'')}${range('Session budget','limit',15,180,5,' min')}
- </section><section><h2>Rest timers</h2>${range('Heavy sets','rest',180,360,15,'time')}<p>3–6 minutes for ≥80% planned or known maximum, or manually marked heavy work.</p>${range('Other sets','other',30,180,15,'time')}</section>
+ </section><section><h2>Rest timers</h2>${soundButton()}${cueHelp()}${range('Heavy sets','rest',180,360,15,'time')}<p>3–6 minutes for ≥80% planned or known maximum, or manually marked heavy work.</p>${range('Other sets','other',30,180,15,'time')}</section>
  <section><h2>Progression</h2>${range('Weight increment','step',.5,10,.5,' '+d.unit)}<p>Auto mode · At the same intensity, completing every working set at target with 2+ RIR adds one increment next time. Missing every target removes one. Tested max overrides progression. Power work stays percentage-based.</p>${btn('Switch to '+(d.unit==='lb'?'kg':'lb'),'units()')}</section></div>
  <div><section><h2>Weekly sets</h2>${range('Baseline for all muscles','base',1,20,1,' sets',d.base,'d.windows=[];d.targets.fill(+this.value);change(\'base\',+this.value)')}<p>Moving the baseline resets all overrides. Adjust individual muscles below. Targets are goals, not limits.</p>
  ${muscles.map((m,i)=>range(m,'',1,20,1,'',d.targets[i],`d.targets[${i}]=+this.value;save();render()`)).join('')}
@@ -140,9 +140,9 @@ function logSet(i,j){
  s.pct=max?s.w/max*100:0
  let heavySet=heavy(x,s),now=Math.max(Date.now(),(timers(h).last?.id||0)+1)
  h.timer={until:now+1000*restFor(x,s),cap:now+1000*(heavySet?360:180),heavy:heavySet,id:now}
- s.id=now;s.restSeconds=restFor(x,s);s.wasHeavy=heavySet;s.restUntil=h.timer.until;s.restAlert=false;chirp()
+ s.id=now;s.restSeconds=restFor(x,s);s.wasHeavy=heavySet;s.restUntil=h.timer.until;s.restAlert=false;chirp(true)
  if(!s.warm&&s.w&&max&&s.r<=12&&estimate(s)>max)say('New estimated best · '+estimate(s).toFixed(1)+' '+d.unit)
- }else{if(s.restUntil>Date.now())chirp(true);delete s.id;delete s.restUntil;delete s.restSeconds;syncTimer(h)}
+ }else{delete s.id;delete s.restUntil;delete s.restSeconds;syncTimer(h)}
  save();let y=scrollY;render();scrollTo(0,y)
 }
 function elapsed(h){return Math.max(0,Math.floor(((h.paused||Date.now())-h.time-h.breaks)/1000))}
@@ -200,7 +200,7 @@ function progressView(){
  ${h.map((x,i)=>`<details><summary>${date(x.time)} · ${esc(x.title)}</summary><p>${x.minutes} min · ${Math.round(totalWeight(x))} ${d.unit} lifted</p>${x.items.map(y=>'<b>'+esc(y.name)+'</b><p>'+y.sets.map(s=>(s.warm?'W ':'')+loadText(x,y,s)+' × '+s.r+(s.kind?' '+tags[s.kind]:'')+(s.side?' '+sides[s.side]:'')+(s.help?' −'+s.help:'')+(s.rir!==''?' @ '+s.rir+' RIR':'')).join(' / ')+' '+esc(y.note)+'</p>').join('')}${x.cardio.map(c=>'<p>'+esc(c.name)+' · '+c.min+' min · '+c.mi+' mi · '+esc(c.info)+'</p>').join('')}<p>${esc(x.notes)}</p><div class="row">${!d.active&&x.items.length?btn('Repeat',`repeat(d.history[${i}])`):''}${btn('Edit',`editHistory(${i})`)}${btn('Delete',`removeEntry('history',${i})`,'link')}</div></details>`).join('')}</section>
  <section><h2>Personal records</h2><p>Top estimated maximum · Epley, up to 12 reps</p>${db().map((x,i)=>{let a=past(x).flatMap(completed);if(!a.length)return '';return `<div class="line"><b class="grow">${esc(x.name)}</b>${btn(maxFor(x)?maxFor(x).toFixed(1)+' '+d.unit:Math.max(...a.map(s=>s.r))+' reps',`detail(${i})`,'link')}</div>`}).join('')}</section></div>
  <div><section><div class="between"><h2>Measurements</h2>${btn('+ Log','bodyLog()','link')}</div>${chart(d.body.slice(0,12).reverse().map(x=>x.w))}${d.body.map((b,i)=>`<div class="line"><span class="grow">${date(b.time)} · ${b.w} ${d.unit}<small>${b.waist?'Waist '+b.waist+' in · ':''}${b.bf?b.bf+'% body fat · '+(b.w*(1-b.bf/100)).toFixed(1)+' lean '+d.unit:''}</small></span>${btn('Delete',`removeEntry('body',${i})`,'link')}</div>`).join('')}</section>
- <section><h2>Data & backups</h2><p>Forge 12 · <a class="red" href="update.html">Refresh offline app</a></p><p>Full backups include health routines and PT history. Saved only in this browser. Export before changing devices or clearing site data. Restoring replaces all Forge data.</p>${btn('Export full backup','fullBackup()','full')}${btn('Export sets CSV','download(true)','full')}<label>Restore JSON backup<input type="file" accept=".json" onchange="restoreData(this.files[0])"></label></section></div></div>`
+ <section><h2>Data & backups</h2><p>Forge 13 · <a class="red" href="update.html">Refresh offline app</a></p><p>Full backups include health routines and PT history. Saved only in this browser. Export before changing devices or clearing site data. Restoring replaces all Forge data.</p>${btn('Export full backup','fullBackup()','full')}${btn('Export sets CSV','download(true)','full')}<label>Restore JSON backup<input type="file" accept=".json" onchange="restoreData(this.files[0])"></label></section></div></div>`
 }
 function chart(a){return a.length?`<div class="chart">${a.map(x=>`<div title="${x}" style="height:${Math.max(2,x/Math.max(1,...a)*100)}%"></div>`).join('')}</div><div class="between"><small>First · ${+a[0].toFixed(1)}</small><small>Latest · ${+a.at(-1).toFixed(1)}</small></div>`:''}
 function editHistory(i){

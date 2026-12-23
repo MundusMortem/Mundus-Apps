@@ -146,8 +146,8 @@ function heelSet(){
  let s={r:num('heelReps'),out:t.angle===1?num('heelOut'):0,grams:num('heelAdded')===fromGrams(t.grams)?t.grams:toGrams(num('heelAdded')),side:legs[k%legs.length],pain:num('heelPain'),rir:num('heelRir'),clean:checked('heelClean')}
  if(!heelTotal(s))return alert('Record completed reps or save a partial session.')
  w.sets.push(s);m.work=w
- if(k+1<legs.length*t.sets&&s.clean&&s.pain<=2&&(m.rest??90)>0){w.until=Date.now()+(m.rest??90)*1000;chirp()}
- else w.until=0
+ if(k+1<legs.length*t.sets&&s.clean&&s.pain<=2&&(m.rest??90)>0){w.until=Date.now()+(m.rest??90)*1000;chirp(true)}
+ else {w.until=0;chirp(true)}
  let notes=value('heelNotes'),pain=value('heelAfter'),stop=checked('heelStop')
  save();ptOpen(i,j);heelTick()
  $('heelTimer')?.scrollIntoView?.({block:'center'})
@@ -164,7 +164,7 @@ function heelTick(){
  for(let p of d.ptPlans)for(let m of p.moves)if(m.work?.until){
  let n=Math.max(0,Math.ceil((m.work.until-Date.now())/1000))
  if(ptClock?.id===m.id&&$('heelTimer'))$('heelTimer').textContent=n?'Rest · '+clock(n):'Ready'
- if(!n){if(Date.now()-m.work.until<2500)chirp(true);m.work.until=0;save()}
+ if(!n){if(Date.now()-m.work.until<2500)chirp();m.work.until=0;save()}
  }
 }
 setInterval(heelTick,500)

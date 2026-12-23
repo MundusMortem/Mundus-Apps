@@ -97,6 +97,7 @@ function cardioPlan(){
  ${btn('Suggest easy Tuesday + 4×4 Saturday', 'suggestCardio()', 'full link')}
  ${[1,2,3,4,5,6,0].map(i=>'<div class="row scheduleDay">'+box('liftDay'+i,dayNames[i],d.weekdays.includes(i))+pick('cardioDay'+i,'Cardio',cardioNames,d.cardioWeek?.[i]||0)+'</div>').join('')}
  ${pick('cardioActivity','Preferred activity',cardioModes,d.cardioMode||0)}
+ ${cueHelp()}
  ${btn('Save weekly schedule','saveCardioPlan()','full primary')}
  ${btn('Start cardio now','cardioReady(0)','full')}${soundButton()}`)
 }
@@ -163,21 +164,32 @@ function unlockSound(){
 }
 document.addEventListener?.('click',unlockSound,true)
 document.addEventListener?.('keydown',unlockSound,true)
+// Stop work: one sustained low tone. Go: two distinct higher pulses.
 function chirp(end=false){
  if(d.mute||!audioBus)return
  try{
- let a=audioBus,t=a.currentTime,o=a.createOscillator(),g=a.createGain()
- o.frequency.value=end?520:790
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.055,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+.13)
- o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.14)
+ let a=audioBus,base=a.currentTime
+ for(let delay of end?[0]:[0,.24]){
+ let t=base+delay,duration=end?.80:.145,o=a.createOscillator(),g=a.createGain()
+ o.frequency.value=end?620:880
+ let peak=end?.22:.15
+ g.gain.setValueAtTime(0,t)
+ g.gain.linearRampToValueAtTime(peak,t+.012)
+ g.gain.setValueAtTime(peak,t+duration-.045)
+ g.gain.exponentialRampToValueAtTime(.0001,t+duration)
+ o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+duration)
+ }
  }catch{}
 }
-function soundButton(){return btn(d.mute?'Sound off':'Sound on','toggleSound(this)','link')}
+function cueHelp(){
+ return panel('Timer sounds','<p>Two short beeps mean go or resume. One long beep means stop, pause or start recovery. Rest ending gives the go signal. Turn sound on to preview. Use media volume and keep Forge visible.</p>'+('<div class="row">'+btn('Test go','previewCue(false)')+btn('Test stop','previewCue(true)')+'</div>'))
+}
+function previewCue(end){if(d.mute)return say('Turn sound on first');chirp(end)}
+function soundButton(){return btn(d.mute?'Sound off':'Sound on','toggleSound(this)','link soundToggle')}
 function toggleSound(el){
  d.mute=!d.mute;save()
  if(!d.mute){unlockSound();chirp()}
- el.textContent=d.mute?'Sound off':'Sound on'
- render()
+ for(let button of document.querySelectorAll('.soundToggle'))button.textContent=d.mute?'Sound off':'Sound on'
 }
 function restSignals(h,now){
  let changed=false,audible=false
@@ -186,5 +198,5 @@ function restSignals(h,now){
  if(now-t.until<3000)audible=true
  }
  if(changed)save()
- if(audible){chirp(true);navigator.vibrate?.(80)}
+ if(audible){chirp();navigator.vibrate?.(80)}
 }

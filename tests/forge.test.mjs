@@ -293,9 +293,9 @@ let beeps=0
 audioBus={currentTime:0,createOscillator(){return {frequency:{},connect(){},start(){beeps++},stop(){}}},createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}}
 $('programNow').value=0;$('modeNow').value=0
 launchCardio();let t=d.interval
-assert.equal(beeps,1)
+assert.equal(beeps,2)
 for(let [sec,label] of [[0,'Warm up'],[600,'Hard 1'],[840,'Active recovery 1'],[1020,'Hard 2'],[1440,'Hard 3'],[1860,'Hard 4'],[2100,'Cool down'],[2400,'Complete']])assert.ok(timerState(t,t.start+sec*1000).label.startsWith(label))
-t.start-=600000;paintTimer();paintTimer();assert.equal(beeps,2)
+t.start-=600000;paintTimer();paintTimer();assert.equal(beeps,4)
 holdTimer();assert.equal(timerState(t,t.start+999000).phase,1);holdTimer()
 t.start-=1801000;paintTimer()
 assert.equal(timerState(t).phase,'end')
@@ -338,4 +338,12 @@ assert.equal(testState(JSON.parse(JSON.stringify(d))).ptPlans[0].moves[3].work.s
 m.work.day=shiftDate(today(),-1);closeOldHeelDrafts()
 assert.ok(!m.work);assert.ok(d.ptLog[0].stop);assert.equal(ptRows()[3].state,'Rest day')
 assert.ok(!heelAdvice(p,m).next);assert.equal(d.history.length,0)
+`))
+test('Sound cues have distinct envelopes and respect mute',()=>run(`
+let notes=[]
+audioBus={currentTime:0,createOscillator(){let o={frequency:{},connect(){},start(t){this.begin=t},stop(t){this.end=t}};notes.push(o);return o},createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(v){notes.at(-1).peak=v},exponentialRampToValueAtTime(){}},connect(){}}}}
+chirp();assert.equal(notes.length,2);assert.ok(notes[0].end<notes[1].begin)
+chirp(true);assert.equal(notes.length,3);assert.equal(notes[2].end,.8)
+assert.ok(notes[2].peak>notes[1].peak);assert.ok(notes[2].frequency.value<notes[0].frequency.value)
+d.mute=true;chirp();chirp(true);assert.equal(notes.length,3)
 `))
