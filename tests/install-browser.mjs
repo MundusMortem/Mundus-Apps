@@ -4,7 +4,7 @@ const base='http://127.0.0.1:8000';
 async function suppressAutomaticPrompt(page){await page.addInitScript(()=>window.addEventListener('beforeinstallprompt',event=>{if(!event.testInstallEvent){event.preventDefault();event.stopImmediatePropagation();}},{capture:true}));}
 async function prompt(page,outcome='dismissed',reject=false){await page.evaluate(({outcome,reject})=>{const event=new Event('beforeinstallprompt',{cancelable:true});event.testInstallEvent=true;event.prompt=()=>{window.installCalls=(window.installCalls||0)+1;return reject?Promise.reject(Error('blocked')):Promise.resolve();};event.userChoice=Promise.resolve({outcome});window.dispatchEvent(event);},{outcome,reject});}
 try{
- for(const [path,selector]of[['/apps/forge/','#installButton'],['/','#installButton'],['/apps/passage-of-the-day/','#installButton'],['/apps/notes/','#installButton'],['/apps/the-last-seed-wagon/','#install']]){
+ for(const [path,selector]of[['/apps/microphone/','#installButton'],['/apps/forge/','#installButton'],['/','#installButton'],['/apps/passage-of-the-day/','#installButton'],['/apps/notes/','#installButton'],['/apps/the-last-seed-wagon/','#install']]){
   const page=await browser.newPage({serviceWorkers:'allow'}),errors=[];page.on('pageerror',error=>errors.push(error.message));await suppressAutomaticPrompt(page);await page.goto(base+path);if(path.includes('macro'))await page.waitForFunction(()=>document.documentElement.dataset.ready==='true');
   if(path==='/apps/forge/')await page.getByRole('button',{name:'Skip for now',exact:true}).click();
   assert.equal(await page.locator(selector).isVisible(),true);await page.locator(selector).click();await page.getByRole('dialog',{name:/Install/}).waitFor();assert.match(await page.locator('#pwaInstallStatus').textContent(),/not offered an automatic/);await page.getByRole('button',{name:'Close',exact:true}).click();
@@ -20,4 +20,3 @@ try{
  const standalone=await browser.newPage({serviceWorkers:'block'});await standalone.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));await standalone.goto(base+'/');assert.equal(await standalone.locator('#installButton').textContent(),'Installed');assert.equal(await standalone.locator('#installButton').isDisabled(),true);
  console.log('Install tests passed: no-prompt fallback, iOS instructions, dismissal/error recovery, accepted/installed distinction, PNG manifest and app-specific Chromium installability (incognito restriction excluded).');
 }finally{await browser.close();}
-

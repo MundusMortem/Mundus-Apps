@@ -22,5 +22,11 @@
     "name": "Mundus Forge",
     "description": "Plan workouts, log sets and track weekly muscle targets and personal records.",
     "url": "./apps/forge/"
+  },
+  {
+    "id": "microphone",
+    "name": "Microphone",
+    "description": "Play your voice through the selected audio output with tone controls and a feedback guard.",
+    "url": "./apps/microphone/"
   }
 ]
