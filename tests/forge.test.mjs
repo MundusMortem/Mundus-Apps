@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -498,4 +498,55 @@ intro.page=4;assert.match(introReview(),/Custom A/)
 finishSetup();assert.equal(d.gear,5);assert.equal(d.profiles.length,1);assert.equal(d.days,4)
 assert.equal(d.targets[0],16);assert.equal(d.split,1);assert.equal(d.flex,true)
 assert.equal(testState(JSON.parse(JSON.stringify(d))).gear,5)
+`))
+test('Anatomy profiles cover built-ins, never stack heads or infer unknown lifts',()=>run(`
+assert.equal(Object.keys(atlas).length,60)
+for(let x of catalog){
+ let p=anatomyKey(x)
+ assert(p,x.name)
+ assert(Object.values(p.doses).includes(1),x.name)
+ assert(Object.values(p.doses).every(n=>[1,.5,.25].includes(n)))
+ assert.equal(new Set(creditList(x).map(([m])=>m)).size,creditList(x).length)
+ doseCard(x)
+}
+let doses=name=>anatomyKey({name}).doses
+assert(!doses('Back squat').rf&&!doses('Leg press').rf)
+assert.equal(doses('Leg extension').rf,1)
+assert(!doses('Romanian deadlift').bs)
+assert.equal(doses('Leg curl').bs,1)
+assert.equal(doses('Seated calf raise').so,1)
+assert.equal(doses('Standing calf raise').mg,1)
+assert.equal(creditList(catalog.find(x=>x.name==='Wall tibialis raise')).length,0)
+assert.equal(detailsFor({name:'Custom squat'}).length,0)
+`))
+test('Minor credit reconciles active, archived, direct-only and manual group overrides',()=>run(`
+let x=exercise(catalog.find(x=>x.name==='Cable fly'),4)
+x.sets=Array.from({length:4},()=>({done:true,r:12,w:20}))
+x.sets.push({done:true,r:10,warm:true},{done:false,r:10})
+d.active={time:Date.now(),items:[x]}
+assert.equal(atlasLog().rows.da.quarter,1)
+assert.equal(atlasLog().rows.da.direct,0)
+assert.equal(totals()[5],1)
+assert.equal(totals()[0],4)
+d.history=[d.active];d.active=null
+assert.equal(atlasLog().rows.da.total,1)
+d.rules[x.name]={weights:{5:.3}}
+assert.equal(totals()[5],1.2)
+assert.equal(atlasLog().rows.da.total,1)
+d.fraction=false;assert.equal(atlasLog().rows.da.total,0);assert.equal(totals()[5],0)
+d.history[0].time=Date.now()-16*86400000
+assert.equal(atlasLog(14).lifts,0);assert.equal(atlasLog(28).lifts,4)
+`))
+test('Coverage workout targets gaps within budget and respects anchors, exclusions and gear',()=>run(`
+d.history=[{time:Date.now(),cardio:[],items:['Leg press','Romanian deadlift'].map(name=>({...catalog.find(x=>x.name===name),sets:[{done:true,w:30,r:12}]}))}]
+d.gapDate=today()
+let items=buildPlan(false,120)
+assert(items.some(x=>anatomyKey(x).doses.bs===1))
+assert(items.some(x=>anatomyKey(x).doses.rf===1))
+assert(minutes(buildPlan(false,30))<=30)
+d.rules['Leg press']={pinned:true}
+assert.equal(buildPlan(false,120).find(x=>x.m===2).name,'Leg press')
+d.excluded=['Leg press','Leg extension']
+assert(buildPlan(false,120).every(x=>!d.excluded.includes(x.name)))
+d.gear=-1;assert(buildPlan(false,120).every(x=>fits(x,['kb'])))
 `))

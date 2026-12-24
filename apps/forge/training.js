@@ -62,8 +62,9 @@ function blockWeek(){
 function lightWeek(){return !!d.deload&&!(blockWeek()%d.block)}
 function allowed(x){return equipmentMatch(x)}
 function creditList(x){
+ if(special(x))return []
  let a=[[x.m,1]]
- if(d.fraction)muscles.forEach((_,i)=>{let v=rule(x).weights?.[i]??(x.other.includes(i)?.5:0);if(i!==x.m&&v>0)a.push([i,v])})
+ if(d.fraction)muscles.forEach((_,i)=>{let v=regionDose(x,i);if(i!==x.m&&v>0)a.push([i,v])})
  return a
 }
 function focusGroup(){
@@ -97,9 +98,12 @@ function progression(x){
 }
 function makeExercise(x,n=2){
  let {s,reason,bonus,pct}=progression(x)
+ if(special(x)&&!past(x).length){
+ s={...s,w:0,r:10,chooseLoad:x.e!=='Bodyweight',trial:true};pct=0;bonus=0;reason='Set your own load and reps.'
+ }
  return adaptLoads({...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason})
 }
-function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
+function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapContext()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>remainingSets(i,counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
  let a=[],budget=Math.max(0,(limit-cardioBudget()-bufferMinutes())*60*(check?.easy?.75:1)-ptMinutes()*60)
  const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)y.sets.pop();if(y.sets.length)a.push(y)}
@@ -111,7 +115,7 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
  fit(adaptLoads(y))}
  return a}
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
- let pool=db().filter(eligible),ctx=rotationContext()
+ let pool=db().filter(x=>!special(x)&&eligible(x)),ctx=rotationContext(),covered=new Set()
  let anchors=new Set(pool.filter(x=>rule(x).pinned).map(x=>x.m))
  let score=i=>(anchors.has(i)?100:0)+(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
  order.sort((a,b)=>score(b)-score(a))
@@ -122,12 +126,14 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals()){
  for(let i of order){
  if(due[i]<=0||left[i]<=0)continue
  let choices=pool.filter(z=>z.m===i&&!used.has(z.name))
- let rank=z=>(rule(z).favorite?20:0)+(past(z).length?4:0)+sum(creditList(z).slice(1).map(([m,v])=>due[m]>0?v:0))-(z.name==='Deadlift'&&a.some(x=>x.m===3)?2:0)
+ let rank=z=>(rule(z).favorite?20:0)+(past(z).length?4:0)+sum(z.other.map(m=>d.fraction&&due[m]>0?regionDose(z,m):0))-(z.name==='Deadlift'&&a.some(x=>x.m===3)?2:0)
  if(!choices.length)continue
  let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
  if(lightWeek())n=Math.ceil(n/2)
+ choices=preferCoverage(choices,gaps,covered)
  let y=makeExercise(rankRotation(choices,ctx,a,rank),n);y.sets=y.sets.slice(0,Math.min(d.goal===2?8:4,Math.ceil(left[i])))
  used.add(y.name);fit(y)
+ if(y.sets.length&&gaps)for(let [k,v] of detailsFor(y))if(v===1)covered.add(k)
  for(let [m,v] of creditList(y)){left[m]=+(left[m]-v*y.sets.length).toFixed(8);due[m]=+(due[m]-v*y.sets.length).toFixed(8)}
  if(lightWeek())due[i]=0
  }
@@ -176,6 +182,7 @@ function calendarFile(){
  exportFile('forge.ics',lines.concat('END:VCALENDAR','').join('\r\n'),'text/calendar')
 }
 function movement(x){
+ if(special(x))return [special(x).label,special(x).cue]
  const n=x.name.toLowerCase()
  if(/kettlebell.*swing/i.test(n))return ['Hinge','Drive the bell with your hips and let it float. Keep the arms relaxed.']
  if(/turkish get-up/i.test(n))return ['Get-up','Practice the sequence unloaded before adding a bell.']
@@ -188,18 +195,18 @@ function movement(x){
 }
 function coach(i){
  let x=db()[i],c=rule(x),[pattern,cue]=movement(x)
- let alt=db().filter(z=>z.m===x.m&&z.name!==x.name&&eligible(z)).sort((a,b)=>Number(movement(b)[0]===pattern)-Number(movement(a)[0]===pattern))
- return `<p>${pattern} · ${/pistol|archer|nordic|push press/i.test(x.name)?'Advanced':x.e==='Barbell'?'Intermediate':'General'}<br>${cue}</p><small>Alternatives · ${alt.slice(0,3).map(z=>esc(z.name)).join(', ')||'None for this profile'}</small>
- ${box('pinLift','Pin as an anchor lift',c.pinned)}<details><summary>Progression & cues</summary>${pick('method','Method',['Use plan',...modes],(c.mode??-1)+1)}
+ let alt=db().filter(z=>!special(z)&&!special(x)&&z.m===x.m&&z.name!==x.name&&eligible(z)).sort((a,b)=>Number(movement(b)[0]===pattern)-Number(movement(a)[0]===pattern))
+ return `<p>${pattern} · ${/pistol|archer|nordic|push press/i.test(x.name)?'Advanced':x.e==='Barbell'?'Intermediate':'General'}<br>${cue}</p><small ${special(x)?"hidden":""}>Alternatives · ${alt.slice(0,3).map(z=>esc(z.name)).join(', ')||'None for this profile'}</small>
+ <div ${special(x)?"hidden":""}>${box('pinLift','Pin as an anchor lift',c.pinned)}</div><details><summary>Progression & cues</summary>${pick('method','Method',['Use plan',...modes],(c.mode??-1)+1)}
  ${fields([['cueField','My cue or machine ID',c.cue||'','text'],['ruleStep','Weight step',c.step||d.step],['rulePct','Override % (0 follows plan)',c.pct||0],['ruleRest','Rest seconds (0 follows plan)',c.rest||0]])}
  <div class="row">${fields([['floorR','Rep floor',c.lo||6],['ceilR','Ceiling',c.hi||10],['sumR','Total',c.total||24]])}</div>
- ${box('fave','Prefer in workouts',c.favorite)}<p>Secondary set credits · 0–1</p>
- <div class="checks">${muscles.map((m,j)=>j===x.m?'':fields([['coef'+j,m,c.weights?.[j]??(x.other.includes(j)?.5:0)]])).join('')}</div>
- <label>Reference image<input type="file" accept="image/*" onchange="attachImage(this.files[0],'exercise',${i})"></label>${imageSlot('exercise',x.name)}</details>`
+ <div ${special(x)?'hidden':''}>${box('fave','Prefer in workouts',c.favorite)}<p>Target credit · 0 to 1 in ¼ steps. Applies to group totals, including history.</p>
+ <div class="checks">${muscles.map((m,j)=>j===x.m?'':fields([['coef'+j,m,regionDose(x,j)]]).replace('step="any"','step="0.25" max="1"')).join('')}</div>
+ </div><label>Reference image<input type="file" accept="image/*" onchange="attachImage(this.files[0],'exercise',${i})"></label>${imageSlot('exercise',x.name)}</details>`
 }
 function saveCoach(i){
  let x=db()[i],lo=clamp(num('floorR'),1,100)
- d.rules[x.name]={mode:num('method')?num('method')-1:null,step:clamp(num('ruleStep'),.1,100),pct:clamp(num('rulePct'),0,100),rest:clamp(num('ruleRest'),0,360),lo,hi:clamp(num('ceilR'),lo,100),total:clamp(num('sumR'),1,500),pinned:checked('pinLift'),favorite:checked('fave'),cue:value('cueField'),weights:muscles.map((_,j)=>x.m===j?1:clamp(num('coef'+j),0,1))}
+ d.rules[x.name]={mode:num('method')?num('method')-1:null,step:clamp(num('ruleStep'),.1,100),pct:clamp(num('rulePct'),0,100),rest:clamp(num('ruleRest'),0,360),lo,hi:clamp(num('ceilR'),lo,100),total:clamp(num('sumR'),1,500),pinned:checked('pinLift'),favorite:checked('fave'),cue:value('cueField'),weights:special(x)?undefined:muscles.map((_,j)=>x.m===j?1:clamp(num('coef'+j),0,1))}
 }
 function restFor(x,s){return heavy(x,s)?clamp(rule(x).rest||d.rest,180,360):clamp(rule(x).rest||d.other,30,180)}
 
@@ -282,6 +289,7 @@ function loadBasis(x){
 function trialLabel(x){
  let s=x.sets.find(t=>!t.warm)
  if(!s?.trial)return ''
+ if(special(x))return 'Choose your own load and reps'
  return s.chooseLoad?'Choose a lighter implement or leave unloaded':'Trial · '+s.w+' '+d.unit+' · '+loadBasis(x)
 }
 function starterCard(){

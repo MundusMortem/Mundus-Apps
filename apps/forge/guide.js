@@ -10,7 +10,7 @@ function switchEstimate(items){
  let a=sessionMinutes(items),b=Math.max(a,Math.ceil(slow.seconds/60)+extraMinutes(items)+ptMinutes()+cardioBudget())
  return (b>a?a+'–'+b:a)+' min'
 }
-function conflicts(x){return involved(x).filter(i=>latest()?.avoid?.includes(i))}
+function conflicts(x){return regionsUsed(x).filter(i=>latest()?.avoid?.includes(i))}
 function eligible(x){return allowed(x)&&!ptProtect(x)&&!conflicts(x).length}
 function conflictText(x){
  if(conflicts(x).length)return 'Check-in exclusion · '+conflicts(x).map(i=>muscles[i]).join(', ')
@@ -72,7 +72,7 @@ function homeHeader(items){
  <p>${items.length} exercises · ${count(items)} sets · ${switchEstimate(items)}<br>${n?n+' lifts need a weight or unloaded choice.':'Review your loads before starting.'}</p>
  ${sessionMinutes(items)>budgetToday()?'<small>Reserved time exceeds your budget. Adjust the schedule.</small>':''}
  ${startButton}${!scheduled?'</details>':''}`}
- </section>${!active&&items.length?mixControls(items)+'<details id="rotationPreview"><summary>Review exercises & substitutions</summary>'+timingNote(items)+planNotice(items)+preview(items,!nextTemplate())+'<small>Use Options → Swap exercise after starting.</small></details>':''}
+ </section>${!active&&items.length?mixControls(items)+gapTools(items)+'<details id="rotationPreview"><summary>Review exercises & substitutions</summary>'+timingNote(items)+planNotice(items)+preview(items,!nextTemplate())+'<small>Use Options → Swap exercise after starting.</small></details>':''}
  <div class="row">${btn('Starting weights','starterForm()','link')}${btn('Equipment','gearJump()','link')}</div>`
 }
 function completedCount(h){return sum(h.items.map(x=>x.sets.filter(s=>s.done).length))}
@@ -140,10 +140,10 @@ function library(){
  <label>Search exercises, muscles or equipment<input id="find" type="search" oninput="filterLib()" placeholder="Try kettlebell or chest"></label>
  <label><input type="checkbox" id="showAvailable" onchange="filterLib()" checked> Only available at ${esc(gearLabel())}</label>
  ${pick('libGroup','Browse',['All exercises','Recent','Favorites',...muscles],libMode,'libMode=+this.value;filterLib()')}
- <section id="lib">${listLib('',true)}</section>${btn('Help & glossary','helpCenter()','full link')}`
+ ${btn('Muscle coverage','openAtlas()','full')}<section id="lib">${listLib('',true)}</section>${btn('Help & glossary','helpCenter()','full link')}`
 }
 function listLib(q,only=false){
- let a=db().map((x,i)=>({x,i})).filter(({x})=>(!only||allowed(x))&&(x.name+' '+muscles[x.m]+' '+gearText(x)).toLowerCase().includes(q))
+ let a=db().map((x,i)=>({x,i})).filter(({x})=>(!only||allowed(x))&&(x.name+' '+muscleLabel(x)+' '+gearText(x)+' '+(anatomyKey(x)?.search||'')).toLowerCase().includes(q))
  if(libMode===1){
  let names=[...new Set(d.history.flatMap(h=>h.items.map(x=>x.name)))]
  a=a.filter(o=>names.includes(o.x.name)).sort((x,y)=>names.indexOf(x.x.name)-names.indexOf(y.x.name))
@@ -152,7 +152,7 @@ function listLib(q,only=false){
  libPage=Math.max(0,Math.min(libPage,Math.ceil(a.length/12)-1))
  let first=libPage*12
  return '<div class="between">'+(libPage?btn('Previous','filterLib(-1)'):'')+'<b>'+(a.length?(first+1)+'–'+Math.min(a.length,first+12)+' of '+a.length:'No matches')+'</b>'+(first+12<a.length?btn('Next','filterLib(1)'):'')+'</div>'+
- (a.slice(first,first+12).map(({x,i})=>`<button class="libEntry" aria-label="Details for ${esc(x.name)}" onclick="detail(${i})"><b>${rule(x).pinned?'Pinned · ':rule(x).favorite?'★ ':''}${esc(x.name)}</b><small>${muscles[x.m]} · ${esc(gearText(x))}${d.excluded.includes(x.name)?' · Excluded':''}</small></button>`).join('')||'<p>Try all exercises or clear the gym filter. Mark favorites in exercise details.</p>')
+ (a.slice(first,first+12).map(({x,i})=>`<button class="libEntry" aria-label="Details for ${esc(x.name)}" onclick="detail(${i})"><b>${rule(x).pinned?'Pinned · ':rule(x).favorite?'★ ':''}${esc(x.name)}</b><small>${muscleLabel(x)} · ${esc(gearText(x))}${d.excluded.includes(x.name)?' · Excluded':''}</small></button>`).join('')||'<p>Try all exercises or clear the gym filter. Mark favorites in exercise details.</p>')
 }
 function filterLib(delta=0){libPage=delta?libPage+delta:0;$('lib').innerHTML=listLib(value('find').toLowerCase(),checked('showAvailable'))}
 const toolNames=['1RM & percentages','Warm-up sets','Weight conversion','Body composition','Protein estimate','Training volume','Running pace','Plate calculator']

@@ -43,6 +43,7 @@ function rotationContext(){
  let days=[...projectedLifts,...liftingDays()],hits=muscles.map(()=>[]),recent=new Map(),patterns=patternNames.map(()=>0)
  days.forEach(({day,items},age)=>{
  for(let x of items){
+ if(special(x))continue
  if(!recent.has(x.name))recent.set(x.name,age)
  let p=patternOf(x)
  if(age<6&&p>=0)patterns[p]++

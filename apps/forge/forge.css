@@ -145,3 +145,9 @@ body:has(#intro[open]){overflow:hidden}
  #intro .pickCard{padding:13px;gap:9px}
 }
 @media(max-height:485px){.introBottom{position:static}}
+.muscleRow{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:12px 14px;gap:12px;margin:3px 0}
+.muscleRow b{font-variant-numeric:tabular-nums;font-size:1.15rem}
+.muscleRow .direct{color:#74e3ad}.muscleRow .minor{color:#ffc374}
+#atlasList h3{margin:20px 0 6px}.doseCard,.gapTools{padding:14px;border:1px solid #ffffff28;border-radius:14px;background:#ffffff06;margin:12px 0}
+.doseCard small,.gapTools small,.muscleRow small{display:block;margin-top:5px;line-height:1.45}
+.gapTools button{margin:10px 0 4px}.refLink{display:block;padding:10px 0;color:#ff9ca8;text-decoration:underline}

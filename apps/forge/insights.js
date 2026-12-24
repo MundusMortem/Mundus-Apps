@@ -47,7 +47,7 @@ function muscleMap(W=week(),a=totals(W)){
  else half+=part(0,'M-1 33L-10 31 -19 47 Q-16 60 -1 55Z')+part(9,'M-1 56L-16 57 -12 79 -16 93 -1 104Z')+part(9,'M-1 57H-9V68H-1ZM-1 69H-9V79H-1ZM-1 80H-9L-1 96Z')
  return `<g transform="translate(${back?161:53} 4)"><ellipse cy="14" rx="10" ry="13" fill="#706c78"/><path d="M-6 22H6V38H-6Z" fill="#56525e"/>${half}<g transform="scale(-1 1)">${half}</g></g>`
  }
- return `<section><div class="between"><h2>Muscle map</h2>${btn('Details','mapBreakdown()','link')}</div>${pick('mapSelect','View',['Weekly sets','Training frequency','Time since training','Remaining work'],mapMode,'mapMode=+this.value;render()')}
+ return `<section><div class="between"><h2>Muscle map</h2>${btn('Details','mapBreakdown()','link')}</div>${btn('Muscle coverage','openAtlas()','full')}${pick('mapSelect','View',['Weekly sets','Training frequency','Time since training','Remaining work'],mapMode,'mapMode=+this.value;render()')}
  <svg viewBox="0 0 214 232" class="anatomy" role="img" aria-label="Front and back muscle activity">${figure(false)+figure(true)}<g text-anchor="middle" fill="#b9b6be" font-size="10"><text x="53" y="230">Front</text><text x="161" y="230">Back</text></g></svg>
  ${countingSwitch()}<small>${basis()} · ${W.includes(d.active)?'Includes logged sets in the active workout.':d.active?'Active workout started outside this week.':'Monday–Sunday.'}</small>
  <p>${['Red shows partial progress. Green meets the target. Details shows credit by exercise.','Green means two or more training days this week.','Green marks 48+ hours since training. This is a time estimate, not a recovery measurement.','Brighter red means more work remaining. PT replaces the calf target when enabled.'][mapMode]} Purple marks exclusions.</p>

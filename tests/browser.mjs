@@ -55,6 +55,13 @@ try {
       });
       console.log('Forge layout',width,name,JSON.stringify(layout));
     }
+    await click('Library');
+    await click('Muscle coverage');
+    await page.locator('#atlasFind').fill('soleus');
+    await page.locator('.muscleRow').first().click();
+    await page.getByRole('dialog',{name:'Soleus',exact:true}).waitFor();
+    assert.equal(await page.locator('#modal').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
+    await click('Close');
     await click('Plan');
     await page.getByText('Timer sounds',{exact:true}).click();
     await click('Test go');

@@ -135,7 +135,7 @@ function inventory(){
 // Recovery uses movement anatomy even when secondary volume credit is disabled.
 function involved(x){
  let weights=rule(x).weights
- return muscles.map((_,i)=>i).filter(i=>i===x.m||x.other.includes(i)||weights?.[i]>0)
+ return muscles.map((_,i)=>i).filter(i=>i===x.m||x.other.includes(i)||baseDose(x,i)>=.5||weights?.[i]>=.5)
 }
 function timers(h,now=Date.now()){
  let locks=muscles.map(()=>0),last=null,events=[]
