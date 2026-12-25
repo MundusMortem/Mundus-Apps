@@ -108,6 +108,7 @@ function fits(x,ids){let req=required(x);return req.length>0&&req.every(id=>ids.
 function equipmentMatch(x){
  if(d.excluded.includes(x.name))return false
  let p=locationProfile()
+ if(p&&noKit(x))return true
  if(p&&!p.itemsGear)return p.gears.includes(x.e)
  return d.gear===0||fits(x,equipped())
 }
@@ -236,12 +237,12 @@ function customMove(name,m){
  return {name,m,other:[],e:gearNames[req[0]]||req[0],requiresGear:req}
 }
 function repeatAvailable(t){
- let items=t.items.filter(eligible)
+ let items=t.items.filter(manualEligible)
  if(!items.length)return say('No matching exercises. Check Plan → Equipment.')
  if(items.length<t.items.length&&!confirm('Skip '+(t.items.length-items.length)+' unavailable exercises for '+gearLabel()+'?'))return
  start(items.map(x=>{
  let y=exercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
- y.sets=x.sets.map(({w,r,warm,kind,side,help,pieces,unloaded,bwPct})=>({w,r,warm,kind,side,help,pieces,unloaded,bwPct,done:false,rir:''}))
+ y.sets=x.sets.map(freshWork)
  return adaptLoads(y)
  }),t.title)
 }

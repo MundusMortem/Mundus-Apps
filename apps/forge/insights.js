@@ -1,4 +1,4 @@
-const allSets=h=>h.items.flatMap(completed),totalWeight=h=>sum(h.items.map(x=>itemWeight(h,x))),totalReps=h=>sum(allSets(h).map(s=>s.r))
+const allSets=h=>h.items.flatMap(completed),totalWeight=h=>sum(h.items.map(x=>itemWeight(h,x))),totalReps=h=>sum(allSets(h).map(s=>s.hold?0:s.r))
 const avg=a=>a.length?+(sum(a)/a.length).toFixed(1):0
 const metric=(label,n)=>`<div><strong>${esc(n)}</strong><small>${label}</small></div>`
 const panel=(title,body)=>`<details><summary>${title}</summary>${body}</details>`
@@ -55,6 +55,7 @@ function muscleMap(W=week(),a=totals(W)){
  <div class="maplist">${muscles.map((m,i)=>`<div><i style="background:${data[i]}"></i>${m} <b>${[ptProtect({m:i})?a[i]+' · PT':a[i]+'/'+d.targets[i],freq[i]+'d',rest[i]===null?'—':rest[i]+'h',ptProtect({m:i})?'PT':remainingSets(i,a[i])][mapMode]}</b></div>`).join('')}</div></section>`
 }
 function filterReason(s){
+ if(s.hold)return ''
  if(s.r<d.low||s.r>d.high)return 'outside rep range'
  if(d.min&&!(s.pct>=d.min))return s.pct?'below minimum load':'unknown % of max'
  if(d.rir<10&&(s.rir===''||s.rir==null))return 'missing RIR'
@@ -95,6 +96,7 @@ function comparison(){
 }
 function records(i){
  let x=db()[i],hist=d.history.filter(h=>h.items.some(y=>y.name===x.name)),a=past(x),s=a.flatMap(completed),best={},trend=[],bw=d.body[0]?.w
+ if(isHang(x))return '<h3>Dead hang</h3><p>'+s.length+' holds · '+sum(s.map(t=>t.seconds))+' seconds · longest '+Math.max(0,...s.map(t=>t.seconds))+'s</p>'+hist.map(h=>'<p>'+date(h.time)+' · '+h.items.filter(isHang).flatMap(completed).map(t=>t.seconds+'s · '+hangLoad(h,t)).join(' / ')+'</p>').join('')
  for(let t of s)best[t.r]=Math.max(best[t.r]||0,t.w)
  for(let y of a.slice().reverse())trend.push(Math.max(0,...completed(y).filter(t=>t.r<=12).map(estimate)))
  let left=s.filter(t=>t.side===1),right=s.filter(t=>t.side===2)
@@ -143,6 +145,7 @@ function extraProgress(){return character()+analytics()+recoveryReport()+experim
 
 // Effective resistance is for volume only. Keep the logged external load intact.
 function bodyShare(x){
+ if(isHang(x))return 1
  let n=x.name.toLowerCase().replace(/[ -]/g,'')
  if(n.includes('pushup'))return n.includes('knee')?.5:n.includes('incline')?.45:n.includes('decline')?.75:.7
  if(/pullup|chinup|^dip$/.test(n))return 1
@@ -164,7 +167,7 @@ function effectiveWeight(h,x,s){
  let fraction=s.bwPct!=null?s.bwPct/100:bodyShare(x)
  return Math.max(0,(added||0)+weighAt(h,s)*fraction-(s.help||0))
 }
-function itemWeight(h,x){return sum(completed(x).map(s=>effectiveWeight(h,x,s)*s.r))}
+function itemWeight(h,x){return isHang(x)?0:sum(completed(x).map(s=>effectiveWeight(h,x,s)*s.r))}
 function loadText(h,x,s){
  let w=effectiveWeight(h,x,s)
  return s.w?(s.w+(s.pieces>1?' × '+s.pieces:'')+(w!==s.w?' (≈'+(+w.toFixed(1))+' '+d.unit+' net)':'')): (w?'≈'+(+w.toFixed(1))+' '+d.unit+' BW':(bodyShare(x)||s.bwPct?'BW (no prior weigh-in)':'0'))

@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy','practice'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -565,4 +565,49 @@ for(let k of Object.keys(atlas))assert(html.includes('data-muscle="'+k+'"'))
 for(let k of Object.keys({...frontZones,...backZones}))assert(html.includes('data-zone="'+k+'"'))
 d.fraction=false;assert.equal(heatData(0).mg.n,0)
 mapMode=3;assert(!muscleMap().includes('data-zone='))
+`))
+test('Home drill-down finds bodyweight options independently of the equipment shortlist',()=>run(`
+d.gear=5;d.profiles=[{name:'Home',itemsGear:['kb'],loads:{},unit:'lb'}]
+for(let k of Object.keys(atlas))assert(catalog.some(x=>noKit(x)&&manualEligible(x)&&anatomyKey(x).doses[k]),k)
+for(let x of catalog)assert(instructions(x).length>20&&!instructions(x).startsWith('Custom exercise'),x.name)
+assert(listLib('pushups',true).includes('Details for Push-up'))
+inspectMuscle('ps');assert(modal.innerHTML.includes('<b>Push-up</b>'))
+inspectMuscle('pc');assert(modal.innerHTML.includes('<b>Push-up</b>'))
+assert(!manualEligible(db().find(isHang)))
+d.excluded=['Push-up'];inspectMuscle('ps');assert(!modal.innerHTML.includes('<b>Push-up</b>'))
+`))
+test('Split a leg curl, log sides independently and preserve the logged pair when combining',()=>run(`
+let x=exercise(db().find(y=>y.name==='Leg curl'),3)
+for(let s of x.sets){s.w=20;s.r=10}
+start([x]);splitWork(0)
+assert.equal(x.sets.map(s=>s.side).join(''),'121212')
+x.sets[0].w=18;assert.equal(x.sets[1].w,20)
+logSet(0,0);assert(x.sets[0].done);splitWork(0)
+assert.equal(x.sets.map(s=>s.side).join(''),'1200')
+assert(x.sets[0].done&&!x.sets[1].done)
+logSet(0,1);assert.equal(totalWeight(d.active),380)
+assert.equal(totals()[3],2)
+testState(structuredClone(d))
+`))
+test('Dead hangs use 100 percent at time of logging with added load and timed work only',()=>run(`
+let x=exercise(db().find(isHang),1)
+d.body=[{time:Date.now()-10000,w:200},{time:Date.now()+10000,w:300}]
+start([x]);let s=x.sets[0];s.seconds=25
+assert.equal(effectiveWeight(d.active,x,s),200);s.w=15
+assert.equal(schedule([x]).seconds,30)
+runHold(0,0);s.hangStart=Date.now()-26000;holdTick();assert(!s.hangStart)
+logSet(0,0);assert.equal(effectiveWeight(d.active,x,s),215)
+assert.equal(totalWeight(d.active),0);assert.equal(totalReps(d.active),0)
+assert.equal(atlasLog().rows.fg.direct,1);assert.equal(maxFor(x),0)
+assert.equal(freshWork(s).seconds,25)
+testState(structuredClone(d))
+`))
+test('Grip and carpal tunnel PT are separate and timed hangs log actual seconds and load',()=>run(`
+d.ptPlans=[ptPreset(5),ptPreset(6)];d.body=[{time:Date.now()-5000,w:200}]
+assert(!d.ptPlans[1].moves.some(m=>m.hang))
+ptOpen(0,0);$('heldActual').value=14;$('hangExtra').value=12;ptComplete()
+assert.equal(d.ptLog[0].seconds,14);assert.equal(d.ptLog[0].grams,toGrams(12))
+assert.equal(d.ptLog[0].bodyGrams,toGrams(200))
+assert.equal(ptRows()[0].state,'Done')
+testState(structuredClone(d))
 `))

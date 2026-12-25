@@ -166,3 +166,4 @@ body:has(#intro[open]){overflow:hidden}
 .heatMatrix button[hidden],.heatGroup[hidden]{display:none}
 .heatMatrix span{flex:1;font-weight:500;overflow-wrap:anywhere}.heatMatrix b{font-variant-numeric:tabular-nums}
 .heatMatrix i{border-radius:4px;height:22px;width:12px;flex:none}
+.liftEntry{display:flex;align-items:center;gap:6px;border-bottom:1px solid #ffffff15}.liftEntry .libEntry{flex:1;min-width:0;overflow-wrap:anywhere}.liftEntry .link{flex:none}.technique p{line-height:1.55}.technique{margin-bottom:12px}

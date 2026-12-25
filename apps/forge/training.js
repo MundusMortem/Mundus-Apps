@@ -62,7 +62,7 @@ function blockWeek(){
 function lightWeek(){return !!d.deload&&!(blockWeek()%d.block)}
 function allowed(x){return equipmentMatch(x)}
 function creditList(x){
- if(special(x))return []
+ if(detailOnly(x))return []
  let a=[[x.m,1]]
  if(d.fraction)muscles.forEach((_,i)=>{let v=regionDose(x,i);if(i!==x.m&&v>0)a.push([i,v])})
  return a
@@ -97,6 +97,7 @@ function progression(x){
  return {s,reason,bonus,pct}
 }
 function makeExercise(x,n=2){
+ if(isHang(x))return hangExercise(x,n)
  let {s,reason,bonus,pct}=progression(x)
  if(special(x)&&!past(x).length){
  s={...s,w:0,r:10,chooseLoad:x.e!=='Bodyweight',trial:true};pct=0;bonus=0;reason='Set your own load and reps.'
@@ -109,9 +110,9 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapCont
  const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)y.sets.pop();if(y.sets.length)a.push(y)}
  let t=nextTemplate()
  if(t&&!finish){
- for(let x of t.items)if(eligible(x)){
+ for(let x of t.items)if(manualEligible(x)){
  let y=makeExercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
- if((rule(x).mode??d.mode)===7)y.sets=structuredClone(x.sets).map(s=>({...s,done:false}))
+ if(isHang(x)||(rule(x).mode??d.mode)===7||x.sets.some(s=>s.side))y.sets=x.sets.map(freshWork)
  fit(adaptLoads(y))}
  return a}
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
@@ -126,7 +127,7 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapCont
  for(let i of order){
  if(due[i]<=0||left[i]<=0)continue
  let choices=pool.filter(z=>z.m===i&&!used.has(z.name))
- let rank=z=>(rule(z).favorite?20:0)+(past(z).length?4:0)+sum(z.other.map(m=>d.fraction&&due[m]>0?regionDose(z,m):0))-(z.name==='Deadlift'&&a.some(x=>x.m===3)?2:0)
+ let rank=z=>(locationProfile()&&!equipped().includes("bw")&&!noKit(z)?1:0)+(rule(z).favorite?20:0)+(past(z).length?4:0)+sum(z.other.map(m=>d.fraction&&due[m]>0?regionDose(z,m):0))-(z.name==='Deadlift'&&a.some(x=>x.m===3)?2:0)
  if(!choices.length)continue
  let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
  if(lightWeek())n=Math.ceil(n/2)

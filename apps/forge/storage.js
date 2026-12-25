@@ -78,7 +78,7 @@ function sharePlan(){
  let program=structuredClone(Object.fromEntries(programKeys.map(k=>[k,d[k]])))
  for(let c of Object.values(program.rules))delete c.cue
  for(let t of program.templates)for(let x of t.items){
- delete x.note;delete x.reason;x.sets=x.sets.map(({w,r,warm,kind=0,side=0})=>({w,r,warm,kind,side,rir:'',done:false}))}
+ delete x.note;delete x.reason;x.sets=x.sets.map(freshWork)}
  exportFile('forge-program.json',JSON.stringify({program}))
 }
 function safeState(b){

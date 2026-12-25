@@ -56,6 +56,11 @@ try {
       console.log('Forge layout',width,name,JSON.stringify(layout));
     }
     await click('Library');
+    await page.locator('#find').fill('pushups');
+    await click('How to do Push-up');
+    await page.locator('#modal .technique').waitFor();
+    await click('Close');
+    await page.locator('#find').fill('');
     await click('Muscle coverage');
     await page.locator('#atlasFind').fill('soleus');
     await page.locator('.muscleRow').first().click();
@@ -133,6 +138,15 @@ try {
     await page.getByText('Trial · 50 lb · including bar',{exact:true}).first().waitFor();
     await click('Start workout →');
     assert.equal(await page.getByLabel('Weight 1',{exact:true}).first().inputValue(),'50');
+    const firstLift=page.locator('#exercise0');
+    await firstLift.getByRole('button',{name:'How to',exact:true}).click();
+    await page.locator('#modal .technique').waitFor();
+    await click('Close');
+    const rowCount=await firstLift.locator('.logAction').count();
+    await firstLift.getByRole('button',{name:'Split L / R'}).click();
+    assert.equal(await firstLift.locator('.logAction').count(),rowCount*2);
+    await firstLift.getByRole('button',{name:'Combine sides'}).click();
+    assert.equal(await firstLift.locator('.logAction').count(),rowCount);
     await page.getByLabel('Weight 1',{exact:true}).first().fill('190');
     await click('Starting weights');
     await page.locator('#startMass').fill('160');

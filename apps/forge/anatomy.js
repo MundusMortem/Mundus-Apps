@@ -155,7 +155,7 @@ for(let p of anatomyProfiles.values()){
  p.search=Object.keys(p.doses).map(k=>atlas[k].name).join(' ')
 }
 function baseDose(x,i){
- if(special(x))return 0
+ if(detailOnly(x))return 0
  if(i===x.m)return 1
  let p=anatomyKey(x)
  if(!p)return x.other.includes(i)?.5:0
@@ -175,7 +175,7 @@ function atlasLog(days=0){
  if(!(h.time>=from&&h.time<=Date.now()))continue
  for(let x of h.items){
  let n=countedWork(x);if(!n)continue
- lifts+=n;if(!special(x))trained.add(x.m)
+ lifts+=n;if(!detailOnly(x))trained.add(x.m)
  for(let [key,v] of detailsFor(x)){
  let r=rows[key]
  r[v===1?'direct':v===.5?'half':'quarter']+=n*v
@@ -238,7 +238,7 @@ function doseCard(x){
  return names.length?'<p><b>'+doseLabel(v)+' · '+(v===1?'Direct':v===.5?'Assisting':'Minor')+'</b><small>'+names.join(' · ')+'</small></p>':''
  }).join('')
  let support=anatomyKey(x)?.support
- return '<div class="doseCard"><b>Per work set</b><p>'+ (special(x)?'Tracked in muscle detail only':creditList(x).map(([i,v])=>muscles[i]+' '+doseLabel(v)).join(' · '))+'</p>'+
+ return '<div class="doseCard"><b>Per work set</b><p>'+ (detailOnly(x)?'Tracked in muscle detail only':creditList(x).map(([i,v])=>muscles[i]+' '+doseLabel(v)).join(' · '))+'</p>'+
  (sections||'<small>Custom lift · only group credit is available.</small>')+
  (support?'<small>Unscored · '+esc(support)+'</small>':'')+
  '<small>'+anatomyNotes(x)+'</small><small>Forge estimates · muscles overlap. Group overrides affect targets only.</small></div>'
@@ -281,15 +281,17 @@ function paintAtlas(){
 }
 function inspectMuscle(k,context=''){
  let r=atlasLog(atlasRange).rows[k]
- let options=db().map((x,i)=>({x,i,v:anatomyKey(x)?.doses[k]})).filter(o=>o.v&&(d.fraction||o.v===1)&&eligible(o.x)).sort((a,b)=>b.v-a.v||Number(rule(b.x).favorite)-Number(rule(a.x).favorite))
- let top=options.slice(0,6)
+ let options=db().map((x,i)=>({x,i,v:anatomyKey(x)?.doses[k]})).filter(o=>o.v&&(d.fraction||o.v===1)&&manualEligible(o.x)).sort((a,b)=>b.v-a.v||Number(rule(b.x).favorite)-Number(rule(a.x).favorite))
+ let cards=list=>list.map(({x,i,v})=>'<article><b>'+esc(x.name)+'</b><small>'+doseLabel(v)+' per set · '+esc(gearText(x))+'</small><details><summary>How to</summary>'+formCard(x)+'</details><div class="row">'+btn('View exercise','detail('+i+')','link')+(d.active?btn('Add to session','addAnatomyLift('+i+')'):'')+'</div></article>').join('')
+ let home=options.filter(o=>noKit(o.x)),gear=options.filter(o=>!noKit(o.x))
+ let group=(list,title)=>list.length?'<h3>'+title+' · '+list.length+'</h3>'+cards(list.slice(0,3))+(list.length>3?panel('Show '+(list.length-3)+' more · '+title,cards(list.slice(3))):''):''
  popup(atlas[k].name,btn('‹ Muscle coverage','openAtlas()','link')+(context?'<p>'+esc(context)+'</p>':'')+'<h3>'+r.total+' estimated sets · '+(atlasRange===-1?'all history':atlasRange?'last '+atlasRange+' days':'this week')+'</h3><p>'+r.direct+' direct + '+r.half+' assisting + '+r.quarter+' minor</p>'+
  (r.entries.length?panel('See contributing sets',r.entries.map(z=>'<p>'+date(z.time)+(z.active?' · active':'')+' · '+esc(z.name)+'<small>'+z.n+' × '+doseLabel(z.v)+' = '+z.n*z.v+'</small></p>').join('')):'<p>No credited sets for this period. This alone does not mean that you need extra work.</p>')+
- '<h3>Options at '+esc(gearLabel())+'</h3>'+ (top.map(({x,i,v})=>'<article><b>'+esc(x.name)+'</b><small>'+doseLabel(v)+' per set · '+esc(gearText(x))+'</small><div class="row">'+btn('View exercise','detail('+i+')','link')+(d.active?btn('Add to session','addAnatomyLift('+i+')'):'')+'</div></article>').join('')||'<p>No match with current equipment, credit mode, exclusions and PT settings.</p>')+atlasHelp())
+ (options.length?group(home,'No equipment')+group(gear,esc(gearLabel())):'<p>No match with current equipment, credit mode, exclusions and PT settings.</p>')+atlasHelp())
 }
 function addAnatomyLift(i){
  let x=db()[i]
- if(!d.active||!eligible(x))return
+ if(!d.active||!manualEligible(x))return
  if(d.active.items.some(y=>y.name===x.name))return alert('This exercise is already in your workout.')
  let y=exercise(x,1);y.sets=y.sets.slice(0,1)
  let added=Math.ceil((schedule([...d.active.items,y],d.active).seconds-schedule(d.active.items,d.active).seconds)/60)

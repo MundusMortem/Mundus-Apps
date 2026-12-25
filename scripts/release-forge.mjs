@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {join} from 'node:path'
-const release='18'
+const release='19'
 const root=process.argv[2]||fileURLToPath(new URL('../apps/forge/',import.meta.url))
 const read=name=>readFileSync(join(root,name),'utf8')
 const index=read('index.html')

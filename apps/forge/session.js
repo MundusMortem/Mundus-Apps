@@ -171,7 +171,7 @@ function workSeconds(x){
 // Simulate a rotating circuit and straight sets. Setup can happen during rest.
 function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null,switchDelay=stationSeconds()){
  let initial=muscles.map((_,i)=>Math.max(0,Math.ceil(((state?.locks[i]||0)-now)/1000)))
- let jobs=items.map((x,i)=>({i,x,ms:involved(x),work:workSeconds(x),sets:x.sets.filter(s=>!s.done).map(s=>({rest:restFor(x,s),work:s.seconds||0}))})).filter(j=>j.sets.length)
+ let jobs=items.map((x,i)=>({i,x,ms:involved(x),work:workSeconds(x),sets:x.sets.filter(s=>!s.done).map(s=>({rest:restFor(x,s),work:s.hold?s.seconds+5:s.seconds||0}))})).filter(j=>j.sets.length)
  let previous=state?.last?.i??-1
  function simulate(auto){
  let ready=initial.slice(),t=0,idle=0,setup=0,prev=previous,order=[],left=jobs.map(j=>j.sets.length)
@@ -211,7 +211,7 @@ function updateRecovery(h,now=Date.now()){
  let chosen=manual.find(z=>ready(z.i)&&candidates.slice(0,circuitSize()).includes(z.i))
  next=chosen?.i??candidates[0]
  let tip=$('rotateNext'),name=$('focusName')
- if(name)name.textContent=next==null?'No eligible sets left':h.items[next].name+' · Set '+(1+h.items[next].sets.findIndex(s=>!s.done))
+ if(name)name.textContent=next==null?'No eligible sets left':h.items[next].name+' · Set '+(1+h.items[next].sets.findIndex(s=>!s.done))+' · '+(sides[h.items[next].sets.find(s=>!s.done)?.side]||'')
  if(tip){
  tip.hidden=next===undefined
  if(next!==undefined){
