@@ -313,7 +313,7 @@ try {
     await slider.press('ArrowRight')
     assert.equal(await slider.inputValue(),'3')
     await first.getByRole('button',{name:'Today',exact:true}).click()
-    await first.locator('#rotationPreview summary').click()
+    await first.locator('#rotationPreview > summary').click()
     await first.locator('#rotationPreview').getByRole('button',{name:'Pin',exact:true}).first().click()
     const names=()=>first.evaluate(()=>generate().map(x=>x.name))
     const initial=await names()
@@ -330,6 +330,20 @@ try {
     await first.locator('#blockSize').fill('9')
     await first.getByRole('slider',{name:'Session budget'}).press('ArrowRight')
     assert.equal(await first.locator('#blockSize').inputValue(),'9')
+    await first.evaluate(()=>{
+      d.gear=0;d.body=[{time:Date.now()-60000,w:200}];d.unit='lb'
+      start([exercise(db().find(isHang),1)],'Grip day')
+    })
+    await first.getByLabel('Extra lb',{exact:true}).fill('15')
+    await first.getByLabel('Seconds',{exact:true}).fill('24')
+    await first.getByRole('button',{name:'Start timer',exact:true}).first().click()
+    await first.evaluate(()=>{d.active.items[0].sets[0].hangStart=Date.now()-25000;holdTick()})
+    await first.getByRole('button',{name:'Log Dead hang set 1',exact:true}).click()
+    await first.getByRole('button',{name:'Finish',exact:true}).click()
+    await first.getByRole('button',{name:'Save workout',exact:true}).click()
+    await first.reload()
+    assert.equal(await first.evaluate(()=>d.history[0].items[0].sets[0].seconds),24)
+    assert.equal(await first.evaluate(()=>totalWeight(d.history[0])),0)
     await first.close()
     assert.deepEqual(errors,[]);
     await page.close();
