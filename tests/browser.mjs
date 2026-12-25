@@ -344,6 +344,17 @@ try {
     await first.reload()
     assert.equal(await first.evaluate(()=>d.history[0].items[0].sets[0].seconds),24)
     assert.equal(await first.evaluate(()=>totalWeight(d.history[0])),0)
+    await first.getByRole('button',{name:'Plan',exact:true}).click()
+    await first.getByRole('button',{name:'+ Routine',exact:true}).click()
+    await first.getByRole('button',{name:'Grip strength · dead hang',exact:true}).click()
+    await first.getByRole('button',{name:'Add to rotation',exact:true}).click()
+    await first.getByRole('button',{name:'Today',exact:true}).click()
+    await first.getByRole('button',{name:'Start PT',exact:true}).first().click()
+    await first.locator('#heldActual').fill('17')
+    await first.locator('#hangExtra').fill('5')
+    await first.getByRole('button',{name:'Log completed round',exact:true}).click()
+    assert.equal(await first.evaluate(()=>d.ptLog[0].seconds),17)
+    assert.equal(await first.evaluate(()=>d.history[0].items[0].sets[0].seconds),24)
     await first.close()
     assert.deepEqual(errors,[]);
     await page.close();
