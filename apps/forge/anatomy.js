@@ -169,7 +169,7 @@ function regionsUsed(x){
 function countedWork(x){return completed(x).filter(s=>!d.filterTargets||qualifies(s)).length}
 function atlasLog(days=0){
  let rows=Object.fromEntries(Object.keys(atlas).map(k=>[k,{direct:0,half:0,quarter:0,total:0,entries:[]}]))
- let from=days?+new Date(shiftDate(today(),1-days)+'T00:00:00'):startWeek()
+ let from=days===-1?0:days?+new Date(shiftDate(today(),1-days)+'T00:00:00'):startWeek()
  let trained=new Set(),lifts=0
  for(let h of (d.active?[d.active,...d.history]:d.history)){
  if(!(h.time>=from&&h.time<=Date.now()))continue
@@ -260,7 +260,7 @@ function atlasHelp(){
 }
 let atlasRange=0,atlasView=0
 function openAtlas(){
- popup('Muscle coverage',`<div class="row">${pick('atlasPeriod','Period',['This week','Last 14 days','Last 28 days'],[0,14,28].indexOf(atlasRange),'atlasRange=[0,14,28][+this.value];paintAtlas()')}${pick('atlasMode','Show',['All muscles','No direct work','No credit','Direct work'],atlasView,'atlasView=+this.value;paintAtlas()')}</div>
+ popup('Muscle coverage',`<div class="row">${pick('atlasPeriod','Period',['This week','Last 14 days','Last 28 days','All history'],[0,14,28,-1].indexOf(atlasRange),'atlasRange=[0,14,28,-1][+this.value];paintAtlas()')}${pick('atlasMode','Show',['All muscles','No direct work','No credit','Direct work'],atlasView,'atlasView=+this.value;paintAtlas()')}</div>
  <label>Find a muscle<input id="atlasFind" type="search" placeholder="Try soleus or deltoid" oninput="paintAtlas()"></label>
  <div id="atlasList"></div>${atlasHelp()}`)
  paintAtlas()
@@ -279,11 +279,11 @@ function paintAtlas(){
  }
  $('atlasList').innerHTML='<p>'+lifts+' work sets · '+shown+' muscles / regions</p><small>'+basis()+' · '+(d.fraction?'Includes indirect work':'Direct only')+' · PT and warm-ups excluded. Tap a row for exercises.</small>'+(out||'<p>No matching muscles.</p>')
 }
-function inspectMuscle(k){
+function inspectMuscle(k,context=''){
  let r=atlasLog(atlasRange).rows[k]
  let options=db().map((x,i)=>({x,i,v:anatomyKey(x)?.doses[k]})).filter(o=>o.v&&(d.fraction||o.v===1)&&eligible(o.x)).sort((a,b)=>b.v-a.v||Number(rule(b.x).favorite)-Number(rule(a.x).favorite))
  let top=options.slice(0,6)
- popup(atlas[k].name,btn('‹ Muscle coverage','openAtlas()','link')+'<h3>'+r.total+' estimated sets · '+(atlasRange?'last '+atlasRange+' days':'this week')+'</h3><p>'+r.direct+' direct + '+r.half+' assisting + '+r.quarter+' minor</p>'+
+ popup(atlas[k].name,btn('‹ Muscle coverage','openAtlas()','link')+(context?'<p>'+esc(context)+'</p>':'')+'<h3>'+r.total+' estimated sets · '+(atlasRange===-1?'all history':atlasRange?'last '+atlasRange+' days':'this week')+'</h3><p>'+r.direct+' direct + '+r.half+' assisting + '+r.quarter+' minor</p>'+
  (r.entries.length?panel('See contributing sets',r.entries.map(z=>'<p>'+date(z.time)+(z.active?' · active':'')+' · '+esc(z.name)+'<small>'+z.n+' × '+doseLabel(z.v)+' = '+z.n*z.v+'</small></p>').join('')):'<p>No credited sets for this period. This alone does not mean that you need extra work.</p>')+
  '<h3>Options at '+esc(gearLabel())+'</h3>'+ (top.map(({x,i,v})=>'<article><b>'+esc(x.name)+'</b><small>'+doseLabel(v)+' per set · '+esc(gearText(x))+'</small><div class="row">'+btn('View exercise','detail('+i+')','link')+(d.active?btn('Add to session','addAnatomyLift('+i+')'):'')+'</div></article>').join('')||'<p>No match with current equipment, credit mode, exclusions and PT settings.</p>')+atlasHelp())
 }

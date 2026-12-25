@@ -48,9 +48,10 @@ function muscleMap(W=week(),a=totals(W)){
  return `<g transform="translate(${back?161:53} 4)"><ellipse cy="14" rx="10" ry="13" fill="#706c78"/><path d="M-6 22H6V38H-6Z" fill="#56525e"/>${half}<g transform="scale(-1 1)">${half}</g></g>`
  }
  return `<section><div class="between"><h2>Muscle map</h2>${btn('Details','mapBreakdown()','link')}</div>${btn('Muscle coverage','openAtlas()','full')}${pick('mapSelect','View',['Weekly sets','Training frequency','Time since training','Remaining work'],mapMode,'mapMode=+this.value;render()')}
- <svg viewBox="0 0 214 232" class="anatomy" role="img" aria-label="Front and back muscle activity">${figure(false)+figure(true)}<g text-anchor="middle" fill="#b9b6be" font-size="10"><text x="53" y="230">Front</text><text x="161" y="230">Back</text></g></svg>
- ${countingSwitch()}<small>${basis()} · ${W.includes(d.active)?'Includes logged sets in the active workout.':d.active?'Active workout started outside this week.':'Monday–Sunday.'}</small>
- <p>${['Red shows partial progress. Green meets the target. Details shows credit by exercise.','Green means two or more training days this week.','Green marks 48+ hours since training. This is a time estimate, not a recovery measurement.','Brighter red means more work remaining. PT replaces the calf target when enabled.'][mapMode]} Purple marks exclusions.</p>
+ ${mapMode===3?'<small>Remaining work uses your ten group targets.</small>':pick('heatDepth','Detail',['Individual muscles','Target groups'],Number(heatGroups),'heatGroups=!!+this.value;render()')}
+ ${mapMode!==3&&!heatGroups?detailHeat():`<svg viewBox="0 0 214 232" class="anatomy" role="img" aria-label="Front and back muscle activity">${figure(false)+figure(true)}<g text-anchor="middle" fill="#b9b6be" font-size="10"><text x="53" y="230">Front</text><text x="161" y="230">Back</text></g></svg>`}
+  ${countingSwitch()}<small>${basis()} · ${W.includes(d.active)?'Includes logged sets in the active workout.':d.active?'Active workout started outside this week.':'Monday–Sunday.'}</small>
+ <h3>Target groups</h3><p>${['Red shows partial progress. Green meets the target. Details shows credit by exercise.','Green means two or more training days this week.','Green marks 48+ hours since training. This is a time estimate, not a recovery measurement.','Brighter red means more work remaining. PT replaces the calf target when enabled.'][mapMode]} Purple marks exclusions.</p>
  <div class="maplist">${muscles.map((m,i)=>`<div><i style="background:${data[i]}"></i>${m} <b>${[ptProtect({m:i})?a[i]+' · PT':a[i]+'/'+d.targets[i],freq[i]+'d',rest[i]===null?'—':rest[i]+'h',ptProtect({m:i})?'PT':remainingSets(i,a[i])][mapMode]}</b></div>`).join('')}</div></section>`
 }
 function filterReason(s){
@@ -175,4 +176,117 @@ function bodyHint(h,x){
  let pct=s.bwPct??Math.round(bodyShare(x)*100)
  if(!pct)return '<small>For unloaded movements, set a body weight percentage by tapping the set number.</small>'
  return '<small>0 '+d.unit+' · '+pct+'% body weight · '+(weighAt(h,s)?'≈'+(+effectiveWeight(h,x,s).toFixed(1))+' '+d.unit+' per rep':'Log a weigh-in under Progress → Measurements')+' · Tap a set number to adjust</small>'
+}
+
+// Each half is mirrored. The log records the movement, not a side.
+const frontZones={
+ pc:'M1 39L14 38L24 45L22 49Q10 45 1 47Z',
+ ps:'M1 47Q11 45 23 50Q21 64 2 60Z',
+ da:'M15 37Q31 35 30 55L24 48Z',
+ dm:'M22 37Q38 38 35 60L29 55Q31 44 22 37Z',
+ bi:'M24 50Q35 60 30 78L26 81Q20 70 24 50Z',
+ br:'M32 57L35 60Q37 78 30 82Z',
+ bra:'M35 78Q45 83 46 112L42 108L32 83Z',
+ wf:'M27 83L33 83L43 112L39 114Q28 98 27 83Z',
+ sa:'M11 60L22 55L19 63L12 66L20 64L18 70L11 72Z',
+ ra:'M1 62L10 62L10 72L1 72Z M1 73H10V82H1Z M1 83H10L9 92H1Z M1 93H9L3 111H1Z',
+ eo:'M11 73L18 70Q15 83 21 96L7 104L11 89Z',
+ tf:'M21 97Q27 104 24 123L16 103Z',
+ al:'M2 115L13 105L6 141Z',
+ gr:'M2 121L6 143L3 156Z',
+ rf:'M14 105Q28 132 13 162Q6 132 14 105Z',
+ vl:'M20 114Q32 137 20 164L15 167Q22 142 20 114Z',
+ vm:'M8 133Q5 149 3 157Q4 170 12 164Z',
+ ti:'M17 177Q23 195 15 233L11 231Z',
+ fl:'M19 179Q27 196 18 216L16 227Q22 190 19 179Z',
+ mg:'M5 177Q0 196 7 205L9 186Z',
+ so:'M5 202L10 207L9 227Z'
+}
+const backZones={
+ tu:'M1 25L8 27Q10 34 23 37L12 44L1 45Z',
+ tt:'M1 46L13 44L9 58L1 60Z',
+ tl:'M1 61L11 57L1 80Z',
+ dp:'M15 43Q29 31 31 56L25 51Z',
+ dm:'M23 37Q37 39 35 59L30 55Q30 42 23 37Z',
+ inf:'M14 45L24 50L10 56Z',
+ tm:'M11 56L24 51L22 55L13 59Z',
+ ter:'M12 60L22 56L21 62L15 65Z',
+ lat:'M11 59L15 66L22 62Q15 79 17 89L6 94L5 77Z',
+ es:'M1 82L5 71L6 95L1 103Z',
+ long:'M23 52L29 56L29 77Q21 69 23 52Z',
+ latT:'M29 56L35 60L36 77L30 71Z',
+ med:'M25 73L29 78L31 73L34 81L28 81Z',
+ we:'M28 83L36 80Q45 88 46 112L40 114Z',
+ gm:'M5 96L18 90Q24 95 24 105Q17 97 5 101Z',
+ gx:'M1 107Q12 94 24 106Q27 122 14 124L2 122Z',
+ am:'M2 123L8 125L3 151Z',
+ bl:'M14 125L24 119Q29 139 18 169L14 151Z',
+ st:'M9 125L13 125L13 150L5 169Z',
+ sm:'M3 155L8 132L5 165Z',
+ mg:'M10 175Q-1 178 5 206Q13 207 12 187Z',
+ lg:'M13 176Q24 176 21 201Q14 205 13 192Z',
+ so:'M5 207L12 204L14 195L20 203L14 226L9 226Z'
+}
+function heatFigure(back,cells){
+ let zones=back?backZones:frontZones
+ let half='<path fill="#383741" d="M0 25H8L9 33L23 38L34 49L36 80L46 110L52 120L51 131L45 133L39 120L39 114L27 91L24 77L22 59L17 79L25 111L24 145L19 170L22 197L15 232L22 243L21 248L7 248L7 233L3 195L4 165L0 116Z"/>'
+ for(let [k,path] of Object.entries(zones)){
+ let c=cells[k]
+ half+='<path data-zone="'+k+'" onclick="heatDetail(\''+k+'\')" fill="'+c.color+'" d="'+path+'"><title>'+atlas[k].name+' · '+c.label+'</title></path>'
+ }
+ return '<svg viewBox="-56 0 112 252" role="img" aria-label="'+(back?'Back':'Front')+' muscle heat map"><path fill="#565361" d="M-11 14Q-13 1 0 1Q13 1 11 14L9 23L4 29H-4L-9 23Z"/><g stroke="#16151d" stroke-width=".9" stroke-linejoin="round">'+half+'<g transform="scale(-1 1)">'+half+'</g></g></svg>'
+}
+let heatSide=0,heatGroups=false
+function heatDetail(k){
+ atlasRange=mapMode===2?-1:0
+ let c=heatData(mapMode)[k]
+ inspectMuscle(k, ['','This week · '+c.label+' trained',c.n===null?'No logged training':c.label+' since last session'][mapMode])
+}
+function heatTint(t){
+ return 'hsl('+Math.round(330+78*t)+' 92% '+(44+22*t).toFixed(1)+'%)'
+}
+function heatData(mode){
+ let rows=atlasLog(mode===2?-1:0).rows,now=Date.now(),cells={}
+ for(let [k,r] of Object.entries(rows)){
+ let days=new Set(r.entries.map(e=>localDate(e.time))).size
+ let last=r.entries.reduce((t,e)=>Math.max(t,e.time),0)
+ let hours=last?Math.floor((now-last)/3600000):null
+ let n=[r.total,days,hours][mode]
+ let label=mode===2?(hours===null?'—':hours+'h'):mode===1?days+'d':String(n)
+ let color='#494853'
+ if(last){
+ let t=mode===2?1-Math.min(1,hours/96):mode===1?(Math.min(5,n)-1)/4:n<=3?(n-.25)/5.5:.5+(Math.min(n,12)-3)/18
+ color=heatTint(t)
+ }
+ cells[k]={color,label,n,direct:r.direct}
+ }
+ return cells
+}
+function detailHeat(){
+ let cells=heatData(mapMode),out='',rows='',count=0
+ for(let {title,keys} of atlasGroups){
+ let group=''
+ for(let k of keys){
+ let c=cells[k],name=atlas[k].name
+ if(c.n!==null&&(mapMode===2||c.n>0))count++
+ group+='<button data-muscle="'+k+'" onclick="heatDetail(\''+k+'\')"><i style="background:'+c.color+'"></i><span>'+name+'</span><b>'+c.label+'</b></button>'
+ }
+ rows+='<div class="heatGroup"><h3>'+title+'</h3>'+group+'</div>'
+ }
+ let unit=['Estimated sets this week','Training days this week','Hours since last session'][mapMode]
+ let scale=[['¼','3','12+'],['1d','3d','5d+'],['96h+','48h','0h']][mapMode]
+ for(let i=1;i<=2;i++)if(!heatSide||heatSide===i)out+='<div>'+heatFigure(i===2,cells)+(i===1?'Front':'Back')+'</div>'
+ return '<div class="heatBody"><div class="heatSwitch">'+['Both','Front','Back'].map((t,i)=>'<button aria-pressed="'+(heatSide===i)+'" onclick="heatSide='+i+';render()">'+t+'</button>').join('')+'</div><div class="heatFigures">'+out+'</div><div class="heatUnit">'+unit+'<b>'+count+' / '+Object.keys(cells).length+' credited</b></div><div class="heatRamp" style="background:linear-gradient(90deg,'+[0,.25,.5,.75,1].map(heatTint).join(',')+')"></div><div class="heatTicks">'+scale.map(t=>'<span>'+t+'</span>').join('')+'</div><small>Gray · no credit or unmapped area. '+(mapMode===2?'Brighter means more recent. ':mapMode===0?'Colors cap at 12 sets. ':'')+' Tap a region for its logged sets. Both sides show the same estimate.</small><details class="heatMatrix"><summary>All muscles &amp; deep layers ('+Object.keys(cells).length+')</summary><input type="search" aria-label="Filter muscle map" placeholder="Find a muscle or region" oninput="filterHeat(this)"><small hidden>No matching muscles.</small>'+rows+'</details></div>'
+}
+function filterHeat(input){
+ let n=0
+ for(let group of input.parentElement.querySelectorAll('.heatGroup')){
+ let shown=0
+ for(let b of group.querySelectorAll('button')){
+ b.hidden=!(group.firstElementChild.textContent+' '+b.textContent).toLowerCase().includes(input.value.trim().toLowerCase())
+ if(!b.hidden)shown++
+ }
+ group.hidden=!shown;n+=shown
+ }
+ input.nextElementSibling.hidden=!!n
 }

@@ -550,3 +550,19 @@ d.excluded=['Leg press','Leg extension']
 assert(buildPlan(false,120).every(x=>!d.excluded.includes(x.name)))
 d.gear=-1;assert(buildPlan(false,120).every(x=>fits(x,['kb'])))
 `))
+test('Muscle heat uses precise credit, day counts, recency and a complete deep layer',()=>run(`
+const logged=(name,n)=>({...catalog.find(x=>x.name===name),sets:Array.from({length:n},()=>({done:true,r:10,w:0}))})
+d.active={time:Date.now(),items:[logged('Push-up',3),logged('Seated calf raise',1)]}
+d.history=[{time:Date.now(),items:[logged('Cable fly',1)]},{time:Date.now()-30*86400000,items:[logged('Leg curl',3)]}]
+let a=heatData(0)
+assert.equal(a.ps.n,4);assert.equal(a.pc.n,2);assert.equal(a.da.n,1.75)
+assert.equal(a.so.n,1);assert.equal(a.mg.n,.25)
+assert.notEqual(a.mg.color,a.so.color);assert.equal(a.bs.n,0)
+assert.equal(heatData(1).ps.n,1);assert.equal(heatData(2).bs.n,720)
+assert.equal(heatData(2).ti.n,null)
+let html=muscleMap()
+for(let k of Object.keys(atlas))assert(html.includes('data-muscle="'+k+'"'))
+for(let k of Object.keys({...frontZones,...backZones}))assert(html.includes('data-zone="'+k+'"'))
+d.fraction=false;assert.equal(heatData(0).mg.n,0)
+mapMode=3;assert(!muscleMap().includes('data-zone='))
+`))
