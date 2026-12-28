@@ -661,7 +661,7 @@ let y=exercise(x);assert.equal(y.sets[0].w,70);assert.match(y.reason,/Push-up/)
 for(let t of y.sets)Object.assign(t,{w:55,r:17,done:true,rir:2})
 d.history.unshift({time,items:[y],minutes:10,cardio:[]})
 assert.equal(maxFor(x),0);assert.match(repRecord(x),/17 × 55/)
-let z=exercise(x);assert.equal(z.sets[0].w,55);assert.equal(z.sets.length,3)
+let z=exercise(x);assert.equal(z.sets[0].w,60);assert.equal(z.sets.length,2);assert.equal(z.sets[0].r,6)
 for(let t of y.sets)t.r=4
 assert.equal(exercise(x).sets[0].r,5)
 y.sets[0].rir=0;assert.equal(exercise(x).sets.length,1)
@@ -675,4 +675,55 @@ for(let minutes of [3,7,15,30,45]){
  assert(sessionMinutes(a)<=minutes)
  for(let x of a)assert(bundles(x.sets).every(completeBundle))
 }
+`))
+test('Auto carries 12/12/15 into the next session and prioritizes a real available load',()=>run(`
+let x=catalog.find(t=>t.name==='Push-up')
+d.rules[x.name]={pinned:true};d.gear=1;d.body=[{time:Date.now()-60000,w:200}]
+let y=exercise(x,3)
+start([y]);[12,12,15].forEach((r,j)=>{y.sets[j].r=r;logSet(0,j)})
+$('lengthField').value=10;commit()
+let next=()=>generate().find(t=>t.name===x.name)
+let a=next()
+assert.equal(repPreview(a),'13 / 12 / 15')
+assert(preview([a]).includes('Last 12/12/15'))
+assert(a.sets.every(s=>s.w===0))
+d.gear=5;d.profiles=[{name:'Home',itemsGear:['vest'],unit:'lb',loads:{vest:[5,10,25]}}]
+let b=next()
+assert.equal(repPreview(b),'3 × 6')
+assert(b.sets.every(s=>s.w===10))
+assert.equal(effectiveWeight({time:Date.now()},b,b.sets[0]),150)
+d.profiles[0].loads.vest=[25]
+assert.equal(repPreview(next()),'13 / 12 / 15')
+d.profiles[0].loads.vest=[5,10];d.targets[0]=5;assert.equal(plannedCount(next()),2)
+d.targets[0]=6;d.history[0].items[0].sets[1].rir=0
+assert.equal(repPreview(next()),'12 / 12 / 15')
+assert(d.history[0].items[0].sets.every(s=>s.w===0))
+`))
+test('Every rep exercise checks over-range progress in strength and growth without changing goals or inventing equipment',()=>run(`
+for(let g of [0,1])for(let x of catalog){
+ d.history=[];d.goal=g
+ let k=resistanceKind(x)
+ if(k==='hold'){assert(exercise(x).sets[0].hold);continue}
+ let y=exercise(x,3),w=['vest','band','reps','assistance'].includes(k)?0:100
+ for(let t of y.sets)Object.assign(t,{w,r:15,done:true})
+ d.history=[{time:Date.now(),items:[y],minutes:20,cardio:[]}]
+ let z=makeExercise(x,2,true),first=z.sets[0]
+ assert(z.over,x.name);assert.equal(plannedCount(z),3,x.name)
+ assert.equal(first.intent,g)
+ if(first.w>w){assert(first.r===goalspec[g][1]);if(w)assert(first.w<=110)}
+ else assert.equal(first.r,16,x.name)
+ if(['band','reps','assistance'].includes(k))assert.equal(first.w,0)
+}
+`))
+test('Progression respects kg stacks, paired sides, explicit overrides, light weeks and power limits',()=>run(`
+let x=catalog.find(t=>t.name==='Leg extension');d.rules[x.name]={sides:true}
+let y=exercise(x,3);for(let t of y.sets)Object.assign(t,{r:15,w:50,done:true})
+d.history=[{items:[y],time:Date.now(),minutes:20,cardio:[]}]
+d.gear=5;d.profiles=[{unit:'kg',name:'Gym',itemsGear:['ext'],loads:{machine:[24,26]}}]
+let z=makeExercise(x,2,true)
+assert.equal(z.sets.length,6);assert(z.sets.every(t=>t.w===52.91))
+d.mode=7;assert(!exercise(x).over)
+d.mode=0;d.deload=1;d.block=1;assert(!exercise(x).over)
+d.deload=0;d.goal=2;for(let t of y.sets)t.intent=2
+d.records[x.name]=140;assert(exercise(x).sets.every(s=>s.w<=50&&s.r<=5))
 `))

@@ -171,7 +171,7 @@ function workSeconds(x){
 // Simulate a rotating circuit and straight sets. Setup can happen during rest.
 function schedule(items,h=null,now=Date.now(),state=h?timers(h,now):null,switchDelay=stationSeconds()){
  let initial=muscles.map((_,i)=>Math.max(0,Math.ceil(((state?.locks[i]||0)-now)/1000)))
- let jobs=items.map((x,i)=>({i,x,ms:involved(x),work:workSeconds(x),sets:x.sets.filter(s=>!s.done).map(s=>({rest:restFor(x,s),work:s.hold?s.seconds+5:s.seconds||0}))})).filter(j=>j.sets.length)
+ let jobs=items.map((x,i)=>({i,x,ms:involved(x),work:workSeconds(x),sets:x.sets.filter(s=>!s.done).map(s=>({rest:restFor(x,s),work:s.hold?s.seconds+5:s.over?Math.max(workSeconds(x),s.r*3):s.seconds||0}))})).filter(j=>j.sets.length)
  let previous=state?.last?.i??-1
  function simulate(auto){
  let ready=initial.slice(),t=0,idle=0,setup=0,prev=previous,order=[],left=jobs.map(j=>j.sets.length)

@@ -117,12 +117,14 @@ function doseGoal(x,g){
  if(lightWeek())delta=Math.min(0,delta)
  return {reps,pct,delta,recent}
 }
-function adaptive(x,n,s,bonus,pct,reason){
+function adaptive(x,n,s,bonus,pct,reason,planned=false){
  let g=d.goal,cfg=rule(x),mode=cfg.mode??d.mode,hint=borrowed(x),peak=maxFor(x)
  let auto=!mode&&(!cfg.lo&&!cfg.hi||cfg.lo===6&&cfg.hi===10)
  let reduced=false
  if(auto){
  let a=doseGoal(x,g),last=a.recent[0],step=cfg.step||d.step
+ let over=overRange(x,g,a)
+ if(over)return overExercise(x,planned?Math.min(3,over.reps.length):n,g,over)
  s.r=a.reps
  if(!cfg.pct)pct=a.pct
  let suggested=peak?round(peak*pct/100):s.w
@@ -165,11 +167,14 @@ function switchAim(i,j,g){
  if(s.done||s.warm||isHang(x)||!aims[g])return
  let group=bundles(x.sets).find(b=>b.includes(s))
  if(group.some(t=>t.done))return say('Undo the logged side before changing the pair')
- let a=doseGoal(x,g),max=maxFor(x)
+ let a=doseGoal(x,g),max=maxFor(x),over=overRange(x,g,a)
+ let index=bundles(x.sets.filter(t=>!t.warm)).findIndex(b=>b.includes(s))
+
  for(let t of group){
- t.intent=g;t.r=a.reps;t.aimPct=a.pct
+ t.intent=g;t.r=over?.reps[index]??over?.reps[0]??a.reps;t.aimPct=a.pct;t.over=!!over
  if(t.weightEdited)continue
  t.startWeight??=t.w
+ if(over){t.w=over.weight;t.chooseLoad=false;delete t.trial;delete t.borrowed;continue}
  if(max){
  let w=floorLoad(x,max*a.pct/100/(t.side&&sharedStack(x)?2:1))
  t.w=w;t.chooseLoad=!w;delete t.trial;delete t.borrowed
@@ -186,7 +191,7 @@ function aimStrip(x,s,i,j){
 function coachingNote(x){
  let count=workCount(x),pending=completed(x).filter(s=>s.side).length-earned(x).filter(b=>b.length===2).length*2
  return (repRecord(x)?'<small>'+esc(repRecord(x))+'</small>':'')+(x.sets.some(t=>t.side)?'<small>'+count+' credited sets · '+pending+' unmatched sides. One pair earns one set.</small>':'')+
- panel('How targets work','<p>Set colors show the selected goal. Strength 3–6 reps, growth 8–12, power 2–5 fast reps. Stop power work as speed drops. These are starting ranges. Use only movements safe to accelerate. Changing goals keeps manually entered weights and updates both sides of a pair.</p><p>Automatic progression uses completed sets, reps and reps in reserve. Log reserve to help adjust the next session. Above 12 reps Forge tracks a rep best instead of estimating a new max. Power sets are excluded from max estimates.</p><p>A shared stack or supported body weight on one side shows a doubled two-side comparison. This is a simple load comparison, not a predicted lift. Dumbbell loads are per hand. Volume uses actual logged resistance. Related-lift trials are conservative Forge estimates, not measured maxes.</p><a class="refLink" href="https://pubmed.ncbi.nlm.nih.gov/41843416/" target="_blank" rel="noopener">ACSM resistance training review ↗</a>')
+ panel('How targets work','<p>Set colors show the selected goal. Strength 3–6 reps, growth 8–12, power 2–5 fast reps. Stop power work as speed drops. These are starting ranges. When all sets reach the top and you exceed it, Auto tries a higher available load within a 10% step. With no suitable increment, it can build reps instead. Power work stays short. Use only movements safe to accelerate. Changing goals keeps manually entered weights and updates both sides of a pair.</p><p>Automatic progression uses completed sets, reps and reps in reserve. Log reserve to help adjust the next session. Above 12 reps Forge tracks a rep best instead of estimating a new max. Power sets are excluded from max estimates.</p><p>A shared stack or supported body weight on one side shows a doubled two-side comparison. This is a simple load comparison, not a predicted lift. Dumbbell loads are per hand. Volume uses actual logged resistance. Related-lift trials are conservative Forge estimates, not measured maxes.</p><a class="refLink" href="https://pubmed.ncbi.nlm.nih.gov/41843416/" target="_blank" rel="noopener">ACSM resistance training review ↗</a>')
 }
 function updateSideText(i,j){
  let x=d.active.items[i],s=x.sets[j],el=$('sideInfo'+i+'_'+j)
@@ -196,5 +201,69 @@ function updateSideText(i,j){
 function aimText(x,s){
  let g=setGoal(x,s),a=goalspec[g],unit=d.unit,side=s.side?sides[s.side]+' · ':''
  let comp=s.side&&((sharedBody(x)&&weighAt(d.active,s))||(sharedStack(x)&&s.w))?' · ≈'+compareLoad(d.active,x,s)+' '+unit+' both sides':''
+ if(s.over&&s.r>a[1])return side+s.r+' reps · same load'
  return side+a[0]+'–'+a[1]+' reps'+(g===2?' · fast, stop if slowing':'')+comp
+}
+
+// Over-range sessions need a resistance decision before clamping to a rep bracket.
+const vestLifts=new Set('Push-up|Paused push-up|Close-hand push-up|Wide push-up|Diamond push-up|Incline push-up|Decline push-up|Pull-up|Chin-up|Neutral pull-up|Wide pull-up|Paused chin-up|Dip|Inverted row|Air squat|Split squat|Step-up|Forward lunge|Bodyweight reverse lunge|Single-leg calf raise|Wall calf raise|Paused calf raise|Bent-knee calf raise|Deficit calf raise|Weighted vest push-up'.split('|'))
+function resistanceKind(x){
+ if(isHang(x))return 'hold'
+ if(/^Assisted (pull|chin)-up$/.test(x.name))return 'assistance'
+ if(required(x).includes('band'))return 'band'
+ if(vestLifts.has(x.name))return 'vest'
+ return weightKey(x)||'reps'
+}
+function nextResistance(x,g,w,kind,far){
+ if(['hold','assistance','band','reps'].includes(kind))return 0
+ if(kind==='vest'&&(!equipped().includes('vest')||x.name==='Push-up'&&d.excluded.includes('Weighted vest push-up')))return 0
+ if(w<=0&&kind!=='vest')return 0
+ let gym=locationProfile(),step=rule(x).step||d.step
+ let mass=kind==='vest'?(weighAt({time:Date.now()})||d.starter?.weight||0)*bodyShare(x):0
+ let limit=w+.10*(mass+w)
+ if(kind==='vest'&&!mass)limit=w+Math.min(step,d.unit==='kg'?2.5:5)
+ if(g===2)limit=Math.min(limit,.7*maxFor(x)/(sharedStack(x)&&sidesDefault(x)?2:1))
+ let available=gym?.loads?.[kind]
+ let scale=gym?.unit===d.unit?1:d.unit==='kg'?1/2.20462262:2.20462262
+ let choices=available?.length?available.map(v=>+(v*scale).toFixed(2)):[w+step,w+2*step]
+ let safe=choices.map(v=>+v.toFixed(2)).filter(v=>v>w+.001&&v<=limit+.005).sort((a,b)=>a-b)
+ return (far?safe.at(-1):safe[0])||0
+}
+function overRange(x,g,a){
+ let cfg=rule(x),kind=resistanceKind(x),rows=a.recent,[lo,hi]=goalspec[g]
+ if(!rows.length||kind==='hold'||lightWeek()||latest()?.easy||cfg.pct||(cfg.mode??d.mode)!==0)return
+ if((cfg.lo||cfg.hi)&&!(cfg.lo===6&&cfg.hi===10))return
+ // Keep unlike loads, assisted reps and incomplete or mixed-side efforts out of the comparison.
+ if(rows.some(t=>t.w!==rows[0].w||!!t.side!==sidesDefault(x)||t.help||[2,3,5].includes(t.kind)))return
+ let reps=rows.map(t=>t.r),min=Math.min(...reps),max=Math.max(...reps)
+ let easy=rows.every(t=>t.rir!==''&&t.rir>=2)
+ if(min<lo||max<hi||max===hi&&!easy)return
+ let factor=sharedStack(x)&&sidesDefault(x)?2:1,w=+(rows[0].w/factor).toFixed(2)
+ let hard=rows.some(t=>t.kind===4||t.rir!==''&&t.rir<=0)
+ let raise=min>=hi&&!hard&&(max>hi||easy)
+ let next=raise?nextResistance(x,g,w,kind,min>=hi+2):0
+ let prefix='Last '+reps.join('/')+' · '
+ if(next){
+ let label=kind==='vest'?'vest load':kind==='db'?'per dumbbell':factor===2?'per side':'load'
+ return {reps:reps.map(()=>hi),weight:next,base:w,up:true,reason:prefix+'Try '+next+' '+d.unit+' '+label+' (+'+(+(next-w).toFixed(2))+'). Aim for '+lo+'–'+hi+' reps. Adjust after the first set.'}
+ }
+ if(g===2)return {reps:reps.map(()=>hi),weight:w,base:w,reason:prefix+'Keep sets fast. Check speed and the 70% ceiling before increasing load.'}
+ let advice=kind==='band'?'Try a stronger band.':kind==='assistance'?'Reduce assistance one step.':kind==='vest'&&!equipped().includes('vest')?'Try a harder variation or add a weighted vest in Equipment.':kind==='reps'?'Try a harder variation.':'No suitable higher increment. Check your gym weights.'
+ let target=reps.slice()
+ if(!hard)target[reps.indexOf(min)]++
+ return {reps:target,weight:w,base:w,reason:prefix+(hard?'Repeat with control before advancing.':(raise?advice+' ':'')+'At the same resistance, add one rep.')}
+}
+function overExercise(x,n,g,p){
+ let rows=p.reps.slice(0,Math.min(n,p.reps.length)).map((r,i)=>{
+ let set={w:p.weight,r,rir:'',warm:false,done:false,intent:g,over:true}
+ return sidesDefault(x)?[1,2].map(side=>({...set,side,pair:i+1,pieces:sidePieces(x)})):[set]
+ }).flat()
+ let item=adaptLoads({...x,sets:rows,goal:g,load:g===2?50:g===1?70:80,heavy:false,note:'',reason:p.reason,over:true})
+ return item
+}
+function repPreview(x){
+ if(isHang(x))return plannedCount(x)+' × '+x.sets[0].seconds+'s'
+ let list=bundles(x.sets.filter(s=>!s.warm)).filter(completeBundle).map(b=>b[0].r)
+ let paired=x.sets.some(s=>s.side)
+ return new Set(list).size>1?list.join(' / ')+(paired?' each':'') :list.length+(paired?' pairs':'')+' × '+(list[0]||0)
 }

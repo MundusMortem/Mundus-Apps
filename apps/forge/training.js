@@ -96,13 +96,13 @@ function progression(x){
  if(hint){Object.assign(s,hint);reason=hint.w?'Try a comfortable load. Reduce it if form changes.':'No weight fits the trial limit. Choose a lighter implement.'}
  return {s,reason,bonus,pct}
 }
-function makeExercise(x,n=2){
+function makeExercise(x,n=2,planned=false){
  if(isHang(x))return hangExercise(x,n)
  let {s,reason,bonus,pct}=progression(x)
  if(special(x)&&!past(x).length){
  s={...s,w:0,r:10,chooseLoad:x.e!=='Bodyweight',trial:true};pct=0;bonus=0;reason='Set your own load and reps.'
  }
- return adaptive(x,n,s,bonus,pct,reason)
+ return adaptive(x,n,s,bonus,pct,reason,planned)
 }
 function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapContext()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>remainingSets(i,counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
@@ -111,8 +111,8 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapCont
  let t=nextTemplate()
  if(t&&!finish){
  for(let x of t.items)if(manualEligible(x)){
- let y=makeExercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
- if(isHang(x)||(rule(x).mode??d.mode)===7||x.sets.some(s=>s.side||s.intent!=null))y.sets=x.sets.map(freshWork)
+ let y=makeExercise(x,Math.max(1,plannedCount(x)));y.group=x.group||0;y.heavy=x.heavy
+ if(isHang(x)||(rule(x).mode??d.mode)===7||x.sets.some(s=>s.warm||s.intent!=null&&s.intent!==d.goal)||!y.over&&x.sets.some(s=>s.side||s.intent!=null))y.sets=x.sets.map(freshWork)
  fit(adaptLoads(y))}
  return a}
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
@@ -132,7 +132,7 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapCont
  let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
  if(lightWeek())n=Math.ceil(n/2)
  choices=preferCoverage(choices,gaps,covered)
- let y=makeExercise(rankRotation(choices,ctx,a,rank),n);while(plannedCount(y)>Math.min(3,Math.ceil(left[i])))trimLast(y)
+ let y=makeExercise(rankRotation(choices,ctx,a,rank),n,true);while(plannedCount(y)>Math.min(3,Math.ceil(left[i])))trimLast(y)
  used.add(y.name);fit(y)
  if(y.sets.length&&gaps)for(let [k,v] of detailsFor(y))if(v===1)covered.add(k)
  for(let [m,v] of creditList(y)){left[m]=+(left[m]-v*plannedCount(y)).toFixed(8);due[m]=+(due[m]-v*plannedCount(y)).toFixed(8)}

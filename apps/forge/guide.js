@@ -40,6 +40,7 @@ function currentReason(x){return (x.reason||'').replace(/^.*? · [0-9.e+-]+ sets
 function targetSource(x){
  let s=x.sets.find(s=>!s.warm&&!s.done)||x.sets[0]
  if(loadPrompt(x,s))return 'Choose weight or mark unloaded'
+ if(s.over&&!s.weightEdited)return 'Auto · based on your last completed work sets'
  if(s.aimPct)return 'Set goal · '+aims[setGoal(x,s)]+' · '+(s.weightEdited?'manual load':maxFor(x)?s.aimPct+'% target':'verify the trial load')
  if(s.trial)return 'App estimate · '+trialLabel(x)
  if(s.weightEdited)return 'Your entry'

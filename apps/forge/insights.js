@@ -164,7 +164,7 @@ function weighAt(h,s){
 }
 function effectiveWeight(h,x,s){
  let added=s.w*(s.pieces??(s.done?1:defaultPieces(x)))
- if(s.w>0&&x.e!=='Bodyweight'&&!sharedBody(x))return Math.max(0,added-(s.help||0))
+ if(s.w>0&&x.e!=='Bodyweight'&&!sharedBody(x)&&weightKey(x)!=='vest')return Math.max(0,added-(s.help||0))
  let fraction=s.bwPct!=null?s.bwPct/100:bodyShare(x)
  return Math.max(0,(added||0)+weighAt(h,s)*fraction-(s.help||0))
 }
@@ -176,7 +176,7 @@ function loadText(h,x,s){
 }
 function bodyHint(h,x){
  let s=x.sets.find(s=>!s.done&&!s.warm)??x.sets[0]
- if(s?.w&&x.e==='Bodyweight'&&bodyShare(x))return '<small>Extra load plus estimated bodyweight · '+(weighAt(h,s)?(+effectiveWeight(h,x,s).toFixed(1))+' '+d.unit+' per rep':'missing weigh-in, only added load counted')+'</small>'
+ if(s?.w&&(x.e==='Bodyweight'||weightKey(x)==='vest')&&bodyShare(x))return '<small>Extra load plus estimated bodyweight · '+(weighAt(h,s)?(+effectiveWeight(h,x,s).toFixed(1))+' '+d.unit+' per rep':'missing weigh-in, only added load counted')+'</small>'
  if(!s||s.w||loadPrompt(x,s))return ''
  let pct=s.bwPct??Math.round(bodyShare(x)*100)
  if(!pct)return '<small>For unloaded movements, set a body weight percentage by tapping the set number.</small>'

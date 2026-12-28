@@ -362,6 +362,21 @@ try {
     await first.getByRole('button',{name:'Log completed round',exact:true}).click()
     assert.equal(await first.evaluate(()=>d.ptLog[0].seconds),17)
     assert.equal(await first.evaluate(()=>d.history[0].items[0].sets[0].seconds),24)
+    const targets=await first.evaluate(()=>{
+      d.goal=0;d.gear=1;d.mode=0;d.rules['Push-up']={pinned:true};d.step=5
+      let p=db().find(t=>t.name==='Push-up'),y=exercise(p,3)
+      y.sets.forEach((s,i)=>Object.assign(s,{r:[12,12,15][i],done:true}))
+      d.history.unshift({items:[y],time:Date.now(),title:'Test',minutes:15,cardio:[]})
+      let body=makeExercise(p,2,true)
+      d.gear=0
+      let weighted=makeExercise(p,2,true)
+      start([weighted],'Progression')
+      return [repPreview(body),weighted.sets[0].w]
+    })
+    assert.deepEqual(targets,['13 / 12 / 15',10])
+    assert.equal(await first.getByLabel('Weight 1',{exact:true}).first().inputValue(),'10')
+    await first.locator('#exercise0').getByText(/Last 12.12.15/).first().waitFor()
+    assert.equal(await first.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
     await first.close()
     assert.deepEqual(errors,[]);
     await page.close();
