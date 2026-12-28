@@ -30,6 +30,7 @@ d.flex??=d.days!==d.weekdays.length
 function defaultPieces(x){return loadBasis(x)==='per hand'&&!/single.arm|one.arm|unilateral/i.test(x.name)?2:1}
 function loadInfo(x){
  let key=weightKey(x)
+ if(key==='db'&&x.sets?.some(s=>s.side&&s.pieces===1))return 'Enter the weight of one dumbbell per side'
  if(key==='db')return defaultPieces(x)===2?'Enter each dumbbell · set the number used in set details':'One dumbbell'
  if(key==='kb')return 'Enter one bell · set the number used in set details'
  if(['bb','trap','ez'].includes(key))return 'Total including the bar'
@@ -39,6 +40,7 @@ function currentReason(x){return (x.reason||'').replace(/^.*? · [0-9.e+-]+ sets
 function targetSource(x){
  let s=x.sets.find(s=>!s.warm&&!s.done)||x.sets[0]
  if(loadPrompt(x,s))return 'Choose weight or mark unloaded'
+ if(s.aimPct)return 'Set goal · '+aims[setGoal(x,s)]+' · '+(s.weightEdited?'manual load':maxFor(x)?s.aimPct+'% target':'verify the trial load')
  if(s.trial)return 'App estimate · '+trialLabel(x)
  if(s.weightEdited)return 'Your entry'
  if(!s.w)return 'No added load'
@@ -75,7 +77,7 @@ function homeHeader(items){
  </section>${!active&&items.length?mixControls(items)+gapTools(items)+'<details id="rotationPreview"><summary>Review exercises & substitutions</summary>'+timingNote(items)+planNotice(items)+preview(items,!nextTemplate())+'<small>Use Options → Swap exercise after starting.</small></details>':''}
  <div class="row">${btn('Starting weights','starterForm()','link')}${btn('Equipment','gearJump()','link')}</div>`
 }
-function completedCount(h){return sum(h.items.map(x=>x.sets.filter(s=>s.done).length))}
+function completedCount(h){return workTotal(h)}
 function remainingTime(h){return Math.ceil(schedule(h.items,h).seconds/60)+extraMinutes(h.items)+ptMinutes()+Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min)))}
 let planDraft={},undoVolume=null
 function planBasics(){

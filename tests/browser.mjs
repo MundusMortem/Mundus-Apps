@@ -143,6 +143,13 @@ try {
     await page.locator('#modal .technique').waitFor();
     await click('Close');
     const rowCount=await firstLift.locator('.logAction').count();
+    const goalOne=firstLift.getByLabel('Goal for set 1',{exact:true});
+    await goalOne.selectOption('2');
+    assert.equal(await firstLift.getByLabel('Reps 1',{exact:true}).inputValue(),'3');
+    await goalOne.selectOption('1');
+    assert.equal(await firstLift.locator('.goal1').count(),1);
+    await goalOne.selectOption('0');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await firstLift.getByRole('button',{name:'Split L / R'}).click();
     assert.equal(await firstLift.locator('.logAction').count(),rowCount*2);
     await firstLift.getByRole('button',{name:'Combine sides'}).click();

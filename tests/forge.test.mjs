@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy','practice'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy','practice','coaching'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -26,7 +26,7 @@ for(let g=0;g<3;g++){
  d.targets.fill(v);d.gear=gear
  for(let finish of [true,false]){
  let a=generate(finish)
- assert(a.length&&a.every(x=>available(x)&&x.sets.length<=3));assert(minutes(a)<=d.limit)
+ assert(a.length&&a.every(x=>available(x)&&plannedCount(x)<=3));assert(minutes(a)<=d.limit)
  }
  }}
 d.gear=0;goal(0);d.split=1;d.rest=360
@@ -581,12 +581,12 @@ let x=exercise(db().find(y=>y.name==='Leg curl'),3)
 for(let s of x.sets){s.w=20;s.r=10}
 start([x]);splitWork(0)
 assert.equal(x.sets.map(s=>s.side).join(''),'121212')
-x.sets[0].w=18;assert.equal(x.sets[1].w,20)
+x.sets[0].w=18;assert.equal(x.sets[1].w,10)
 logSet(0,0);assert(x.sets[0].done);splitWork(0)
 assert.equal(x.sets.map(s=>s.side).join(''),'1200')
 assert(x.sets[0].done&&!x.sets[1].done)
-logSet(0,1);assert.equal(totalWeight(d.active),380)
-assert.equal(totals()[3],2)
+logSet(0,1);assert.equal(totalWeight(d.active),280)
+assert.equal(totals()[3],1)
 testState(structuredClone(d))
 `))
 test('Dead hangs use 100 percent at time of logging with added load and timed work only',()=>run(`
@@ -610,4 +610,69 @@ assert.equal(d.ptLog[0].seconds,14);assert.equal(d.ptLog[0].grams,toGrams(12))
 assert.equal(d.ptLog[0].bodyGrams,toGrams(200))
 assert.equal(ptRows()[0].state,'Done')
 testState(structuredClone(d))
+`))
+test('Paired rows reconcile week, muscle detail, filters, undo, old manual sides and matching IDs',()=>run(`
+let x=exercise(catalog.find(x=>x.name==='Dumbbell curl'),2)
+assert.equal(x.sets.length,4)
+for(let s of x.sets){s.w=15;s.r=10;s.rir=1}
+start([x]);logSet(0,0);logSet(0,3)
+assert.equal(totals()[6],0);assert.equal(atlasLog().rows.bi.total,0)
+assert.equal(workTotal(d.active),0);assert.equal(totalWeight(d.active),300)
+logSet(0,1);assert.equal(totals()[6],1);assert.equal(atlasLog().rows.bi.total,1)
+assert.equal(stats([{...d.active,minutes:10}])[1],1)
+logSet(0,2);assert.equal(totals()[6],2)
+d.filterTargets=true;d.rir=2;d.min=0;x.sets[1].rir=4
+assert.equal(totals()[6],1);assert.equal(countedWork(x),1)
+logSet(0,2);assert.equal(totals()[6],0)
+d.filterTargets=false;for(let s of x.sets)delete s.pair
+assert.equal(totals()[6],1);assert.equal(workTotal(d.active),1)
+$('lengthField').value=10;commit();assert.equal(totals()[6],1)
+testState(JSON.parse(JSON.stringify(d)))
+`))
+test('Two-side equivalent doubles shared resistance but leaves per-hand weight and tonnage intact',()=>run(`
+let find=name=>db().find(x=>x.name===name)
+let h={time:Date.now()};d.body=[{w:200,time:h.time-10}]
+for(let [name,w,eq] of [['Pull-up',0,400],['Air squat',0,340],['Standing calf raise',0,340],['Leg extension',50,100],['Dumbbell curl',25,25]]){
+ let x=find(name),s={w,side:1,pieces:1,done:true,r:4}
+ assert.equal(compareLoad(h,x,s),eq,name)
+ assert.equal(itemWeight(h,{...x,sets:[s]}),4*effectiveWeight(h,x,s))
+}
+assert(sidesDefault(find('Hip abduction'))&&sidesDefault(find('Cable hip adduction')))
+assert(!sidesDefault(find('Bench press'))&&!sidesDefault(find('Goblet squat')))
+let x=find('Leg extension');d.records[x.name]=200;let row=exercise(x,2);start([row]);splitWork(0)
+assert.equal(row.sets[0].w,80);assert(heavy(row,row.sets[0]));splitWork(0);assert.equal(row.sets[0].w,160)
+`))
+test('Local set goal changes update a pair without changing others, explicit loads or history',()=>run(`
+let x=catalog.find(t=>t.name==='Dumbbell curl')
+d.records[x.name]=100;let y=exercise(x,2);start([y]);switchAim(0,0,2)
+assert.equal(y.sets[0].w,50);assert.equal(y.sets[1].intent,2);assert.equal(y.sets[1].r,3)
+assert.equal(y.sets[2].intent,0);assert.equal(y.sets[2].w,80)
+setval(0,2,'w',{value:'60'});switchAim(0,3,1)
+assert.equal(y.sets[2].w,60);assert.equal(y.sets[3].w,70);assert.equal(y.sets[3].r,10)
+logSet(0,0);switchAim(0,1,0);assert.equal(y.sets[0].intent,2)
+assert.equal(freshWork(y.sets[0]).intent,2)
+`))
+test('Trial transfer is discounted and superseded by exercise history, with high rep fallback and adaptive dose',()=>run(`
+let x=catalog[0],p=exercise(db().find(t=>t.name==='Push-up'),1)
+let time=Date.now();d.body=[{time:time-10,w:200}]
+Object.assign(p.sets[0],{done:true,r:20})
+d.history=[{time,items:[p],minutes:10,cardio:[]}]
+let y=exercise(x);assert.equal(y.sets[0].w,70);assert.match(y.reason,/Push-up/)
+for(let t of y.sets)Object.assign(t,{w:55,r:17,done:true,rir:2})
+d.history.unshift({time,items:[y],minutes:10,cardio:[]})
+assert.equal(maxFor(x),0);assert.match(repRecord(x),/17 × 55/)
+let z=exercise(x);assert.equal(z.sets[0].w,55);assert.equal(z.sets.length,3)
+for(let t of y.sets)t.r=4
+assert.equal(exercise(x).sets[0].r,5)
+y.sets[0].rir=0;assert.equal(exercise(x).sets.length,1)
+d.goal=2;let power=exercise(x,12)
+assert(sum(power.sets.map(t=>t.r))<=24)
+`))
+test('Budget trimming never strands an automatically suggested side',()=>run(`
+d.rules['Dumbbell curl']={pinned:true};d.gear=2
+for(let minutes of [3,7,15,30,45]){
+ let a=buildPlan(false,minutes)
+ assert(sessionMinutes(a)<=minutes)
+ for(let x of a)assert(bundles(x.sets).every(completeBundle))
+}
 `))

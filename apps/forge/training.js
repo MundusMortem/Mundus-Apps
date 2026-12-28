@@ -76,7 +76,7 @@ function focusGroup(){
 function nextTemplate(){return d.split===3&&d.rotation.length?d.templates.find(t=>t.title===d.rotation[d.cycle%d.rotation.length]):null}
 function splitName(){return nextTemplate()?.title||(['Full body',['Upper','Lower'][d.cycle%2],['Push','Pull','Legs'][d.cycle%3],'Full body'][d.split])}
 function progression(x){
- let cfg=rule(x),method=cfg.mode??d.mode,a=completed(past(x)[0]||{sets:[]}),base=prescription(x),max=maxFor(x)
+ let cfg=rule(x),method=cfg.mode??d.mode,a=previousWork(x,past(x).find(y=>workCount(y))),base=prescription(x),max=maxFor(x)
  let s={...base},lo=cfg.lo||6,hi=cfg.hi||10,step=cfg.step||d.step,pct=cfg.pct||d.load
  let reason='Plan target',bonus=0
  if(method===3||cfg.pct){s.w=max?round(max*pct/100):base.w;reason=pct+'% of max'}
@@ -102,17 +102,17 @@ function makeExercise(x,n=2){
  if(special(x)&&!past(x).length){
  s={...s,w:0,r:10,chooseLoad:x.e!=='Bodyweight',trial:true};pct=0;bonus=0;reason='Set your own load and reps.'
  }
- return adaptLoads({...x,sets:Array.from({length:Math.max(1,n+bonus)},()=>({...s})),load:lightWeek()?pct*.9:pct,goal:d.goal,heavy:false,note:'',reason})
+ return adaptive(x,n,s,bonus,pct,reason)
 }
 function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapContext()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>remainingSets(i,counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
  let a=[],budget=Math.max(0,(limit-cardioBudget()-bufferMinutes())*60*(check?.easy?.75:1)-ptMinutes()*60)
- const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)y.sets.pop();if(y.sets.length)a.push(y)}
+ const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)trimLast(y);if(y.sets.length)a.push(y)}
  let t=nextTemplate()
  if(t&&!finish){
  for(let x of t.items)if(manualEligible(x)){
  let y=makeExercise(x,x.sets.length);y.group=x.group||0;y.heavy=x.heavy
- if(isHang(x)||(rule(x).mode??d.mode)===7||x.sets.some(s=>s.side))y.sets=x.sets.map(freshWork)
+ if(isHang(x)||(rule(x).mode??d.mode)===7||x.sets.some(s=>s.side||s.intent!=null))y.sets=x.sets.map(freshWork)
  fit(adaptLoads(y))}
  return a}
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
@@ -132,11 +132,11 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapCont
  let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
  if(lightWeek())n=Math.ceil(n/2)
  choices=preferCoverage(choices,gaps,covered)
- let y=makeExercise(rankRotation(choices,ctx,a,rank),n);y.sets=y.sets.slice(0,Math.min(d.goal===2?8:4,Math.ceil(left[i])))
+ let y=makeExercise(rankRotation(choices,ctx,a,rank),n);while(plannedCount(y)>Math.min(3,Math.ceil(left[i])))trimLast(y)
  used.add(y.name);fit(y)
  if(y.sets.length&&gaps)for(let [k,v] of detailsFor(y))if(v===1)covered.add(k)
- for(let [m,v] of creditList(y)){left[m]=+(left[m]-v*y.sets.length).toFixed(8);due[m]=+(due[m]-v*y.sets.length).toFixed(8)}
- if(lightWeek())due[i]=0
+ for(let [m,v] of creditList(y)){left[m]=+(left[m]-v*plannedCount(y)).toFixed(8);due[m]=+(due[m]-v*plannedCount(y)).toFixed(8)}
+ if(lightWeek()||y.reduced)due[i]=0
  }
  if(a.length===before)break
  }
@@ -197,7 +197,7 @@ function movement(x){
 function coach(i){
  let x=db()[i],c=rule(x),[pattern,cue]=movement(x)
  let alt=db().filter(z=>!special(z)&&!special(x)&&z.m===x.m&&z.name!==x.name&&eligible(z)).sort((a,b)=>Number(movement(b)[0]===pattern)-Number(movement(a)[0]===pattern))
- return `<p>${pattern} · ${/pistol|archer|nordic|push press/i.test(x.name)?'Advanced':x.e==='Barbell'?'Intermediate':'General'}<br>${cue}</p><small ${special(x)?"hidden":""}>Alternatives · ${alt.slice(0,3).map(z=>esc(z.name)).join(', ')||'None for this profile'}</small>
+ return `${box('splitDefault','Preload separate left and right rows',sidesDefault(x))}<p>${pattern} · ${/pistol|archer|nordic|push press/i.test(x.name)?'Advanced':x.e==='Barbell'?'Intermediate':'General'}<br>${cue}</p><small ${special(x)?"hidden":""}>Alternatives · ${alt.slice(0,3).map(z=>esc(z.name)).join(', ')||'None for this profile'}</small>
  <div ${special(x)?"hidden":""}>${box('pinLift','Pin as an anchor lift',c.pinned)}</div><details><summary>Progression & cues</summary>${pick('method','Method',['Use plan',...modes],(c.mode??-1)+1)}
  ${fields([['cueField','My cue or machine ID',c.cue||'','text'],['ruleStep','Weight step',c.step||d.step],['rulePct','Override % (0 follows plan)',c.pct||0],['ruleRest','Rest seconds (0 follows plan)',c.rest||0]])}
  <div class="row">${fields([['floorR','Rep floor',c.lo||6],['ceilR','Ceiling',c.hi||10],['sumR','Total',c.total||24]])}</div>
@@ -207,7 +207,7 @@ function coach(i){
 }
 function saveCoach(i){
  let x=db()[i],lo=clamp(num('floorR'),1,100)
- d.rules[x.name]={mode:num('method')?num('method')-1:null,step:clamp(num('ruleStep'),.1,100),pct:clamp(num('rulePct'),0,100),rest:clamp(num('ruleRest'),0,360),lo,hi:clamp(num('ceilR'),lo,100),total:clamp(num('sumR'),1,500),pinned:checked('pinLift'),favorite:checked('fave'),cue:value('cueField'),weights:special(x)?undefined:muscles.map((_,j)=>x.m===j?1:clamp(num('coef'+j),0,1))}
+ d.rules[x.name]={sides:checked('splitDefault'),mode:num('method')?num('method')-1:null,step:clamp(num('ruleStep'),.1,100),pct:clamp(num('rulePct'),0,100),rest:clamp(num('ruleRest'),0,360),lo,hi:clamp(num('ceilR'),lo,100),total:clamp(num('sumR'),1,500),pinned:checked('pinLift'),favorite:checked('fave'),cue:value('cueField'),weights:special(x)?undefined:muscles.map((_,j)=>x.m===j?1:clamp(num('coef'+j),0,1))}
 }
 function restFor(x,s){return heavy(x,s)?clamp(rule(x).rest||d.rest,180,360):clamp(rule(x).rest||d.other,30,180)}
 
@@ -230,9 +230,11 @@ function smartShorten(){
  let a=structuredClone(h.items).sort((x,y)=>(y.m===d.priority)-(x.m===d.priority)||creditList(y).length-creditList(x).length)
  let limit=Math.max(0,n-extraMinutes(h.items)-ptMinutes()-Math.max(0,cardioBudget()-sum(h.cardio.map(c=>c.min))))*60
  let keep=a.map(x=>({...x,sets:x.sets.filter(s=>s.done)}))
- for(let [i,x] of a.entries())for(let s of x.sets)if(!s.done){
- keep[i].sets.push(s)
- if(schedule(keep,{...h,items:keep}).seconds>limit)keep[i].sets.pop()
+ for(let [i,x] of a.entries())for(let b of bundles(x.sets)){
+ let todo=b.filter(s=>!s.done)
+ if(!todo.length)continue
+ keep[i].sets.push(...todo)
+ if(schedule(keep,{...h,items:keep}).seconds>limit)keep[i].sets.splice(-todo.length)
  }
  a=keep
  a=a.filter(x=>x.sets.length)
@@ -253,7 +255,7 @@ function paceReport(h){
 function planNotice(items){
  if(d.active)return ''
  let existing=totals(),weeksLeft=Math.max(1,d.days-(previewSessions??sessions())),remaining=sum(d.targets.map((v,i)=>remainingSets(i,existing[i])))
- let shortfall=remaining>sum(items.map(x=>sum(creditList(x).map(([m,v])=>v))*x.sets.length))*weeksLeft
+ let shortfall=remaining>sum(items.map(x=>sum(creditList(x).map(([m,v])=>v))*plannedCount(x)))*weeksLeft
  return shortfall?'<p class="note">This pace may leave sets unfinished. Review your time budget, weekly targets and equipment.</p>':''
 }
 
@@ -289,7 +291,8 @@ function loadBasis(x){
 }
 function trialLabel(x){
  let s=x.sets.find(t=>!t.warm)
- if(!s?.trial)return ''
+ if(!s?.trial||s.aimPct)return ''
+ if(s.borrowed)return 'Trial · '+s.w+' '+d.unit+' · '+x.reason
  if(special(x))return 'Choose your own load and reps'
  return s.chooseLoad?'Choose a lighter implement or leave unloaded':'Trial · '+s.w+' '+d.unit+' · '+loadBasis(x)
 }
@@ -329,7 +332,7 @@ function starterReview(p){
  let changes=[],rows=[],items=d.active?.items||generate()
  for(let x of items){
  let fixed=d.active&&x.sets.some(s=>s.done&&!s.warm)
- let pending=x.sets.filter(s=>!s.done&&!s.warm&&!s.weightEdited&&(s.trial||!s.w))
+ let pending=x.sets.filter(s=>!s.done&&!s.warm&&!s.weightEdited&&!s.borrowed&&(s.trial||!s.w))
  let hint=trialLoad(x,(pending[0]||x.sets[0])?.r||1,p)
  let status=trialStatus(x,hint)
  if(fixed)status='Already started · unchanged'

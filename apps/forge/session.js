@@ -10,9 +10,9 @@ function timeSet(i,j){
 }
 function updateSet(i,j){
  let s=d.active.items[i].sets[j]
- s.side=num('setSide');s.kind=num('setKind');s.warm=s.kind===1
+ let was=s.side||0;s.side=num('setSide');if(!s.side)delete s.pair;s.kind=num('setKind');s.warm=s.kind===1
  s.rir=s.kind===4?0:value('rpe')===''?'':10-clamp(num('rpe'),0,10)
- s.pieces=clamp(Math.round(num('pieces')),1,2);s.bwPct=clamp(num('bwShare'),0,100);s.help=num('helpWeight');s.seconds=clamp(num('workSeconds'),0,3600)
+ s.pieces=!was&&s.side?sidePieces(x):clamp(Math.round(num('pieces')),1,2);s.bwPct=clamp(num('bwShare'),0,100);s.help=num('helpWeight');s.seconds=clamp(num('workSeconds'),0,3600)
  closeSave()
 }
 function sessionBar(h){

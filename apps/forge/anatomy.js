@@ -166,7 +166,7 @@ function regionDose(x,i){return rule(x).weights?.[i]??baseDose(x,i)}
 function regionsUsed(x){
  return muscles.map((_,i)=>i).filter(i=>i===x.m||x.other.includes(i)||baseDose(x,i)>0||regionDose(x,i)>0)
 }
-function countedWork(x){return completed(x).filter(s=>!d.filterTargets||qualifies(s)).length}
+function countedWork(x){return workCount(x,d.filterTargets)}
 function atlasLog(days=0){
  let rows=Object.fromEntries(Object.keys(atlas).map(k=>[k,{direct:0,half:0,quarter:0,total:0,entries:[]}]))
  let from=days===-1?0:days?+new Date(shiftDate(today(),1-days)+'T00:00:00'):startWeek()
@@ -293,7 +293,7 @@ function addAnatomyLift(i){
  let x=db()[i]
  if(!d.active||!manualEligible(x))return
  if(d.active.items.some(y=>y.name===x.name))return alert('This exercise is already in your workout.')
- let y=exercise(x,1);y.sets=y.sets.slice(0,1)
+ let y=exercise(x,1);y.sets=bundles(y.sets)[0]
  let added=Math.ceil((schedule([...d.active.items,y],d.active).seconds-schedule(d.active.items,d.active).seconds)/60)
- if(confirm('Add one set of '+x.name+'? About '+Math.max(0,added)+' extra minutes. This can extend your workout.')){d.active.items.push(y);closeSave()}
+ if(confirm((y.sets.length===2?'Add a left/right pair of ':'Add one set of ')+x.name+'? About '+Math.max(0,added)+' extra minutes. This can extend your workout.')){d.active.items.push(y);closeSave()}
 }

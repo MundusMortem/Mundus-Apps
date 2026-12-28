@@ -243,7 +243,7 @@ function showForm(i,live=false){
 function practiceTools(x,i){
  let split=x.sets.some(s=>s.pair&&!s.done)
  return '<div class="row">'+btn('How to','showForm('+i+',true)')+(isHang(x)?'':btn(split?'Combine sides':'Split L / R','splitWork('+i+')'))+'</div>'+
- (x.sets.some(s=>s.pair)?'<small>Each side logs one set. Enter the load for that side. Use only equipment designed for single-side work.</small>':'')
+ (x.sets.some(s=>s.pair)?'<small>Log both sides to earn one set. Enter the load for that side. Use only equipment designed for single-side work.</small>':'')
 }
 function splitWork(i){
  let x=d.active.items[i]
@@ -257,6 +257,8 @@ function splitWork(i){
  if(pairs.some(([a,b])=>a.w!==b.w||a.r!==b.r||a.rir!==b.rir||a.kind!==b.kind||a.help!==b.help)&&!confirm('Sides differ. Keep left-side values for each combined pair?'))return
  for(let [l,r] of pairs){
  x.sets.splice(x.sets.indexOf(r),1)
+ if(sharedStack(x)&&!l.weightEdited)l.w=capWeight(x,l.w*2)
+ delete l.startWeight
  l.side=0;l.pieces=l.oldPieces??defaultPieces(x);delete l.oldPieces;delete l.pair
  }
  }else{
@@ -265,7 +267,7 @@ function splitWork(i){
  x.sets=x.sets.flatMap(s=>{
  if(s.done||s.warm||s.side)return [s]
  pair++
- return [1,2].map(side=>({...s,pair,side,oldPieces:s.pieces??defaultPieces(x),pieces:1}))
+ return expandPair(x,s,pair)
  })
  }
  save();render()
@@ -312,8 +314,8 @@ setInterval(holdTick,250)
 function manualAllowed(x){return allowed(x)||noKit(x)&&!d.excluded.includes(x.name)}
 function manualEligible(x){return manualAllowed(x)&&!conflicts(x).length&&!ptProtect(x)}
 function freshWork(s){
- let {w,r,warm,kind,side,help,pieces,unloaded,bwPct,pair,oldPieces,hold}=s
- return {w,r,warm,kind,side,help,pieces,unloaded,bwPct,pair,oldPieces,hold,seconds:hold?s.seconds:undefined,done:false,rir:''}
+ let {w,r,warm,kind,side,help,pieces,unloaded,bwPct,pair,oldPieces,hold,intent,aimPct}=s
+ return {w,r,warm,kind,side,help,pieces,unloaded,bwPct,pair,oldPieces,hold,intent,aimPct,seconds:hold?s.seconds:undefined,done:false,rir:''}
 }
 teach('Single-leg hinge|Single-leg press|Single-leg seated curl|Single-leg lying curl|Single-leg sliding curl|Single-leg bridge|Single-leg hip thrust|Single-leg calf raise|Single-leg seated calf raise|Unilateral dumbbell calf raise|Kettlebell single-leg calf raise','Work one leg at a time. Keep the other leg clear and switch after the set.')
 teach('Single-arm chest press|Single-arm cable fly|Single-arm row|Single-arm pulldown|Single-arm band row|Single-arm landmine press|Single-arm overhead press|Single-arm cable curl|Single-arm pushdown|Single-arm overhead extension|Single-arm kettlebell floor press|Single-arm kettlebell row|Single-arm kettlebell swing','Use one arm, resist turning your trunk and repeat on the other side.')

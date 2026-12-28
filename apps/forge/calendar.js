@@ -57,7 +57,7 @@ function forecast(k){
  let items=active?active.items:generate(false,budgetToday(),counts)
  if(dt===k)return {items,title:splitName(),minutes:sessionMinutes(items),range:switchEstimate(items)}
  if(items.length)projectedLifts.unshift({day:dt,items})
- for(let x of items)for(let [m,v] of credits(x))counts[m]+=v*x.sets.filter(s=>!s.warm&&!s.done).length
+ for(let x of items)for(let [m,v] of credits(x))counts[m]+=v*(plannedCount(x)-workCount(x))
  if(items.length&&!sessionsOn(dt).some(h=>h.items.some(x=>completed(x).length))){
  d.cycle++;if(!active||!items.some(x=>completed(x).length))previewSessions++
  }

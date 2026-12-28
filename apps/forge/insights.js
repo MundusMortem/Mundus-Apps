@@ -31,7 +31,7 @@ function muscleMap(W=week(),a=totals(W)){
  let freq=[],rest=[],data=[]
  let now=Date.now(),history=(d.active?[d.active,...d.history]:d.history).filter(h=>h.time<=now)
  for(let i=0;i<muscles.length;i++){
- let hit=h=>h.items.some(x=>creditList(x).some(([m])=>m===i)&&completed(x).some(s=>!d.filterTargets||qualifies(s)))
+ let hit=h=>h.items.some(x=>creditList(x).some(([m])=>m===i)&&countedWork(x)>0)
  freq[i]=new Set(W.filter(hit).map(h=>localDate(h.time))).size
  let last=history.filter(hit).reduce((t,h)=>Math.max(t,h.time),-Infinity)
  rest[i]=Number.isFinite(last)?Math.floor((now-last)/3600000):null
@@ -70,19 +70,19 @@ function mapBreakdown(){
  for(let h of W)for(let x of h.items){
  let weight=creditList(x).find(([k])=>k===i)?.[1],sets=completed(x)
  if(!weight||!sets.length)continue
- let counted=d.filterTargets?sets.filter(qualifies):sets
+ let counted=earned(x,d.filterTargets)
  if(x.m===i)direct+=counted.length
  let skipped=d.filterTargets?sets.map(filterReason).filter(Boolean):[]
- lines.push(`<p>${date(h.time)}${h===d.active?' · active':''} · ${esc(x.name)}<small>${sets.length} logged · ${counted.length} × ${weight} ${x.m===i?'direct':'secondary'} = ${+(counted.length*weight).toFixed(2)}${skipped.length?' · '+skipped.length+' excluded ('+[...new Set(skipped)].join(', ')+')':''}</small></p>`)
+ lines.push(`<p>${date(h.time)}${h===d.active?' · active':''} · ${esc(x.name)}<small>${sets.length} rows logged · ${counted.length} × ${weight} ${x.m===i?'direct':'secondary'} = ${+(counted.length*weight).toFixed(2)}${skipped.length?' · '+skipped.length+' excluded ('+[...new Set(skipped)].join(', ')+')':''}</small></p>`)
  }
  let [lo,hi]=d.windows[i]||[1,20],status=ptProtect({m:i})?'PT rotation':a[i]>=d.targets[i]?'Met':remainingSets(i,a[i])+' left'
  return `<details><summary>${m} · ${a[i]} · ${status}</summary><small>${direct} direct + ${+(a[i]-direct).toFixed(2)} secondary · ${raw[i]} before filters · ${qualified[i]} qualifying</small>${a[i]>hi?'Above warning threshold':a[i]<lo&&!ptProtect({m:i})?'Below minimum':''}${lines.join('')||'<p>No work sets this week.</p>'}</details>`
  })
- popup('Weekly volume','<p>'+basis()+' · Warm-ups, PT and unlogged sets are excluded. Each work set counts once in the workout and may also give partial credit to other muscles.</p><small>Plan → Set filters · '+d.low+'–'+d.high+' reps · minimum '+d.min+'% · maximum '+d.rir+' RIR</small>'+rows.join(''))
+ popup('Weekly volume','<p>'+basis()+' · Warm-ups, PT and unlogged sets are excluded. A bilateral set or a matched left/right pair counts once and may also give partial credit to other muscles.</p><small>Plan → Set filters · '+d.low+'–'+d.high+' reps · minimum '+d.min+'% · maximum '+d.rir+' RIR</small>'+rows.join(''))
 }
 function stats(hist){
  let S=hist.flatMap(allSets),time=sum(hist.map(h=>h.minutes)),r=S.filter(s=>s.rir!==''),pct=S.filter(s=>s.pct)
- return [hist.length,S.length,sum(hist.map(totalReps)),Math.round(sum(hist.map(totalWeight))),time,time?+(60*S.filter(qualifies).length/time).toFixed(1):0,r.length?avg(r.map(s=>s.rir)):'—',pct.length?avg(pct.map(s=>s.pct))+'%':'—',sum(hist.flatMap(h=>h.cardio.map(c=>c.min)))]
+ return [hist.length,sum(hist.map(workTotal)),sum(hist.map(totalReps)),Math.round(sum(hist.map(totalWeight))),time,time?+(60*sum(hist.flatMap(h=>h.items.map(x=>workCount(x,true))))/time).toFixed(1):0,r.length?avg(r.map(s=>s.rir)):'—',pct.length?avg(pct.map(s=>s.pct))+'%':'—',sum(hist.flatMap(h=>h.cardio.map(c=>c.min)))]
 }
 const labels=['Sessions','Working sets','Repetitions','Volume','Minutes','Qualifying sets / h','Average RIR','Mean load','Cardio min']
 function period(start,end){return d.history.filter(h=>localDate(h.time)>=start&&localDate(h.time)<=end)}
@@ -98,13 +98,13 @@ function records(i){
  let x=db()[i],hist=d.history.filter(h=>h.items.some(y=>y.name===x.name)),a=past(x),s=a.flatMap(completed),best={},trend=[],bw=d.body[0]?.w
  if(isHang(x))return '<h3>Dead hang</h3><p>'+s.length+' holds · '+sum(s.map(t=>t.seconds))+' seconds · longest '+Math.max(0,...s.map(t=>t.seconds))+'s</p>'+hist.map(h=>'<p>'+date(h.time)+' · '+h.items.filter(isHang).flatMap(completed).map(t=>t.seconds+'s · '+hangLoad(h,t)).join(' / ')+'</p>').join('')
  for(let t of s)best[t.r]=Math.max(best[t.r]||0,t.w)
- for(let y of a.slice().reverse())trend.push(Math.max(0,...completed(y).filter(t=>t.r<=12).map(estimate)))
+ for(let y of a.slice().reverse())trend.push(strengthPeak(x,y))
  let left=s.filter(t=>t.side===1),right=s.filter(t=>t.side===2)
- return `<h3>${esc(x.name)}</h3><p>${s.length} sets · ${sum(s.map(t=>t.r))} reps · ${hist.length} sessions</p>
+ return `<h3>${esc(x.name)}</h3><p>${esc(repRecord(x))}</p><p>${sum(a.map(y=>workCount(y)))} sets · ${sum(s.map(t=>t.r))} reps · ${hist.length} sessions</p>
  <p>Best single · ${best[1]||'—'} · Best load · ${Math.max(0,...s.map(t=>t.w))} ${d.unit}<br>Best session volume · ${Math.max(0,...hist.map(h=>sum(h.items.filter(y=>y.name===x.name).map(y=>itemWeight(h,y)))))}</p>
  <p>Peak estimated 1RM / bodyweight · ${bw&&Math.max(0,...trend)?(Math.max(...trend)/bw).toFixed(2)+'×':'—'}</p>
  ${trend.length>=3&&trend.at(-1)>0&&trend.at(-1)<=trend.at(-2)&&trend.at(-2)<=trend.at(-3)?'<p>Three sessions without a new estimated high. Review effort, rest and progression.</p>':''}
- <small>Estimated max · last 16 performances, up to 12 reps</small>${chart(trend.filter(Boolean).slice(-16),hist.slice().reverse().flatMap(h=>h.items.filter(y=>y.name===x.name&&completed(y).some(t=>t.r<=12&&t.w)).map(()=>date(h.time))).slice(-16))}
+ <small>Estimated max · last 16 performances, up to 12 reps</small>${chart(trend.filter(Boolean).slice(-16),hist.slice().reverse().flatMap(h=>h.items.filter(y=>y.name===x.name&&strengthPeak(x,y)>0).map(()=>date(h.time))).slice(-16))}
  <p>Left / right reps · ${sum(left.map(t=>t.r))} / ${sum(right.map(t=>t.r))}</p>
  ${Object.entries(best).map(([r,w])=>`<div class="between"><small>${r} reps</small><b>${w} ${d.unit}</b></div>`).join('')}`
 }
@@ -134,10 +134,10 @@ function saveTrial(){
 }
 function character(){
  if(!d.level)return btn('Enable character sheet',"change('level',true)",'full')
- const h=d.history,S=h.flatMap(allSets),dates=new Set(h.map(x=>day(x.time))),sets=totals(),v=sum(h.map(totalWeight))*(d.unit==='lb'?1:2.20462)
+ const h=d.history,S=h.flatMap(t=>t.items.flatMap(x=>earned(x).map(b=>b[0]))),dates=new Set(h.map(x=>day(x.time))),sets=totals(),v=sum(h.map(totalWeight))*(d.unit==='lb'?1:2.20462)
  let milestones=[['Iron Initiate',h.length>=10],['Two Plates',h.some(t=>t.items.some(x=>x.name==='Bench press'&&completed(x).some(s=>s.w*(d.unit==='lb'?1:2.20462)>=225)))],['Gravity Defiant',h.some(t=>t.items.some(x=>x.name==='Pull-up'&&completed(x).some(s=>s.r>=15)))],['The Centurion',h.length>=100],['Balanced Warrior',sets.every((n,i)=>n>=d.targets[i])],['Unbroken',d.days>0&&Array.from({length:12},(_,i)=>new Set(h.filter(x=>Math.floor((startWeek()-x.time)/(7*nday))===i).map(x=>day(x.time))).size>=d.days).every(Boolean)],['Million Pound Club',v>=1e6]]
  let xp=dates.size*100+milestones.filter(x=>x[1]).length*150
- let attrs=[S.filter(s=>s.pct>=80).length,h.flatMap(t=>t.cardio).length*4,h.flatMap(t=>t.items).filter(x=>x.goal===2).length*3,dates.size*2,h.flatMap(t=>t.cardio).filter(x=>/mobility|stretch/i.test(x.name)).length*5,Math.floor(S.length/5)]
+ let attrs=[S.filter(s=>s.pct>=80).length,h.flatMap(t=>t.cardio).length*4,h.flatMap(t=>t.items).flatMap(x=>earned(x).filter(b=>setGoal(x,b[0])===2)).length*3,dates.size*2,h.flatMap(t=>t.cardio).filter(x=>/mobility|stretch/i.test(x.name)).length*5,Math.floor(S.length/5)]
  return panel('Level '+(1+Math.floor(xp/500))+' · Character sheet',`<p>${xp} XP · 100 per training day, 150 per active badge</p><progress value="${xp%500}" max="500"></progress><small>Game scores reflect logged activity only.</small>`+['Strength','Endurance','Power','Consistency','Mobility','Work capacity'].map((m,i)=>m+' · '+Math.min(100,attrs[i])+'<progress max="100" value="'+attrs[i]+'"></progress>').join('')+milestones.map(([n,ok])=>'<div class="line">'+(ok?'◆':'◇')+' '+n+'</div>').join('')+btn('Hide game features',"change('level',false)",'link'))
 }
 function extraProgress(){return character()+analytics()+recoveryReport()+experiments()+physique()+transfer()}
@@ -147,6 +147,7 @@ function extraProgress(){return character()+analytics()+recoveryReport()+experim
 function bodyShare(x){
  if(isHang(x))return 1
  let n=x.name.toLowerCase().replace(/[ -]/g,'')
+ if(/^(standing|smith|donkey)calfraise$/.test(n))return .85
  if(n.includes('pushup'))return n.includes('knee')?.5:n.includes('incline')?.45:n.includes('decline')?.75:.7
  if(/pullup|chinup|^dip$/.test(n))return 1
  if(/invertedrow|australianrow/.test(n))return .6
@@ -163,13 +164,14 @@ function weighAt(h,s){
 }
 function effectiveWeight(h,x,s){
  let added=s.w*(s.pieces??(s.done?1:defaultPieces(x)))
- if(s.w>0&&x.e!=='Bodyweight')return Math.max(0,added-(s.help||0))
+ if(s.w>0&&x.e!=='Bodyweight'&&!sharedBody(x))return Math.max(0,added-(s.help||0))
  let fraction=s.bwPct!=null?s.bwPct/100:bodyShare(x)
  return Math.max(0,(added||0)+weighAt(h,s)*fraction-(s.help||0))
 }
 function itemWeight(h,x){return isHang(x)?0:sum(completed(x).map(s=>effectiveWeight(h,x,s)*s.r))}
 function loadText(h,x,s){
  let w=effectiveWeight(h,x,s)
+ if(s.side&&(sharedStack(x)||sharedBody(x)&&weighAt(h,s))&&w)return +w.toFixed(2)+' '+d.unit+' (≈'+compareLoad(h,x,s)+' both sides)'
  return s.w?(s.w+(s.pieces>1?' × '+s.pieces:'')+(w!==s.w?' (≈'+(+w.toFixed(1))+' '+d.unit+' net)':'')): (w?'≈'+(+w.toFixed(1))+' '+d.unit+' BW':(bodyShare(x)||s.bwPct?'BW (no prior weigh-in)':'0'))
 }
 function bodyHint(h,x){

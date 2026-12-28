@@ -41,16 +41,16 @@ function credits(x){return creditList(x)}
 function totals(hist=week(),filtered=d.filterTargets===true){
  let a=muscles.map(()=>0)
  for(let h of hist)for(let x of h.items){
- let n=filtered?completed(x).filter(qualifies).length:completed(x).length
+ let n=workCount(x,filtered)
  
 for(let [i,v] of credits(x))a[i]+=v*n}
  return a.map(v=>+v.toFixed(2))
 }
 const past=x=>d.history.flatMap(h=>h.items.filter(y=>x.name===y.name)).filter(y=>completed(y).length)
-const estimate=s=>s.w*(s.r===1?1:1+s.r/30),maxFor=x=>isHang(x)?0:d.records[x.name]||Math.max(0,...past(x).flatMap(completed).filter(s=>s.r<=12).map(estimate))
+const estimate=s=>s.w*(s.r===1?1:1+s.r/30),maxFor=x=>isHang(x)?0:d.records[x.name]||Math.max(0,...past(x).map(y=>strengthPeak(x,y)))
 const round=w=>Math.max(d.step,Math.round(w/d.step)*d.step)
 function prescription(x){
- let max=maxFor(x),prev=past(x)[0],last=prev?completed(prev):[],pct=d.load,reps=d.goal===2?3:clamp(Math.round(30*(100/pct-1))-2,1,20)
+ let max=maxFor(x),prev=past(x).find(y=>workCount(y)),last=previousWork(x,prev),pct=d.load,reps=d.goal===2?3:clamp(Math.round(30*(100/pct-1))-2,1,20)
  let w=x.e==='Bodyweight'?0:max?round(max*pct/100):last[0]?.w||0
  if(prev&&prev.load===pct&&prev.goal===d.goal&&!d.records[x.name]&&last[0].w){
  w=last[0].w
@@ -59,25 +59,25 @@ function prescription(x){
  return {w,r:reps,rir:'',done:false,warm:false}
 }
 function exercise(x,n=2){return makeExercise(x,n)}
-function heavy(x,s){return !s.warm&&(x.heavy||x.load>=80||(s.w>0&&maxFor(x)>0&&s.w>=.8*maxFor(x)))}
+function heavy(x,s){return !s.warm&&(x.heavy||(s.aimPct??x.load)>=80||(s.w>0&&maxFor(x)>0&&s.w*(s.side&&sharedStack(x)?2:1)>=.8*maxFor(x)))}
 const duration=x=>setDuration(x)
 function generate(finish=false,limit=budgetToday(),counts=totals()){return buildPlan(finish,limit,counts)}
 function start(items,title='Custom workout'){
  if(d.active){go(1);return}
  chirp();if(items.length)d.varietyStart??=startWeek();d.active={title,planned:sessionMinutes(items),time:Date.now(),items,notes:'',paused:0,breaks:0,cardio:[]};save();go(1)
 }
-const minutes=a=>Math.ceil(schedule(a).seconds/60),count=a=>sum(a.map(x=>x.sets.length))
+const minutes=a=>Math.ceil(schedule(a).seconds/60),count=a=>sum(a.map(plannedCount))
 const cue=()=>['Priority lift first. Use a complete, comfortable range of motion.','Consider 10+ weekly sets per muscle. Control the lowering phase. Leave about 2–3 reps in reserve.','Use fast lifting intent. Stop when speed declines.'][d.goal]
 function remainingSets(i,n){return ptProtect({m:i})?0:Math.max(0,+(d.targets[i]-n).toFixed(2))}
 function basis(){return d.filterTargets?'Filtered work sets':'All work sets'}
 function volume(a){return muscles.map((m,i)=>ptProtect({m:i})?'<div class="line"><span class="grow">Calves</span><small>PT rotation · '+a[i]+' lifting sets</small></div>':`<div class="between"><span>${m}</span><small>${a[i]} / ${d.targets[i]} sets</small></div><small>${remainingSets(i,a[i])} left</small><progress aria-label="${m}" max="${d.targets[i]}" value="${a[i]}"></progress>`).join('')}
 function home(){
  let W=week(),a=totals(W),items=generate(false,budgetToday(),a),active=d.active
- return `${homeHeader(items)}${todayTools()}${ptBlock()}<div class="grid"><div><section><div class="between"><h2>This week</h2>${btn('Edit plan','go(2)','link')}</div><div class="row stats"><div><strong>${sessions()} / ${d.days}</strong><small>Lift days</small></div><div><strong>${sum(W.flatMap(h=>h.items.map(x=>completed(x).length)))}</strong><small>Logged work sets</small></div><div><strong>${sum(W.map(h=>h===active?Math.floor(elapsed(h)/60):h.minutes))}</strong><small>Minutes</small></div></div></section>
+ return `${homeHeader(items)}${todayTools()}${ptBlock()}<div class="grid"><div><section><div class="between"><h2>This week</h2>${btn('Edit plan','go(2)','link')}</div><div class="row stats"><div><strong>${sessions()} / ${d.days}</strong><small>Lift days</small></div><div><strong>${sum(W.map(workTotal))}</strong><small>Logged work sets</small></div><div><strong>${sum(W.map(h=>h===active?Math.floor(elapsed(h)/60):h.minutes))}</strong><small>Minutes</small></div></div></section>
 </div>
  <div>${muscleMap(W,a)}<section><div class="between"><h2>Muscle targets</h2>${btn('Finish week','finishWeek()','link')}</div><p>Monday–Sunday · ${basis()} · ${d.fraction?'Includes secondary credit':'Direct work only'}</p>${volume(a)}</section></div></div>`
 }
-function preview(items,pins=false){return items.map(x=>`<div class="line"><div class="grow"><b>${esc(x.name)}</b><small>${muscleLabel(x)} · ${esc(gearText(x))}</small><details><summary>How to</summary>${formCard(x)}</details>${trialLabel(x)?'<small>'+esc(trialLabel(x))+'</small>':''}</div><span>${x.sets.length} × ${isHang(x)?x.sets[0].seconds+'s':x.sets[0]?.r||0}</span>${pins?btn(rule(x).pinned?'Unpin':'Pin','togglePin('+db().findIndex(z=>z.name===x.name)+')','link'):''}</div>`).join('')||'<p>No exercises scheduled. Adjust your equipment or add a movement.</p>'}
+function preview(items,pins=false){return items.map(x=>`<div class="line"><div class="grow"><b>${esc(x.name)}</b><small>${muscleLabel(x)} · ${esc(gearText(x))}</small><details><summary>How to</summary>${formCard(x)}</details>${trialLabel(x)?'<small>'+esc(trialLabel(x))+'</small>':''}</div><span>${plannedCount(x)}${x.sets.some(s=>s.side)?" pairs":""} × ${isHang(x)?x.sets[0].seconds+'s':x.sets[0]?.r||0}</span>${pins?btn(rule(x).pinned?'Unpin':'Pin','togglePin('+db().findIndex(z=>z.name===x.name)+')','link'):''}</div>`).join('')||'<p>No exercises scheduled. Adjust your equipment or add a movement.</p>'}
 function finishWeek(){if(d.active)return go(1);let a=generate(true);popup('Finish my week',`<p>Up to ${budgetToday()} minutes of remaining work. Recheck after logging for any outstanding sets. ${ptMinutes()?'Includes '+ptMinutes()+' minutes reserved for PT.':''}</p>${timingNote(a)}${preview(a)}${a.length?btn('Start · '+(sessionMinutes(a))+' min',"start(generate(true),'Finish my week')",'full primary'):''}`)}
 function change(k,v){d[k]=v;save();render()}
 function goal(i){if(planDraft.ranges&&!confirm('Changing goals clears pending ranges. Continue?'))return render();delete planDraft.ranges;undoVolume=null;goalProfile(i)}
@@ -100,7 +100,7 @@ function plan(){
 function units(){
  if(d.active)return say('Finish your session before switching units')
  let k=d.unit==='lb'?1/2.20462262:2.20462262,convert=w=>+(w*k).toFixed(2)
- for(let h of [...d.history,...d.templates])for(let x of h.items)for(let s of x.sets){s.w=convert(s.w);if(s.help)s.help=convert(s.help)}
+ for(let h of [...d.history,...d.templates])for(let x of h.items)for(let s of x.sets){s.w=convert(s.w);if(s.help)s.help=convert(s.help);if(s.startWeight)s.startWeight=convert(s.startWeight)}
  if(d.starter)d.starter.weight=convert(d.starter.weight)
  for(let r of d.body)r.w=convert(r.w)
  for(let n in d.records)d.records[n]=convert(d.records[n])
@@ -112,13 +112,13 @@ function train(){
  if(!h)return `<h1>Train</h1>${gearShortcut()}${ptBlock()}<section><div class="between"><h2>${types[d.goal]} · ${d.load}%</h2>${btn('Edit plan','go(2)','link')}</div><p>${cue()}</p>${timingNote(generate())}${mixControls(generate())}${gapTools(generate())}${preview(generate(),!nextTemplate())}${generate().length?btn('Start planned workout','start(generate(),types[d.goal])','full primary'):''}${btn('Finish my week','finishWeek()','full')}${btn('+ Empty workout or cardio','start([])','full')}</section><section><h2>Saved routines</h2><p>Save your exercise lineup during a workout.</p>${d.templates.map((t,i)=>`<div class="line"><b class="grow">${esc(t.title)}</b>${btn('Start',`repeat(d.templates[${i}])`)}${btn('Delete',`removeEntry('templates',${i})`,'link')}</div>`).join('')}</section>`
  return `<div class="between"><h1>${esc(h.title)}</h1>${btn('Finish','finish()','primary')}</div>
  <div class="between sticky"><div><small>Elapsed</small><b id="elapsed"></b></div>${btn(h.paused?'Resume':'Pause','pause()')}<div><small id="restLabel">Last rest</small><b id="remaining" class="red"></b></div>${btn('Next ↓','focusNext()')}</div>
- ${focusPanel(h)}${sessionBar(h)}${btn('Starting weights','starterForm()','full link')}${ptBlock()}<p>${h.items.length} exercises · ${count(h.items)} sets · ${sum(h.items.map(x=>completed(x).length))} work sets done</p>
+ ${focusPanel(h)}${sessionBar(h)}${btn('Starting weights','starterForm()','full link')}${ptBlock()}<p>${h.items.length} exercises · ${count(h.items)} sets · ${workTotal(h)} work sets done</p>
  ${h.items.map((x,i)=>{
  let last=past(x)[0],max=maxFor(x)
  if(isHang(x))return `<section id="exercise${i}"><div class="between"><b id="cool${i}"></b><button hidden id="more${i}" onclick="addRest(${i})">+15s</button></div><div class="between"><h2>Dead hang</h2>${btn('Options','options('+i+')','link')}</div>${practiceTools(x,i)}${last?'<small>Last · '+completed(last).map(s=>s.seconds+'s + '+s.w+' '+d.unit).join(' / ')+'</small>':''}${hangUI(h,x,i)}</section>`
- return `<section id="exercise${i}"><div class="between restInfo"><b class="status" id="cool${i}"></b><button hidden id="more${i}" onclick="addRest(${i})">+15s</button></div><div class="between"><h2>${esc(x.name)}</h2>${btn('Options',`options(${i})`,'link')}</div>${practiceTools(x,i)}<p>${trialLabel(x)?'First lift':x.load+'%'} · ${muscleLabel(x)} · ${trialLabel(x)?esc(trialLabel(x)):max?'Max '+(+max.toFixed(1))+' '+d.unit:'Check the load below'}<br>${last?'Last · '+completed(last).map(s=>(s.side?sides[s.side]+' ':'')+s.w+'×'+s.r).join(' / '):'First session'}${last?.note?'<br>'+esc(last.note):''}</p>
- <small class="liveCredit">${detailOnly(x)?'Muscle detail only':`${esc(muscleLabel(x))} this week · ${weekly[x.m]} / ${d.targets[x.m]} · ${remainingSets(x.m,weekly[x.m])} left · ${basis()}`}</small>${liftTools(x,i)}<small id="convert${i}">${converted(x.sets.find(s=>!s.done)?.w)}</small>${bodyHint(h,x)}${panel('Muscle credit',doseCard(x))}${personal(x,h)}${kbNote(x)}<div class="sets"><small>#</small><small>${d.unit}</small><small>Reps</small><small>RIR</small><small>Log</small></div>
- ${x.sets.map((s,j)=>`<div class="sets ${s.done?'done':''}"><button class="kind" title="Set details" aria-label="Set ${j+1} details" onclick="setOptions(${i},${j})">${s.warm?'W':s.kind?tags[s.kind][0]:j+1}${s.side?sides[s.side][0]:''}</button>${['w','r','rir'].map((k,q)=>`<input type="number" aria-label="${['Weight','Reps','Reps in reserve'][q]} ${j+1}" inputmode="${q?'numeric':'decimal'}" min="0" step="any" placeholder="Load" value="${k==='w'&&loadPrompt(x,s)?'':s[k]}" onfocus="this.select()" oninput="setval(${i},${j},'${k}',this)" ${s.done?'disabled':''}>`).join('')}${setAction(x,s,i,j)}</div>`).join('')}
+ return `<section id="exercise${i}"><div class="between restInfo"><b class="status" id="cool${i}"></b><button hidden id="more${i}" onclick="addRest(${i})">+15s</button></div><div class="between"><h2>${esc(x.name)}</h2>${btn('Options',`options(${i})`,'link')}</div>${practiceTools(x,i)}<p>${trialLabel(x)?'First lift':x.sets.some(s=>s.aimPct)?'Per-set goals':x.load+'%'} · ${muscleLabel(x)} · ${trialLabel(x)?esc(trialLabel(x)):max?'Max '+(+max.toFixed(1))+' '+d.unit:'Check the load below'}<br>${last?'Last · '+completed(last).map(s=>(s.side?sides[s.side]+' ':'')+s.w+'×'+s.r).join(' / '):'First session'}${last?.note?'<br>'+esc(last.note):''}</p>
+ <small class="liveCredit">${detailOnly(x)?'Muscle detail only':`${esc(muscleLabel(x))} this week · ${weekly[x.m]} / ${d.targets[x.m]} · ${remainingSets(x.m,weekly[x.m])} left · ${basis()}`}</small>${coachingNote(x)}${liftTools(x,i)}<small id="convert${i}">${converted(x.sets.find(s=>!s.done)?.w)}</small>${bodyHint(h,x)}${panel('Muscle credit',doseCard(x))}${personal(x,h)}${kbNote(x)}<div class="sets"><small>#</small><small>${d.unit}</small><small>Reps</small><small>RIR</small><small>Log</small></div>
+ ${x.sets.map((s,j)=>`${aimStrip(x,s,i,j)}<div class="sets ${s.done?'done':''}"><button class="kind" title="Set details" aria-label="Set ${j+1} details" onclick="setOptions(${i},${j})">${s.warm?'W':s.kind?tags[s.kind][0]:j+1}${s.side?sides[s.side][0]:''}</button>${['w','r','rir'].map((k,q)=>`<input type="number" aria-label="${['Weight','Reps','Reps in reserve'][q]} ${j+1}" inputmode="${q?'numeric':'decimal'}" min="0" step="any" placeholder="Load" value="${k==='w'&&loadPrompt(x,s)?'':s[k]}" onfocus="this.select()" oninput="setval(${i},${j},'${k}',this)" ${s.done?'disabled':''}>`).join('')}${setAction(x,s,i,j)}</div>`).join('')}
  <div class="between">${btn('+ Set',`addSet(${i})`,'link')}${btn('+ Warm-up',`addSet(${i},true)`,'link')}<small>${heavy(x,x.sets.find(s=>!s.done&&!s.warm)||x.sets.at(-1))?'Heavy · '+clock(restFor(x,x.sets.find(s=>!s.done&&!s.warm)||x.sets.at(-1))):clock(restFor(x,x.sets.find(s=>!s.done&&!s.warm)||x.sets.at(-1)))} rest</small></div>
  <details><summary>Notes & effort</summary><label><input type="checkbox" ${x.heavy?'checked':''} onchange="d.active.items[${i}].heavy=this.checked;save();render()"> Heavy working sets</label><textarea placeholder="Exercise notes" oninput="d.active.items[${i}].note=this.value;save()">${esc(x.note)}</textarea><p>Tap a set number for RPE, type, side or timing. RIR means reps left before failure. Use Undo to correct a logged set.</p></details></section>`}).join('')}
  ${btn('+ Add exercise','picker(-1)','full')}${btn('+ Log cardio','cardioForm()','full')}
@@ -127,8 +127,8 @@ function train(){
  <div class="row">${btn('Save routine','template()')}${btn('Discard','discard()','link')}</div>`
 }
 function setval(i,j,k,el){
- let s=d.active.items[i].sets[j];if(k==='w'){s.chooseLoad=el.value==='';delete s.trial;s.weightEdited=true;let hint=$('convert'+i);if(hint)hint.textContent=converted(+el.value);s.unloaded=el.value!==""&&+el.value===0}s[k]=k==='rir'&&el.value===''?'':clamp(el.value,0,k==='rir'?10:9999)
- if(k!=='w'&&s[k]!=='')s[k]=Math.floor(s[k]);save()
+ let s=d.active.items[i].sets[j];if(k==='w'){s.chooseLoad=el.value==='';delete s.trial;s.weightEdited=true;delete s.borrowed;let hint=$('convert'+i);if(hint)hint.textContent=converted(+el.value);s.unloaded=el.value!==""&&+el.value===0}s[k]=k==='rir'&&el.value===''?'':clamp(el.value,0,k==='rir'?10:9999)
+ if(k!=='w'&&s[k]!=='')s[k]=Math.floor(s[k]);save();if(k==="w")updateSideText(i,j)
 }
 function addSet(i,warm=false){let x=d.active.items[i],s={...x.sets.at(-1),warm,kind:warm?1:0,done:false,rir:''};delete s.id;delete s.began;delete s.seconds
  if(isHang(x)){x.sets.push(freshWork(x.sets.at(-1)));save();render();return}
@@ -145,13 +145,13 @@ function logSet(i,j){
  s.done=!s.done
  if(s.done){
  if(isHang(x))s.hold=true
- s.pieces??=defaultPieces(x)
+ s.pieces??=s.side?sidePieces(x):defaultPieces(x)
  if(s.began){s.seconds=Math.round((Date.now()-s.began)/1000);delete s.began}
- s.pct=max?s.w/max*100:0
+ s.pct=max?s.w*(s.side&&sharedStack(x)?2:1)/max*100:0
  let heavySet=heavy(x,s),now=Math.max(Date.now(),(timers(h).last?.id||0)+1)
  h.timer={until:now+1000*restFor(x,s),cap:now+1000*(heavySet?360:180),heavy:heavySet,id:now}
  s.id=now;s.restSeconds=restFor(x,s);s.wasHeavy=heavySet;s.restUntil=h.timer.until;s.restAlert=false;chirp(true)
- if(!s.warm&&s.w&&max&&s.r<=12&&estimate(s)>max)say('New estimated best · '+estimate(s).toFixed(1)+' '+d.unit)
+ if(!s.warm&&!s.side&&setGoal(x,s)!==2&&s.w&&max&&s.r<=12&&estimate(s)>max)say('New estimated best · '+estimate(s).toFixed(1)+' '+d.unit)
  }else{delete s.id;delete s.restUntil;delete s.restSeconds;syncTimer(h)}
  save();let y=scrollY;render();scrollTo(0,y)
  if(s.done){announce(x.name+' logged. '+($('focusName')?.textContent||''));$('rotateNext')?.focus?.({preventScroll:true})}
@@ -172,7 +172,7 @@ function options(i){
  let x=d.active.items[i]
  popup(x.name,btn('Swap exercise',`picker(${i})`,'full')+btn('Move to top',`d.active.items.unshift(d.active.items.splice(${i},1)[0]);closeSave()`,'full')+btn('Remove last unfinished set',`popSet(${i})`,'full')+btn('Remove exercise',`if(confirm('Remove exercise and its sets?')){d.active.items.splice(${i},1);closeSave()}`,'full link'))
 }
-function popSet(i){let a=d.active.items[i].sets,j=a.findLastIndex(s=>!s.done);if(a.length>1&&j>=0)a.splice(j,1);closeSave()}
+function popSet(i){let a=d.active.items[i].sets,j=a.findLastIndex(s=>!s.done);if(a.length>1&&j>=0){let b=bundles(a).find(g=>g.includes(a[j]));if(b.length===2&&b.every(s=>!s.done)){if(a.length>2)for(let s of b)a.splice(a.indexOf(s),1)}else a.splice(j,1)};closeSave()}
 function closeSave(){modal.close();save();render()}
 let swap=-1
 function picker(i){
@@ -184,7 +184,7 @@ function results(){
 }
 function choose(i){
  if(!manualEligible(db()[i]))return say(conflictText(db()[i]))
- let a=d.active.items,x=a[swap],y=exercise(db()[i],x?Math.max(1,x.sets.filter(s=>!s.done).length):2)
+ let a=d.active.items,x=a[swap],y=exercise(db()[i],x?Math.max(1,plannedCount(x)-workCount(x)):2)
  if(!x)a.push(y);else{y.group=x.group||0;x.sets=x.sets.filter(s=>s.done);a.splice(swap+(x.sets.length?1:0),x.sets.length?0:1,y)}
  closeSave()
 }
@@ -196,7 +196,7 @@ function discard(){if(confirm('Discard this workout?')){delete d.active;save();g
 function finish(){
  let h=d.active,n=sum(h.items.map(x=>x.sets.filter(s=>s.done).length))
  if(!n&&!h.cardio.length)return say('Log a set or activity first')
- popup('Finish session',`<p>${n} logged sets · ~${Math.round(totalWeight(h))} ${d.unit} moved. Unchecked sets will be dropped.</p>`+fields([['titleField','Name',h.title,'text'],['lengthField','Total minutes',Math.max(1,Math.ceil(elapsed(h)/60),sum(h.cardio.map(c=>c.min)))]])+btn('Save workout','commit()','primary full'))
+ popup('Finish session',`<p>${workTotal(h)} work sets · ${n} logged rows · ~${Math.round(totalWeight(h))} ${d.unit} moved. Unchecked sets will be dropped.</p>`+fields([['titleField','Name',h.title,'text'],['lengthField','Total minutes',Math.max(1,Math.ceil(elapsed(h)/60),sum(h.cardio.map(c=>c.min)))]])+btn('Save workout','commit()','primary full'))
 }
 function commit(){
  let h=d.active;if(h.items.some(x=>completed(x).length)){d.varietyStart??=startWeek();delete d.mix;delete d.gapDate}chirp(true);h.title=$('titleField').value||h.title;h.minutes=clamp($('lengthField').value,1,9999)
@@ -207,12 +207,12 @@ function removeEntry(k,i){if(confirm('Delete this entry?')){d[k].splice(i,1);clo
 
 function progressView(){
  let h=d.history,a=h.slice(0,12).reverse(),vol=a.map(totalWeight)
- return `<h1>Progress</h1><div class="row">${btn('Measurements',"$('measure').scrollIntoView()")}${btn('Backups',"$('backups').scrollIntoView()")}${btn('Trends',"$('trends').scrollIntoView()")}</div>${h.length?'<p>Latest · '+date(h[0].time)+' · '+esc(h[0].title)+' · '+Math.round(totalWeight(h[0]))+' '+d.unit+' moved</p>':''}<div class="grid"><div><section><h2>Training history</h2><p>This week · ${sessions()} lift days${d.days?" of "+d.days:""}</p>${durationReport()}<div class="row stats"><div><strong>${h.length}</strong><small>Workouts</small></div><div><strong>${sum(h.map(x=>x.minutes))}</strong><small>Minutes</small></div><div><strong>${sum(h.map(x=>sum(x.items.map(y=>completed(y).length))))}</strong><small>Work sets</small></div></div>
+ return `<h1>Progress</h1><div class="row">${btn('Measurements',"$('measure').scrollIntoView()")}${btn('Backups',"$('backups').scrollIntoView()")}${btn('Trends',"$('trends').scrollIntoView()")}</div>${h.length?'<p>Latest · '+date(h[0].time)+' · '+esc(h[0].title)+' · '+Math.round(totalWeight(h[0]))+' '+d.unit+' moved</p>':''}<div class="grid"><div><section><h2>Training history</h2><p>This week · ${sessions()} lift days${d.days?" of "+d.days:""}</p>${durationReport()}<div class="row stats"><div><strong>${h.length}</strong><small>Workouts</small></div><div><strong>${sum(h.map(x=>x.minutes))}</strong><small>Minutes</small></div><div><strong>${sum(h.map(workTotal))}</strong><small>Work sets</small></div></div>
  ${a.length?'<p>Volume · last '+a.length+' sessions ('+d.unit+' × reps)</p>'+chart(vol,a.map(h=>date(h.time))):'<p>Finish a workout to see your history.</p>'}
- ${h.map((x,i)=>`<details><summary>${date(x.time)} · ${esc(x.title)}</summary><p>${x.minutes} min · ${Math.round(totalWeight(x))} ${d.unit} lifted</p>${x.items.map(y=>'<b>'+esc(y.name)+'</b><p>'+y.sets.map(s=>(s.warm?'W ':'')+(isHang(y)?s.seconds+'s · '+hangLoad(x,s)+' (+'+s.w+' '+d.unit+')':loadText(x,y,s)+' × '+s.r)+(s.kind?' '+tags[s.kind]:'')+(s.side?' '+sides[s.side]:'')+(s.help?' −'+s.help:'')+(s.rir!==''?' @ '+s.rir+' RIR':'')).join(' / ')+' '+esc(y.note)+'</p>').join('')}${x.cardio.map(c=>'<p>'+esc(c.name)+' · '+c.min+' min · '+c.mi+' mi · '+esc(c.info)+'</p>').join('')}<p>${esc(x.notes)}</p><div class="row">${!d.active&&x.items.length?btn('Repeat',`repeat(d.history[${i}])`):''}${btn('Edit',`editHistory(${i})`)}${btn('Delete',`removeEntry('history',${i})`,'link')}</div></details>`).join('')}</section>
- <section><h2>Personal records</h2><p>Top estimated maximum · Epley, up to 12 reps</p>${db().map((x,i)=>{let a=past(x).flatMap(completed);if(!a.length)return '';return `<div class="line"><b class="grow">${esc(x.name)}</b>${btn(maxFor(x)?maxFor(x).toFixed(1)+' '+d.unit:Math.max(...a.map(s=>s.r))+' reps',`detail(${i})`,'link')}</div>`}).join('')}</section></div>
+ ${h.map((x,i)=>`<details><summary>${date(x.time)} · ${esc(x.title)}</summary><p>${x.minutes} min · ${Math.round(totalWeight(x))} ${d.unit} lifted</p>${x.items.map(y=>'<b>'+esc(y.name)+'</b><p>'+y.sets.map(s=>(s.warm?'W ':'')+(isHang(y)?s.seconds+'s · '+hangLoad(x,s)+' (+'+s.w+' '+d.unit+')':loadText(x,y,s)+' × '+s.r+(s.warm?'':' · '+aims[setGoal(y,s)]))+(s.kind?' '+tags[s.kind]:'')+(s.side?' '+sides[s.side]:'')+(s.help?' −'+s.help:'')+(s.rir!==''?' @ '+s.rir+' RIR':'')).join(' / ')+' '+esc(y.note)+'</p>').join('')}${x.cardio.map(c=>'<p>'+esc(c.name)+' · '+c.min+' min · '+c.mi+' mi · '+esc(c.info)+'</p>').join('')}<p>${esc(x.notes)}</p><div class="row">${!d.active&&x.items.length?btn('Repeat',`repeat(d.history[${i}])`):''}${btn('Edit',`editHistory(${i})`)}${btn('Delete',`removeEntry('history',${i})`,'link')}</div></details>`).join('')}</section>
+ <section><h2>Personal records</h2><p>Top estimated maximum · Epley, up to 12 reps</p>${db().map((x,i)=>{let a=past(x).flatMap(completed);if(!a.length)return '';return `<div class="line"><b class="grow">${esc(x.name)}</b>${btn(isHang(x)?Math.max(...a.map(s=>s.seconds))+'s':maxFor(x)?maxFor(x).toFixed(1)+' '+d.unit:Math.max(...a.map(s=>s.r))+' reps',`detail(${i})`,'link')}</div>`}).join('')}</section></div>
  <div><section><div class="between"><h2 id="measure">Measurements</h2>${btn('+ Log','bodyLog()','link')}</div><div class="row">${btn("Body composition","openTool(3)")}${btn("Protein","openTool(4)")}</div>${chart(d.body.slice(0,12).reverse().map(x=>x.w),d.body.slice(0,12).reverse().map(x=>date(x.time)))}${d.body.map((b,i)=>`<div class="line"><span class="grow">${date(b.time)} · ${b.w} ${d.unit}<small>${b.waist?'Waist '+b.waist+' in · ':''}${b.bf?b.bf+'% body fat · '+(b.w*(1-b.bf/100)).toFixed(1)+' lean '+d.unit:''}</small></span>${btn('Delete',`removeEntry('body',${i})`,'link')}</div>`).join('')}</section>
- <section><h2 id="backups">Data & backups</h2><p>Forge 19 · <a class="red" href="update.html">Refresh offline app</a></p><p>Last export · ${d.backup?date(d.backup):"none recorded"}. Full backups include photos, notes, measurements, health routines and PT history. Keep the file private. CSV combines sessions on a date and skips existing dates on import. Saved only in this browser. Export before changing devices or clearing site data. Restoring replaces all Forge data.</p>${btn('Export full backup','fullBackup()','full')}${btn('Export sets CSV','download(true)','full')}<label>Restore JSON backup<input type="file" accept=".json" onchange="restoreData(this.files[0])"></label></section></div></div><div id="trends">${varietyTracker()}${btn("Volume","openTool(5)")}${btn("Pace","openTool(6)")}${ptProgress()}${extraProgress()}</div>`
+ <section><h2 id="backups">Data & backups</h2><p>Forge 20 · <a class="red" href="update.html">Refresh offline app</a></p><p>Last export · ${d.backup?date(d.backup):"none recorded"}. Full backups include photos, notes, measurements, health routines and PT history. Keep the file private. CSV combines sessions on a date and skips existing dates on import. Saved only in this browser. Export before changing devices or clearing site data. Restoring replaces all Forge data.</p>${btn('Export full backup','fullBackup()','full')}${btn('Export sets CSV','download(true)','full')}<label>Restore JSON backup<input type="file" accept=".json" onchange="restoreData(this.files[0])"></label></section></div></div><div id="trends">${varietyTracker()}${btn("Volume","openTool(5)")}${btn("Pace","openTool(6)")}${ptProgress()}${extraProgress()}</div>`
 }
 function chart(a,dates=[]){return a.length?`<div class="chart">${a.map((x,i)=>`<div title="${esc(dates[i])} · ${x}" style="height:${Math.max(2,x/Math.max(1,...a)*100)}%"></div>`).join('')}</div><div class="between"><small>First · ${+a[0].toFixed(1)}</small><small>Latest · ${+a.at(-1).toFixed(1)}</small></div><details><summary>Chart values</summary><ol>${a.map((v,i)=>'<li>'+esc(dates[i])+' · '+Number(v).toFixed(1)+'</li>').join('')}</ol></details>`:''}
 function editHistory(i){
@@ -223,20 +223,20 @@ function saveEdit(i){
  let t=+new Date($('dateField').value+'T00:00:00');if(!t||t>Date.now())return alert('Select a date up to today.')
  editing.time=t===+new Date(localDate(editing.time)+'T00:00:00')?editing.time:t
  editing.notes=$('memo').value;editing.minutes=clamp($('lengthField').value,1,9999)
- for(let x of editing.items)for(let s of x.sets){let max=maxFor(x);s.pct=max?100*s.w/max:0}
+ for(let x of editing.items)for(let s of x.sets){let max=maxFor(x);s.pct=max?100*s.w*(s.side&&sharedStack(x)?2:1)/max:0}
  d.history[i]=editing;d.history.sort((a,b)=>b.time-a.time);closeSave()
 }
 
 function download(csv){
  let content=JSON.stringify({version:1,forge:d})
- if(csv)content=['Date,Exercise,Weight,Unit,Reps,RIR,Warmup,Side,Seconds,HangLoad',...d.history.flatMap(h=>h.items.flatMap(x=>x.sets.map(s=>[localDate(h.time),'"'+x.name.replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"',s.w,d.unit,isHang(x)?'':s.r,s.rir,s.warm,sides[s.side||0],s.seconds||'',isHang(x)&&weighAt(h,s)?effectiveWeight(h,x,s):''].join(','))))].join('\n')
+ if(csv)content=['Date,Exercise,Weight,Unit,Reps,RIR,Warmup,Side,Seconds,HangLoad,Goal,Pair',...d.history.flatMap(h=>h.items.flatMap(x=>x.sets.map(s=>[localDate(h.time),'"'+x.name.replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"',s.w,d.unit,isHang(x)?'':s.r,s.rir,s.warm,sides[s.side||0],s.seconds||'',isHang(x)&&weighAt(h,s)?effectiveWeight(h,x,s):'',s.warm||isHang(x)?'':aims[setGoal(x,s)],s.pair||''].join(','))))].join('\n')
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:csv?'text/csv':'application/json'}));a.download='forge-'+localDate(Date.now())+(csv?'.csv':'.json');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 
 function detail(i){
- let x=db()[i],a=past(x),best=a.flatMap(completed).filter(s=>s.r<=12).map(estimate)
+ let x=db()[i],a=past(x),best=a.map(y=>strengthPeak(x,y)).filter(Boolean)
  if(isHang(x))return popup(x.name,formCard(x)+doseCard(x)+records(i)+(d.active&&manualEligible(x)?btn('Add to session','addAnatomyLift('+i+')','full'):''))
- popup(x.name,`${formCard(x)}${d.active&&manualEligible(x)?btn('Add to session','addAnatomyLift('+i+')','full'):''}${coach(i)}${doseCard(x)}<p>${muscleLabel(x)} · ${esc(gearText(x))}</p><p>Best estimated 1RM · ${best.length?Math.max(...best).toFixed(1)+' '+d.unit:'—'}</p>${fields([['tested','Tested 1RM ('+d.unit+')',d.records[x.name]||'']])}<label><input type="checkbox" id="exclude" ${d.excluded.includes(x.name)?'checked':''}> Exclude from suggestions</label>${btn('Save',`saveDetail(${i})`,'primary full')}${a.map(y=>'<p>'+completed(y).map(s=>(s.side?sides[s.side]+' ':'')+s.w+' × '+s.r).join(' / ')+'</p>').join('')}`)
+ popup(x.name,`${formCard(x)}${d.active&&manualEligible(x)?btn('Add to session','addAnatomyLift('+i+')','full'):''}${coach(i)}${doseCard(x)}<p>${muscleLabel(x)} · ${esc(gearText(x))}</p><p>${esc(repRecord(x))}</p><p>Best estimated 1RM · ${best.length?Math.max(...best).toFixed(1)+' '+d.unit:'—'}</p>${fields([['tested','Tested 1RM ('+d.unit+')',d.records[x.name]||'']])}<label><input type="checkbox" id="exclude" ${d.excluded.includes(x.name)?'checked':''}> Exclude from suggestions</label>${btn('Save',`saveDetail(${i})`,'primary full')}${a.map(y=>'<p>'+completed(y).map(s=>(s.side?sides[s.side]+' ':'')+s.w+' × '+s.r).join(' / ')+'</p>').join('')}`)
 }
 function saveDetail(i){
  saveCoach(i)
