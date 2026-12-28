@@ -545,7 +545,10 @@ assert(items.some(x=>anatomyKey(x).doses.bs===1))
 assert(items.some(x=>anatomyKey(x).doses.rf===1))
 assert(minutes(buildPlan(false,30))<=30)
 d.rules['Leg press']={pinned:true}
-assert.equal(buildPlan(false,120).find(x=>x.m===2).name,'Leg press')
+assert(!buildPlan(false,120).some(x=>x.name==='Leg press'))
+assert.equal(buildPlan(false,120,totals(),null).find(x=>x.m===2).name,'Leg press')
+d.rules['Leg extension']={pinned:true}
+assert.equal(buildPlan(false,120).find(x=>x.m===2).name,'Leg extension')
 d.excluded=['Leg press','Leg extension']
 assert(buildPlan(false,120).every(x=>!d.excluded.includes(x.name)))
 d.gear=-1;assert(buildPlan(false,120).every(x=>fits(x,['kb'])))
@@ -815,4 +818,45 @@ for(let bad of [{w:-5},{r:-1},{side:3},{intent:9}]){
  Object.assign(copy.active.items[0].sets[0],bad)
  assert.throws(()=>safeState(copy))
 }
+`))
+test('Coverage stays selected, skips all same-day logs and only fills distinct direct gaps',()=>run(`
+const entry=(name,extra={})=>({...catalog.find(x=>x.name===name),sets:[{done:true,w:30,r:10,rir:'',...extra}]})
+const session=(...items)=>({time:Date.now(),minutes:20,items,cardio:[],title:'Earlier'})
+d.history=[session(entry('Leg press'),entry('Bench press')),session(entry('Leg curl',{side:1}),entry('Push-up',{warm:true}))]
+d.rules['Leg press']={pinned:true}
+d.filterTargets=true;d.low=12
+let c=coverageData()
+assert(c.done.has('leg curl')&&c.done.has('leg press')&&c.done.has('bench press'))
+assert(!c.done.has('push-up'))
+let usual=JSON.stringify(generate())
+for(let i=0;i<10;i++)setCoverage(true)
+assert.equal(d.gapDate,today())
+assert.equal(testState(structuredClone(d)).gapDate,today())
+for(let i=0;i<6;i++){
+ d.mix={n:i+1,day:today()}
+ let seen=new Set(),items=generate()
+ assert(items.length&&minutes(items)<=budgetToday())
+ for(let x of items){
+ assert(!c.done.has(x.name.toLowerCase()))
+ assert(openTargets(x,c,seen).length,x.name)
+ for(let [k,v] of detailsFor(x))if(v===1)seen.add(k)
+ }
+}
+delete d.mix
+for(let i=0;i<10;i++)setCoverage(false)
+assert.equal(JSON.stringify(generate()),usual)
+assert.equal(d.history.length,2)
+`))
+test('Coverage has a way back when nothing fits and expires on a new day',()=>run(`
+let x=catalog[0];d.history=[{items:[{...x,sets:[{done:true,w:45,r:6,rir:''}]}],time:Date.now(),minutes:10,cardio:[]}]
+d.excluded=catalog.filter(y=>y.name!==x.name).map(y=>y.name)
+d.gapDate=today()
+assert.equal(generate().length,0)
+assert.match(home(),/No new muscle targets/)
+assert.match(train(),/setCoverage\\(false\\)/)
+assert(generate(true).length)
+setCoverage(false);assert.equal(generate()[0].name,x.name)
+d.gapDate=shiftDate(today(),-1)
+assert.equal(gapContext(),null)
+assert.equal(generate()[0].name,x.name)
 `))

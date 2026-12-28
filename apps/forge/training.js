@@ -104,7 +104,7 @@ function makeExercise(x,n=2,planned=false){
  }
  return adaptive(x,n,s,bonus,pct,reason,planned)
 }
-function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapContext()){
+function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=finish?null:gapContext()){
  let check=latest(),skip=check?.avoid||[],left=d.targets.map((v,i)=>remainingSets(i,counts[i])),days=finish?1:Math.max(1,d.days-(previewSessions??sessions()))
  let a=[],budget=Math.max(0,(limit-cardioBudget()-bufferMinutes())*60*(check?.easy?.75:1)-ptMinutes()*60)
  const fit=y=>{while(y.sets.length&&schedule([...a,y]).seconds>budget)trimLast(y);if(y.sets.length)a.push(y)}
@@ -117,8 +117,9 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapCont
  return a}
  let order=(finish?muscles.map((_,i)=>i):focusGroup()).filter(i=>!skip.includes(i))
  let pool=db().filter(x=>!special(x)&&eligible(x)),ctx=rotationContext(),covered=new Set()
+ if(gaps)pool=coveragePool(pool,gaps)
  let anchors=new Set(pool.filter(x=>rule(x).pinned).map(x=>x.m))
- let score=i=>(anchors.has(i)?100:0)+(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
+ let score=i=>(gaps?.trained.has(i)?200:0)+(anchors.has(i)?100:0)+(i===d.priority?50:0)+left[i]/d.targets[i]*10+left[i]/10
  order.sort((a,b)=>score(b)-score(a))
  let due=left.map(n=>finish?n:Math.ceil(n/days))
  let used=new Set()
@@ -132,6 +133,7 @@ function buildPlan(finish=false,limit=budgetToday(),counts=totals(),gaps=gapCont
  let n=Math.min(3,Math.ceil(left[i]),Math.max(2,Math.ceil(due[i])))
  if(lightWeek())n=Math.ceil(n/2)
  choices=preferCoverage(choices,gaps,covered)
+ if(!choices.length)continue
  let y=makeExercise(rankRotation(choices,ctx,a,rank),n,true);while(plannedCount(y)>Math.min(3,Math.ceil(left[i])))trimLast(y)
  used.add(y.name);fit(y)
  if(y.sets.length&&gaps)for(let [k,v] of detailsFor(y))if(v===1)covered.add(k)

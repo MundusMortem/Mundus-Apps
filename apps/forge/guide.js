@@ -75,7 +75,7 @@ function homeHeader(items){
  <p>${items.length} exercises · ${count(items)} sets · ${switchEstimate(items)}<br>${n?n+' lifts need a weight or unloaded choice.':'Review your loads before starting.'}</p>
  ${sessionMinutes(items)>budgetToday()?'<small>Reserved time exceeds your budget. Adjust the schedule.</small>':''}
  ${startButton}${!scheduled?'</details>':''}`}
- </section>${!active&&items.length?mixControls(items)+gapTools(items)+'<details id="rotationPreview"><summary>Review exercises & substitutions</summary>'+timingNote(items)+planNotice(items)+preview(items,!nextTemplate())+'<small>Use Options → Swap exercise after starting.</small></details>':''}
+ </section>${!active?mixControls(items)+gapTools(items):''}${!active&&items.length?'<details id="rotationPreview"><summary>Review exercises & substitutions</summary>'+timingNote(items)+planNotice(items)+preview(items,!nextTemplate())+'<small>Use Options → Swap exercise after starting.</small></details>':''}
  <div class="row">${btn('Starting weights','starterForm()','link')}${btn('Equipment','gearJump()','link')}</div>`
 }
 function completedCount(h){return workTotal(h)}
@@ -197,6 +197,7 @@ function openTool(i,j=-1){
 const helpTopics=[
  ['Workout summary and exercise mix','Progress → Training history shows your last 12 sessions. Tap a bar to see that workout. Height shows load × reps, while color shows exercise goals. Three strength sets of bench press and one growth set of rows give a 50/50 mix. Separate PT and cardio do not change the percentages. Weekly muscle targets can differ because they apply your filters and credit secondary muscles.'],
  ['Why these rep targets?','Auto uses 3–6 reps for strength, 8–12 for muscle growth and 2–5 for power. These are adjustable coaching ranges. The 2026 ACSM review of healthy adults favors heavier loads for strength, more weekly sets for growth and fast, moderate loads for power. Forge cannot measure movement speed. End power work when speed drops. Fractional muscle credits are estimates. See PubMed 41843416 and 41343037.'],
+ ['Coverage workout','Choose Coverage on Today or Train to target muscles without direct work in the last 14 days. Gaps in recently trained regions come first. Logged lifts are skipped today, including single sides and pinned lifts. Warm-ups alone do not block a lift. Use Shuffle today for alternatives or Use usual rotation to return. Finish my week still uses the full weekly plan.'],
  ['Exercise variety and anchors','Plan → Exercise variety sets the rotation. Balanced keeps main lifts more often and rotates accessories. Pin bench press in Library or the Today preview to keep it when chest work is due. Shuffle before starting. Reset restores the usual plan. Check Progress → Trends for repeats. Custom routines and PT stay in their own rotation.'],
  ['First workout','Use Plan → Setup to choose equipment, days and time. Preview Today, start a workout and tap Log after each set. Tap Undo to correct it. Finish → Save workout adds it to Progress. In-progress sessions resume from Today.'],
  ['Equipment and sharing','Plan → Choose equipment saves a location. Include benches, racks and attachments. Use Share gym for an equipment snapshot. A partner can import an updated link. Changes do not sync automatically.'],

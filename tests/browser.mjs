@@ -416,6 +416,28 @@ try {
     await first.locator('.volumeBars button').last().click()
     assert.equal(await current.locator('.mixBar').count(),1)
     assert.equal(await first.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+    await first.evaluate(()=>{
+      delete d.active
+      d.gear=0;d.split=0;d.rules={'Leg press':{pinned:true}}
+      d.history=[{items:['Leg press','Romanian deadlift'].map(name=>({...catalog.find(x=>x.name===name),sets:[{done:true,w:45,r:8,rir:''}]})),time:Date.now(),minutes:10,cardio:[],title:'Today'}]
+      save();go(0)
+    })
+    const toggle=first.getByRole('button',{name:'Try coverage workout',exact:true})
+    for(let i=0;i<3;i++){
+      await toggle.dblclick()
+      assert(await first.getByRole('button',{name:'Coverage on',exact:true}).isDisabled())
+      const coverage=await names()
+      assert.ok(coverage.length&&!coverage.includes('Leg press')&&!coverage.includes('Romanian deadlift'))
+      await first.getByRole('button',{name:'Use usual rotation',exact:true}).click()
+    }
+    await toggle.click()
+    const coveredNames=await names()
+    await first.reload()
+    assert.deepEqual(await names(),coveredNames)
+    await first.getByRole('button',{name:'Train',exact:true}).click()
+    await first.getByRole('button',{name:'Start planned workout',exact:true}).click()
+    assert.deepEqual(await first.evaluate(()=>d.active.items.map(x=>x.name)),coveredNames)
+    assert.equal(await first.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
     await first.close()
     assert.deepEqual(errors,[]);
     await page.close();

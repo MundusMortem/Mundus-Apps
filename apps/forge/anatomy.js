@@ -185,41 +185,59 @@ function atlasLog(days=0){
  }
  return {rows,trained,lifts}
 }
-const focusKeys=['rf','bs','dm','dp','inf','tm','gm','gn','pc','ps','tl','tt','lat','mg','lg','so','io','eo','ql','bra','da','bl','vl','gx','ra']
+// A side can be trained even if its pair is incomplete or the set filter hides it.
+function coverageData(){
+ const c=atlasLog(14)
+ c.done=new Set()
+ c.directToday=new Set()
+ for(let h of d.history){
+  const same=localDate(h.time)===today()
+  for(let x of h.items){
+   if(!completed(x).some(s=>same||Number.isFinite(s.id)&&s.id>=h.time&&s.id-h.time<nday&&localDate(s.id)===today()))continue
+   c.done.add(x.name.trim().toLowerCase())
+   for(let [k,v] of detailsFor(x))if(v===1)c.directToday.add(k)
+  }
+ }
+ return c
+}
 function gapContext(){
- if(d.gapDate!==(plannedDate||today())||nextTemplate()||d.active)return null
- return atlasLog(14)
+ if(d.gapDate!==today()||plannedDate&&plannedDate!==today()||nextTemplate()||d.active)return null
+ return coverageData()
 }
-function gapFor(x,c){
- if(!c||special(x)||!c.trained.has(x.m))return ''
- return focusKeys.find(k=>atlas[k].group===x.m&&anatomyKey(x)?.doses[k]===1&&!c.rows[k].direct)||''
+function openTargets(x,c,covered){
+ if(c.done.has(x.name.trim().toLowerCase())||special(x))return []
+ return detailsFor(x).filter(([k,v])=>v===1&&atlas[k].group===x.m&&!c.rows[k].direct&&!c.directToday.has(k)&&!covered.has(k)).map(([k])=>k)
 }
-function preferCoverage(list,c,used){
- if(!c||list.some(x=>rule(x).pinned))return list
- let ordinary=list.filter(x=>rule(x).favorite||past(x).length||!/snatch|clean|turkish|get.up|nordic|archer|pistol|push press|high pull|handstand|zercher|ring dip|ab rollout|dragon flag|sissy/i.test(x.name))
- if(!ordinary.length)return list
- list=ordinary
- let key=focusKeys.find(k=>!used.has(k)&&list.some(x=>gapFor(x,c)===k))
- return key?list.filter(x=>gapFor(x,c)===key):list
+function coveragePool(pool,c){
+ return pool.filter(x=>openTargets(x,c,new Set()).length&&
+  (rule(x).favorite||rule(x).pinned||past(x).length||!/snatch|clean|turkish|get.up|nordic|archer|pistol|push press|high pull|handstand|zercher|ring dip|ab rollout|dragon flag|sissy/i.test(x.name)))
 }
-function toggleGaps(){
- if(d.active||nextTemplate())return
- if(d.gapDate===today())delete d.gapDate
- else d.gapDate=today()
+function preferCoverage(list,c,covered){
+ if(!c)return list
+ let options=list.map(x=>({x,keys:openTargets(x,c,covered)})).filter(o=>o.keys.length)
+ // For tight budgets, prefer the least indirect work and then more uncovered heads.
+ let score=o=>(rule(o.x).pinned?100:0)+Math.max(...o.keys.map(k=>1/(1+c.rows[k].total)))+o.keys.length/100
+ let best=Math.max(...options.map(score))
+ return options.filter(o=>score(o)===best).map(o=>o.x)
+}
+function setCoverage(on){
+ if(d.active||nextTemplate()||on===(d.gapDate===today()))return
+ if(on)d.gapDate=today()
+ else delete d.gapDate
  save();render()
  if($('rotationPreview'))$('rotationPreview').open=true
 }
 function gapTools(items){
- if(d.active||nextTemplate()||!items.length)return ''
- let on=d.gapDate===today(),c=atlasLog(14)
- if(!c.lifts)return ''
- let alternative=on?items:buildPlan(false,budgetToday(),totals(),c)
- let selected=new Set(items.map(x=>x.name))
- let keys=[...new Set(alternative.filter(x=>(on||!selected.has(x.name))&&!rule(x).pinned).map(x=>gapFor(x,c)).filter(Boolean))]
- if(!on&&!keys.length)return ''
- return '<div class="gapTools"><b>'+(on?'Coverage workout':'Other ways to train today')+'</b><small>'+(keys.length?(on?'In this plan · ':'No direct sets in 14 days · ')+keys.slice(0,3).map(k=>atlas[k].name).join(', '):'No matching swaps fit today.')+'</small>'+
- btn(on?'Use usual rotation':'Try coverage workout','toggleGaps()','full')+
- '<small>Prioritizes less-trained muscles within today’s split and time. Anchors stay first. Optional, resets tomorrow.</small></div>'
+ if(d.active||nextTemplate())return ''
+ let on=d.gapDate===today(),c=coverageData()
+ if(!on&&!c.lifts&&!c.done.size)return ''
+ let plan=on?items:buildPlan(false,budgetToday(),totals(),c)
+ let keys=[...new Set(plan.flatMap(x=>openTargets(x,c,new Set())))]
+ let targets=keys.length?'No direct sets in 14 days · '+keys.slice(0,3).map(k=>atlas[k].name).join(', ')+(keys.length>3?' + '+(keys.length-3)+' more':''):'No new muscle targets fit your split, weekly targets, equipment and time today.'
+ return '<div class="gapTools"><b>Coverage workout</b><div class="row">'+
+ '<button aria-pressed="'+on+'" '+(on||!keys.length?'disabled':'')+' onclick="setCoverage(true)">'+(on?'Coverage on':'Try coverage workout')+'</button>'+
+ '<button aria-pressed="'+!on+'" '+(!on?'disabled':'')+' onclick="setCoverage(false)">Use usual rotation</button></div>'+
+ '<small>'+targets+'</small><small>Skips lifts logged today, even pinned ones. Each exercise covers a new target. Resets tomorrow.</small></div>'
 }
 function anatomyNotes(x){
  let n=x.name

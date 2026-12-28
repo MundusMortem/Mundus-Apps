@@ -83,7 +83,7 @@ function sharePlan(){
 }
 function safeState(b){
  // Only allow text in fields rendered through the text escaper.
- const strings=new Set('phase id moveId name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock kg lb'.split(' '))
+ const strings=new Set('phase gapDate id moveId name reason e unit title note notes cue day ache info sizes a b c excluded rotation gears itemsGear requiresGear shareId photoIds stock kg lb'.split(' '))
  function walk(v,k='',depth=0){
  if(depth>16)throw Error()
  if(typeof v==='string'&&v!==''&&!strings.has(k))throw Error("Unexpected field "+k)
@@ -95,6 +95,7 @@ function safeState(b){
  walk(x,Array.isArray(v)?k:f,depth+1)
  }}
  walk(b)
+ if(b.gapDate!=null)valid(typeof b.gapDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(b.gapDate)&&Number.isFinite(Date.parse(b.gapDate)))
  valid([0,1,2,3,undefined].includes(b.stations))
  for(let [v,min,max] of [[b.switchSeconds,10,120],[b.buffer,0,30],[b.dayBudget?.minutes,15,180]])if(v!=null)valid(Number.isInteger(v)&&v>=min&&v<=max)
  if(b.variety!==undefined)valid(Number.isInteger(b.variety)&&b.variety>=0&&b.variety<=4)
