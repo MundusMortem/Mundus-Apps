@@ -66,8 +66,8 @@ function forecast(k){
 }
 function openDay(k){
  let plan=onDate(k),id=plan.program,hist=sessionsOn(k),pastDay=k<today(),now=k===today()
- let logs=hist.map(h=>`<article><b>${esc(h.title)}</b><small>${h.minutes} min · ${Math.round(totalWeight(h))} ${d.unit} moved</small>
- ${h.items.map(x=>'<p>'+esc(x.name)+'<small>'+x.sets.map(s=>(s.warm?'Warm-up ':'')+loadText(h,x,s)+' × '+s.r).join(' · ')+'</small></p>').join('')}
+ let logs=hist.map(h=>`<article><b>${esc(h.title)}</b>${sessionRecap(h)}
+ ${h.items.map(x=>'<p>'+esc(x.name)+'<small>'+x.sets.map(s=>(s.warm?'Warm-up ':'')+(isHang(x)?s.seconds+'s · '+hangLoad(h,s):loadText(h,x,s)+' × '+s.r+(s.side?' · '+sides[s.side]:'')+(s.warm?'':' · '+mixNames[savedGoal(x,s)]))).join(' · ')+'</small></p>').join('')}
  ${h.cardio.map(c=>'<p>'+esc(c.name)+' · '+c.min+' min '+esc(c.info||'')+'</p>').join('')}
  ${esc(h.notes||'')}</article>`).join('')
  let pt=d.ptLog.filter(l=>l.day===k)

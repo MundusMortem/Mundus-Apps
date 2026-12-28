@@ -119,9 +119,15 @@ function safeState(b){
  for(let x of b.custom)valid(typeof x.name==='string'&&muscles[x.m]&&Array.isArray(x.other))
  for(let h of [...b.history,...b.templates,...(b.active?[b.active]:[])]){
  valid(Array.isArray(h.items))
+ for(let c of h.cardio||[])valid(typeof c.name==='string'&&Number.isFinite(c.min)&&c.min>=0)
  for(let x of h.items){
+ valid(x.goal==null||[0,1,2].includes(x.goal))
  valid(typeof x.name==='string'&&muscles[x.m]&&Array.isArray(x.other)&&Array.isArray(x.sets)&&x.sets.length)
- for(let s of x.sets)valid(Number.isFinite(s.w)&&Number.isFinite(s.r)&&(s.rir===''||Number.isFinite(s.rir)))
+ for(let s of x.sets){
+ valid(Number.isFinite(s.w)&&s.w>=0&&Number.isFinite(s.r)&&s.r>=0&&(s.rir===''||Number.isFinite(s.rir)))
+ valid((s.intent==null||[0,1,2].includes(s.intent))&&(s.side==null||[0,1,2].includes(s.side)))
+ if(s.hold)valid(Number.isFinite(s.seconds)&&s.seconds>0)
+ }
  }}
  for(let h of b.history)valid(Number.isFinite(h.time)&&Number.isFinite(h.minutes)&&Array.isArray(h.cardio))
  for(let c of b.checks||[])valid(Array.isArray(c.ratings)&&c.ratings.every(Number.isFinite))

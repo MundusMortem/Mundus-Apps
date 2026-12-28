@@ -197,6 +197,8 @@ try {
     await page.reload();
     await click('Resume workout →');
     await click('Finish');
+    assert.match(await page.locator('#modal .mixBar').getAttribute('aria-label'),/Strength 100%/);
+    assert.equal(await page.locator('#modal').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
     await click('Save workout');
     await click('Today');
     await page.getByText('1 / 15 sets',{exact:true}).waitFor();
@@ -397,6 +399,23 @@ try {
     assert.equal(await weight.inputValue(),'190')
     await first.getByRole('button',{name:'Plates',exact:true}).first().click()
     assert.match(await first.locator('#platesOut').innerText(),/Total 190 lb/)
+    await first.evaluate(()=>{
+      modal.close()
+      const x=exercise(catalog[0],2)
+      x.sets=[0,1].map(intent=>({w:100,r:6,intent,done:true,rir:''}))
+      const y={...x,name:'Row',sets:[{w:45,r:4,intent:2,done:true,rir:''}]}
+      d.history.unshift({time:Date.now(),title:'Mixed goals',items:[x,y],minutes:25,cardio:[]})
+      go(3)
+    })
+    const current=first.locator('#selectedRecap')
+    assert.deepEqual(await current.locator('.mixKey strong').allTextContents(),['25%','25%','50%'])
+    await current.locator('summary').click()
+    assert.match(await current.innerText(),/Power × 1/)
+    await first.locator('.volumeBars button[aria-label*="Grip day"]').first().click()
+    assert.match(await current.innerText(),/24 seconds held/)
+    await first.locator('.volumeBars button').last().click()
+    assert.equal(await current.locator('.mixBar').count(),1)
+    assert.equal(await first.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
     await first.close()
     assert.deepEqual(errors,[]);
     await page.close();

@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy','practice','coaching','plates'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy','practice','coaching','plates','summary'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -762,5 +762,57 @@ for(let x of catalog.filter(barKey)){
  let t=plateFit(x,219)
  assert(t<=219&&t>0,x.name)
  assert(plateHint(x,{w:t},0,0).includes(required(x).includes('land')?'Free end':'Each side'),x.name)
+}
+`))
+test('Exercise mix gives each distinct lift one vote, splits mixed goals and handles incomplete pairs',()=>run(`
+let row=(intent,side=0)=>({w:40,r:5,rir:'',done:true,intent,side})
+let lift=(name,...sets)=>({...catalog[0],name,sets})
+let h={title:'Mix',items:[lift('Bench',row(0),row(0),row(0)),lift('Bench',row(1)),lift('Row',row(2,1),row(2,2),row(0,1)),lift('Warm',{...row(2),warm:true})],time:Date.now(),minutes:25,planned:30,cardio:[]}
+let m=exerciseMix(h)
+assert.equal(m.entries.length,2)
+assert.equal(m.sets,5)
+assert.equal(m.unmatched,1)
+assert.equal(m.warm,1)
+assert.equal(m.pct.join(','),'38,12,50,0')
+assert.equal(totalReps(h),35)
+assert.match(sessionRecap(h),/5 min under/)
+assert.match(sessionRecap(h),/1 unmatched side/)
+h.items=[lift('One',row(0)),lift('Two',row(1)),lift('Three',row(2))]
+assert.equal(exerciseMix(h).pct.join(','),'34,33,33,0')
+h.items.push(lift('<img>',row(undefined)))
+for(d.goal of [0,1,2])assert.equal(exerciseMix(h).pct.join(','),'25,25,25,25')
+assert(!sessionRecap(h).includes('<img>'))
+d.history=[h];assert.match(progressView(),/25%/)
+`))
+test('Timed holds, warm-ups and cardio without lifts have clear summaries and no made-up percentages',()=>run(`
+let x=hangExercise(db().find(isHang),1);Object.assign(x.sets[0],{done:true,seconds:27})
+let h={items:[x],time:Date.now(),minutes:39,cardio:[{name:'Bike',min:35.5}]}
+assert.equal(sum(exerciseMix(h).pct),0)
+assert.equal(totalReps(h),0)
+assert.match(sessionRecap(h),/27 seconds held/)
+h.items=[]
+assert.match(sessionRecap(h),/Bike .35.5 min/)
+assert(!sessionRecap(h).includes('%'))
+`))
+test('Power suggestions respect peak and total reps after high reps or coarse rounding',()=>run(`
+let x=catalog[0];d.goal=2;d.load=70;d.step=5;d.records[x.name]=98
+let y=exercise(x,8);assert(y.sets.every(t=>t.w<=68.6))
+y.sets.forEach(s=>Object.assign(s,{done:true,w:80,r:8}))
+d.history=[{items:[y],time:Date.now(),minutes:30,cardio:[]}]
+let z=exercise(x,8)
+assert(z.sets.every(t=>t.w<=68.6&&t.w>0))
+assert(sum(z.sets.map(t=>t.r))<=24)
+d.mode=3;assert(exercise(x,2).sets.every(t=>t.w<=68.6))
+`))
+test('Legacy pair trimming and import validation preserve the original workout',()=>run(`
+let y=exercise(catalog[0],2)
+y.sets.forEach((s,i)=>s.side=i+1)
+trimLast(y);assert.equal(y.sets.length,0)
+start([exercise(catalog[0],2)],'Lift')
+safeState(structuredClone(d))
+for(let bad of [{w:-5},{r:-1},{side:3},{intent:9}]){
+ let copy=structuredClone(d)
+ Object.assign(copy.active.items[0].sets[0],bad)
+ assert.throws(()=>safeState(copy))
 }
 `))

@@ -48,7 +48,7 @@ function expandPair(x,s,pair){
 }
 function trimLast(x){
  let last=x.sets.at(-1)
- if(last?.pair)x.sets=x.sets.filter(s=>s.pair!==last.pair)
+ if(last?.side){let group=bundles(x.sets).find(b=>b.includes(last));x.sets=x.sets.filter(s=>!group.includes(s))}
  else x.sets.pop()
 }
 function previousWork(x,y){
@@ -106,7 +106,7 @@ function setGoal(x,s){return s.intent??x.goal??d.goal}
 function doseGoal(x,g){
  let [lo,hi,pct]=goalspec[g]
  if(g===d.goal)pct=clamp(rule(x).pct||d.load,...[[80,90],[60,80],[30,70]][g])
- let recent=past(x).map(y=>previousWork(x,y).filter(t=>setGoal(y,t)===g)).find(a=>a.length)||[]
+ let recent=past(x).map(y=>previousWork(x,y).filter(t=>savedGoal(y,t)===g)).find(a=>a.length)||[]
  let reps=[5,10,3][g],delta=0
  if(recent.length){
  let min=Math.min(...recent.map(t=>t.r)),easy=recent.every(s=>s.rir!==''&&s.rir>=2),hard=recent.some(s=>s.rir!==''&&s.rir<=0)
@@ -158,7 +158,7 @@ function adaptive(x,n,s,bonus,pct,reason,planned=false){
  reason='Trial from '+hint.source+' · '+Math.round(hint.ratio*(g===2?60:100))+'% of reference load, rounded down. Verify before lifting.'
  }
  s.intent=g
- if(g===2){s.r=clamp(s.r,2,5);pct=clamp(pct,30,70)}
+ if(g===2){s.r=clamp(s.r,2,5);pct=clamp(pct,30,70);if(peak&&s.w>peak*.7){s.w=floorLoad(x,peak*.7);s.chooseLoad=!s.w}}
  let rows=Array.from({length:Math.max(1,Math.min(n+bonus,g===2?Math.floor(24/s.r):Infinity))},()=>({...s}))
  if(sidesDefault(x))rows=rows.flatMap((s,i)=>expandPair(x,s,i+1))
  return adaptLoads({...x,sets:rows,load:lightWeek()?pct*.9:pct,goal:g,heavy:false,note:'',reason,reduced})
@@ -175,7 +175,7 @@ function switchAim(i,j,g){
  t.intent=g;t.r=over?.reps[index]??over?.reps[0]??a.reps;t.aimPct=a.pct;t.over=!!over
  if(t.weightEdited)continue
  t.startWeight??=t.w
- if(over){t.w=over.weight;t.chooseLoad=false;delete t.trial;delete t.borrowed;continue}
+ if(over){t.w=over.weight;t.chooseLoad=!!over.base&&!over.weight;delete t.trial;delete t.borrowed;continue}
  if(max){
  let w=floorLoad(x,max*a.pct/100/(t.side&&sharedStack(x)?2:1))
  t.w=w;t.chooseLoad=!w;delete t.trial;delete t.borrowed
@@ -253,10 +253,15 @@ function overRange(x,g,a){
  let next=raise?nextResistance(x,g,w,kind,min>=hi+2):0
  let prefix='Last '+reps.join('/')+' · '
  if(next){
+ if(g===2)reps=reps.slice(0,Math.floor(24/hi))
  let label=kind==='vest'?'vest load':kind==='db'?'per dumbbell':factor===2?'per side':'load'
  return {reps:reps.map(()=>hi),weight:next,base:w,up:true,reason:prefix+'Try '+next+' '+d.unit+' '+label+' (+'+(+(next-w).toFixed(2))+'). Aim for '+lo+'–'+hi+' reps. Adjust after the first set.'}
  }
- if(g===2)return {reps:reps.map(()=>hi),weight:w,base:w,reason:prefix+'Keep sets fast. Check speed and the 70% ceiling before increasing load.'}
+ if(g===2){
+ let limit=maxFor(x)*.7/factor
+ let weight=limit&&w>limit?floorLoad(x,limit):capWeight(x,w)
+ return {reps:reps.slice(0,4).map(()=>hi),weight,base:w,reason:prefix+'Keep sets fast. Stop when speed drops. '+(weight<w?'Reduced to fit your available loads and power target.':'Verify speed before adding weight.')}
+ }
  let advice=kind==='band'?'Try a stronger band.':kind==='assistance'?'Reduce assistance one step.':kind==='vest'&&!equipped().includes('vest')?'Try a harder variation or add a weighted vest in Equipment.':kind==='reps'?'Try a harder variation.':'No suitable higher increment. Check your gym weights.'
  let target=reps.slice()
  if(!hard)target[reps.indexOf(min)]++
@@ -264,7 +269,7 @@ function overRange(x,g,a){
 }
 function overExercise(x,n,g,p){
  let rows=p.reps.slice(0,Math.min(n,p.reps.length)).map((r,i)=>{
- let set={w:p.weight,r,rir:'',warm:false,done:false,intent:g,over:true}
+ let set={w:p.weight,chooseLoad:!!p.base&&!p.weight,r,rir:'',warm:false,done:false,intent:g,over:true}
  return sidesDefault(x)?[1,2].map(side=>({...set,side,pair:i+1,pieces:sidePieces(x)})):[set]
  }).flat()
  let item=adaptLoads({...x,sets:rows,goal:g,load:g===2?50:g===1?70:80,heavy:false,note:'',reason:p.reason,over:true})

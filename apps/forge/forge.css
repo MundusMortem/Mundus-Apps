@@ -174,3 +174,19 @@ body:has(#intro[open]){overflow:hidden}
 #pairGrid input{margin:4px 0}#plateInputs .row>label{min-width:0;flex:1}
 #barSetup{margin:14px 0}#barSetup[hidden],#plateInputs[hidden],#plateInputs [hidden]{display:none}
 .plateHint{margin:2px 0 10px;line-height:1.4;overflow-wrap:anywhere}.plateHint b{color:#80e4c3}.plateHint .warning b{color:inherit}
+.goal3{--tone:#bab6cc}
+.recap{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.recap .tag{margin-top:18px;color:var(--muted)}
+.mixBar,.volumeBars button>span{display:flex;border-radius:6px;overflow:hidden;background:#595760}
+.mixBar{height:14px;margin:9px 0}
+.mixBar span,.volumeBars span span{background:var(--tone)}
+.mixKey{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:13px}
+.mixKey strong{color:var(--tone);display:block;font-size:22px}
+.mixKey .goal3{grid-column:1/-1}
+.mixKey .goal3 strong{display:inline;margin-right:6px;font-size:15px}
+.volumeBars{display:flex;align-items:stretch;height:112px;margin:14px 0 4px;overflow-x:auto}
+.volumeBars button{display:flex;align-items:end;justify-content:center;flex:1;min-width:24px;padding:4px 2px;border:0;border-bottom:3px solid transparent;background:none;border-radius:4px}
+.volumeBars button>span{width:100%;max-width:42px;flex-direction:column-reverse;border-radius:4px}
+.volumeBars button[aria-pressed=true]{background:#ffffff12;border-color:currentColor}
+.volumeBars button:focus-visible{outline:2px solid white;outline-offset:-2px}
+#selectedRecap{padding:1px 12px 8px;background:#ffffff07;border-radius:12px;margin:12px 0}
