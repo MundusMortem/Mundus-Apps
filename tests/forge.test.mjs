@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy','practice','coaching'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
+const src=['forge','training','insights','session','storage','equipment','qr','gym','therapy','calendar','rehab','guide','rotation','welcome','anatomy','practice','coaching','plates'].map(x=>readFileSync(new URL('../apps/forge/'+x+'.js',import.meta.url),'utf8')).join('\n')
 const run=body=>{
  const dom={},store={counter:0}
  const el=id=>dom[id]??={value:'',innerHTML:'',close(){},showModal(){}}
@@ -726,4 +726,41 @@ d.mode=7;assert(!exercise(x).over)
 d.mode=0;d.deload=1;d.block=1;assert(!exercise(x).over)
 d.deload=0;d.goal=2;for(let t of y.sets)t.intent=2
 d.records[x.name]=140;assert(exercise(x).sets.every(s=>s.w<=50&&s.r<=5))
+`))
+test('Olympic bar inventory drives automatic hints, plate limits, warm-ups, share and restore',()=>run(`
+gearEditor(false,true,'bb')
+$('profileName').value='Garage';$('gear_bb').checked=true;$('gear_bench').checked=true;$('gear_rack').checked=true
+$('empty_bb').value='45';$('pairs_0').value='2';$('pairs_2').value='1';$('pairs_5').value='1';countGear();saveInventory()
+let rig=locationProfile().rig
+assert.equal(rig.stock,'45x2,25x1,2.5x1');assert(allowed(catalog[0]))
+assert.equal(readGymUrl(gymUrl(snapshotGym())).rig.stock,rig.stock)
+assert.equal(testState(JSON.parse(JSON.stringify(d))).profiles[0].rig.bb.w,45)
+assert.equal(capWeight(catalog[0],194),190)
+assert.equal(capWeight(catalog[0],40),0)
+assert.equal(capWeight(catalog[0],999),280)
+assert.equal(nextResistance(catalog[0],0,185,'bb',false),190)
+assert.equal(plateResult(rig,'bb',225).stack,'2 × 45 lb')
+assert.equal(plateResult(rig,'bb',190).stack,'45 + 25 + 2.5 lb')
+assert.equal(plateResult(rig,'bb',45).stack,'Empty bar')
+let x=exercise(catalog[0],2);start([x])
+setval(0,0,'w',{value:'194'});assert.match($('plate_0_0').innerHTML,/Closest below · 190/)
+assert.equal(x.sets[0].w,194);usePlateFit(0,0,190);assert.equal(x.sets[0].w,190)
+addSet(0,true);assert.match(train(),/Each side/)
+`))
+test('Bounded plates solve non-greedy, fractional, mixed unit and single-end loading',()=>run(`
+let rig=cleanRig({bb:{unit:'kg',w:20},ez:{unit:'lb',w:20},trap:{unit:'lb',w:60},unit:'lb',stock:'45x1,35x2,1.25x1'})
+assert.equal(plateResult(rig,'ez',160).stack,'2 × 35 lb')
+assert.equal(plateResult(rig,'trap',152.5).stack,'45 + 1.25 lb')
+assert.equal(plateResult(rig,'bb',135).total,134.09)
+assert.equal(plateResult(rig,'bb',134.09).exact,true)
+assert.equal(plateResult(rig,'bb',65,true,'kg').total,61.96)
+assert.equal(plateResult(rig,'ez',110,true).stack,'2 × 45 lb')
+assert.throws(()=>platePairs('45x-1'));assert.throws(()=>platePairs('2.5x1.5'))
+assert.throws(()=>platePairs('0x3'));assert.throws(()=>platePairs('45x10000'))
+d.gear=5;d.profiles=[{name:'Test',rig,unit:'lb',itemsGear:['bb','trap','ez'],loads:{}}]
+for(let x of catalog.filter(barKey)){
+ let t=plateFit(x,219)
+ assert(t<=219&&t>0,x.name)
+ assert(plateHint(x,{w:t},0,0).includes(required(x).includes('land')?'Free end':'Each side'),x.name)
+}
 `))

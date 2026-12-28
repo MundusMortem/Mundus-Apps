@@ -1,6 +1,6 @@
 // Equipment IDs are stable across location names, backups and unit changes.
 const gearGroups=[
- ['Free weights & bodyweight',{kb:'Kettlebell',db:'Dumbbells',bb:'Barbell',bw:'Bodyweight / floor',band:'Resistance bands',ez:'EZ curl bar',trap:'Trap bar',ball:'Medicine ball',bag:'Sandbag',vest:'Weighted vest'}],
+ ['Free weights & bodyweight',{kb:'Kettlebell',db:'Dumbbells',bb:'Barbell / Olympic bar',bw:'Bodyweight / floor',band:'Resistance bands',ez:'EZ curl bar',trap:'Trap bar',ball:'Medicine ball',bag:'Sandbag',vest:'Weighted vest'}],
  ['Benches, racks & supports',{bench:'Flat bench',incline:'Adjustable incline bench',decline:'Decline bench',preacher:'Preacher pad',rack:'Squat rack / stands',pins:'Safety pins',land:'Landmine attachment',blocks:'Pull blocks',step:'Box / step',wedge:'Heel wedge',chair:'Chair',seal:'Seal row bench'}],
  ['Bars & accessories',{pull:'Pull-up bar',neutral:'Neutral-grip handles',dip:'Dip bars',lowbar:'Low bar / inverted row station',anchor:'Band anchor',nordic:'Nordic anchor',slide:'Sliders',seat:'Captain’s chair',ab:'Ab wheel',rings:'Gymnastic rings',straps:'Suspension trainer',stability:'Stability ball'}],
  ['Cable stations & attachments',{high:'High pulley',low:'Low pulley',mid:'Mid pulley',dual:'Dual cables',handle:'Single handle',rope:'Rope',straight:'Straight bar',wide:'Lat bar',vbar:'V handle',ankle:'Ankle strap'}],
@@ -117,6 +117,7 @@ function weightKey(x){
  return loadIds.find(id=>req.includes(id))||(['low','high','mid','dual'].some(id=>req.includes(id))?'cable':req.some(id=>id in machines&&!['seat','back','ghr','decline','assist'].includes(id))?'machine':'')
 }
 function capWeight(x,w){
+ let fitted=plateFit(x,w);if(fitted!==null)return fitted
  let profile=locationProfile(),key=weightKey(x),values=profile?.loads?.[key]
  if(!values?.length||!w)return w
  let conversion=profile.unit===d.unit?1:profile.unit==='kg'?2.20462262:1/2.20462262
@@ -143,6 +144,8 @@ function gearCard(){
  <label>Current equipment<select id="activeGear" onchange="change('gear',+this.value)">${[0,-1,1,2,3,4,...d.profiles.map((_,i)=>5+i)].map(i=>`<option value="${i}" ${i===d.gear?'selected':''}>${esc(i===-1?'Kettlebell only':i>=5?d.profiles[i-5].name:presetLabels[i])}</option>`).join('')}</select></label>
  <small>${p&&!p.itemsGear?'Legacy profile · edit to refine the equipment list':d.gear===0?'All equipment available':esc(items.map(id=>gearNames[id]||id).join(' · '))}</small>
  <div class="row">${btn(p?'Edit equipment':'Choose equipment',p?'gearEditor(true)':'gearEditor(false,true)','primary')}${btn('+ Location','gearEditor(false)')}</div>
+ ${p?.rig?'<small>'+esc(rigText(p.rig))+'</small>':''}
+ ${btn('Bar & plate setup', "gearEditor(!!locationProfile(),true,'bb')",'full link')}
  <div class="row gymActions">${btn('Share gym','openGymShare()')}${btn('Import gym','openGymImport()')}</div>
  ${btn('View available exercises','openAvailable()','link')}${p?btn('Remove location','removeLocation()','link'):''}
  ${d.active?'<p>Changes apply to suggestions and swaps. Your current sets stay intact.</p>':''}</section>`
@@ -151,10 +154,11 @@ function gearJump(){go(2);$('equipment').scrollIntoView({block:'start'})}
 function gearShortcut(){return btn('Equipment · '+esc(gearLabel())+' ›','gearJump()','full gearJump')}
 function newProfile(){gearEditor(false)}
 let gearEditIndex=-1
-function gearEditor(edit=false,copy=false){
+function gearEditor(edit=false,copy=false,bar=null){
  let p=edit?locationProfile():null
  gearEditIndex=p?d.gear-5:-1
  let ids=p?itemsFor(p):copy&&d.gear!==0?equipped():[]
+ if(bar)ids=[...new Set([...ids,bar])]
  let currentUnit=p?.unit||d.unit
  popup(p?'Edit equipment':'Choose equipment',`
  ${fields([['profileName','Location name',p?.name||(d.profiles.length?'':'Home'),'text']])}
@@ -162,6 +166,7 @@ function gearEditor(edit=false,copy=false){
  <label>Find equipment<input id="gearQuery" type="search" placeholder="Kettlebell, bench, rope…" oninput="searchGear()"></label>
  <div id="gearGroups" onchange="countGear()">
  ${gearGroups.map(([label,items],i)=>`<details ${i===0?'open':''}><summary>${label}</summary><div class="checks">${Object.entries(items).map(([k,m])=>box('gear_'+k,m,ids.includes(k))).join('')}</div></details>`).join('')}</div>
+ ${plateEditor(p)}
  <label>Other equipment, separated by commas<input type="text" id="otherGear" placeholder="e.g. Sled, leg press #2" oninput="countGear()" value="${esc(ids.filter(k=>!gearIds.includes(k)).join(', '))}"></label>
  <details id="gearLimits"><summary>Available weights · optional</summary>
  <p>Enter individual weights like 20, 35, 50 or a range like 5-50/5 for steps of 5. Use one bell or dumbbell, the total loaded bar, or stack values. Suggestions round down. If every weight exceeds the target, enter a load manually.</p>
@@ -169,7 +174,10 @@ function gearEditor(edit=false,copy=false){
  <label>Quick conversion<input type="number" min="0" oninput="$('unitHint').textContent=converted(+this.value,num('inventoryUnit')?'kg':'lb')"></label><small id="unitHint"></small>
  ${loadIds.map(k=>`<label id="loadRow_${k}">${loadNames[k]}<input type="text" id="load_${k}" value="${esc(p?.loads?.[k]?.join(', ')||'')}" placeholder="e.g. 16, 24, 32"></label>`).join('')}</details>
  <div class="gearSave"><small id="matchCount"></small>${btn('Save & use','saveInventory()','primary full')}</div>`)
+ if(bar)$('usePlates').checked=true
+ drawPairs(p?.rig?.stock??p?.plates?.[currentUnit]??(!p?d.plates?.[currentUnit]:'')??'')
  countGear()
+ if(bar)$('barSetup').scrollIntoView?.({block:'start'})
 }
 function chosenGear(){return [...new Set([...gearIds.filter(k=>checked('gear_'+k)),...value('otherGear').split(',').map(s=>s.trim()).filter(k=>k&&!(k in Object.prototype))])]}
 function countGear(){
@@ -181,6 +189,7 @@ function countGear(){
  let show=k==='machine'?ids.some(id=>id in machines):k==='cable'?ids.some(id=>['high','low','mid','dual'].includes(id)):ids.includes(k)
  $('loadRow_'+k).hidden=!show;any||=show}
  $('gearLimits').hidden=!any
+ plateSelection(ids)
 }
 function toggleGear(on){for(let k of gearIds)$('gear_'+k).checked=on;if(!on)$('otherGear').value='';countGear()}
 function searchGear(){
@@ -215,6 +224,8 @@ function saveInventory(){
  try{let a=parseWeights(value('load_'+k));if(a.length)loads[k]=a}
  catch{alert('Check '+loadNames[k]+'. Use 20, 35, 50 or 5-50/5.');$('gearLimits').open=true;$('load_'+k).focus();return}}
  let p={name,itemsGear,loads,unit:num('inventoryUnit')?'kg':'lb'}
+ try{let r=readRig(itemsGear);if(r)p.rig=r}catch(e){$('barSetup').scrollIntoView?.();return alert(e.message)}
+ if(d.profiles[gearEditIndex]?.emptyBars)p.emptyBars=d.profiles[gearEditIndex].emptyBars
  if(d.profiles[gearEditIndex]?.plates)p.plates=d.profiles[gearEditIndex].plates
  if(d.profiles[gearEditIndex]?.shareId)p.shareId=d.profiles[gearEditIndex].shareId
  if(intro)return stageGym(p,intro.profiles.length)

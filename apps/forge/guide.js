@@ -167,7 +167,7 @@ const toolNotes=[
  'Optional estimate of total daily protein from all foods. The 1.6 g/kg reference comes from Morton et al. (2018) in healthy adults lifting weights. Individual needs vary.',
  'Multiply total external load by reps and sets. Use both dumbbells combined. This manual estimate excludes bodyweight and assistance.',
  'Enter elapsed minutes and distance. Pace includes time stopped. Results show time per mile and kilometer.',
- 'Enter total load including the bar. 45x2 means two pairs of 45s. Results list one side. Save a separate plate inventory for each gym. Calculate saves these pairs locally. Other results only change a workout if you tap Add.'
+ 'Enter total load including the bar. 45x2 means two pairs of 45s. Results list one side. Save a separate plate inventory for each gym. Configured bars use the saved gym inventory. Edit it in Equipment. Without a configured bar the calculator remembers the most recent pair list.'
 ]
 function toolsIndex(){
  popup('Tools & timers',btn('Interval timer & stopwatch','intervals()','full')+btn('Screen wake lock','wake()','full')+toolNames.map((t,i)=>btn(t,`openTool(${i})`,'full')).join('')+btn('Help & glossary','helpCenter()','full link'))
@@ -176,10 +176,17 @@ let toolLift=-1,toolKind=0
 function openTool(i,j=-1){
  toolLift=j;toolKind=i
  let x=d.active?.items[j],s=x?.sets.find(s=>!s.done&&!s.warm),w=s?.w||'',gym=locationProfile(),stock=(gym||d).plates?.[d.unit]||(!gym&&d.stock&&d.unit==='lb'&&d.stock)||(d.unit==='lb'?'45x4,35x1,25x1,10x2,5x1,2.5x1':'25x2,20x3,15x1,10x2,5x1,2.5x1,1.25x1')
- let content=i===7?fields([['target','Target total '+d.unit,w],['bar','Bar '+d.unit,d.unit==='lb'?45:20],['stock','Pairs · '+gearLabel().replace(/[<>&]/g,''),stock,'text']])+btn('Calculate per side','inventory()','full primary')+'<p role="status" id="platesOut"></p>':
+ let config=toolBar()
+ if(config.rig)stock=config.rig.stock
+ let content=i===7?fields([['target','Target total '+d.unit,w],['bar','Bar '+d.unit,config.empty??((gym||d).emptyBars?.[config.k]?.unit===d.unit?(gym||d).emptyBars[config.k].w:d.unit==='lb'?45:20)],['stock','Pairs · '+(config.rig?.unit||d.unit)+' · '+gearLabel().replace(/[<>&]/g,''),stock,'text']])+btn(config.single?'Calculate free end':'Calculate per side','inventory()','full primary')+'<p role="status" id="platesOut"></p>':
  '<div id="operands">'+operands(i)+'</div>'+(i===6?pick('paceUnit','Distance unit',['Miles','Kilometers']):'')+btn('Calculate','calculate()','full primary')+'<p id="resultCalc" role="status"></p>'
  popup(toolNames[i],'<p>'+toolNotes[i]+'</p><small>Current unit · '+d.unit+' · '+esc(x?.name||gearLabel())+'</small>'+content+btn('All tools','toolsIndex()','full link'))
  if([0,1,2,5,7].includes(i)&&w)$(i===7?'target':'v1').value=w
+ if(i===7&&config.rig){
+ $('bar').readOnly=true;$('stock').readOnly=true
+ if(w)inventory()
+ }
+ if(i===1&&config.rig)$('v2').value=config.empty
  if(i===0&&s)$('v2').value=s.r
  if([3,4].includes(i)&&d.body.length)$('v1').value=d.body[0].w
  if(i===1&&x&&!['bb','ez','trap'].includes(weightKey(x)))$('v2').value=0

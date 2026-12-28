@@ -118,21 +118,21 @@ function calculate(){
  (kg*b).toFixed(1)+' g/day',a*b*c+' '+d.unit+' × reps',i===6?clock(Math.round(a*60/mi))+'/mi · '+clock(Math.round(a*60/mi/1.609344))+'/km':''][i]
 }
 function inventory(){
- let sizes=value('stock').split(',').map(s=>s.split(/[x×]/i).map(Number)).sort((a,b)=>b[0]-a[0])
- if(!value('bar')||num('bar')<0||num('target')<=0||sizes.length>20||sizes.some(([w,n,...extra])=>extra.length||!Number.isFinite(w)||w<.01||w>1000||!Number.isInteger(n)||n<1||n>30))return $('platesOut').textContent='Check weights and pairs. Example · 45x2, 25x1, 5x2. Use 1–30 pairs per size.'
- let target=Math.round((num('target')-num('bar'))*50)
- if(target<0||target>500000)return $('platesOut').textContent='Check bar and target weights.'
- let paths=new Map([[0,[]]])
- for(let [w,n] of sizes)for(let j=0;j<Math.min(n,30);j++)for(let [total,a] of [...paths]){
- let v=total+Math.round(w*100);if(v<=target&&(!paths.has(v)||paths.get(v).length>a.length+1))paths.set(v,[...a,w])}
- let best=0;for(let k of paths.keys())best=Math.max(best,k)
- let gym=locationProfile()||d;gym.plates??={};gym.plates[d.unit]=value('stock');save();let out=$('platesOut'),plates=paths.get(best).join(' + ')||'No plates'
- out.className=target>best?'warning':''
- out.textContent=(target>best?'Shortfall · '+(target-best)/50+' '+d.unit+' · ':'Exact · 0 '+d.unit+' short · ')+'Left '+plates+' · Right '+plates+' · Total '+(num('bar')+best/50)+' '+d.unit
+ let out=$('platesOut'),gym=locationProfile()||d,bar=num('bar'),target=num('target')
+ let {k,rig,single}=toolBar()
+ try{
+ if(!value('bar')||bar<0||target<=0)throw Error('Check bar and target weights.')
+ let stock=value('stock')
+ platePairs(stock)
+ let config=rig||{unit:d.unit,stock,[k]:{w:bar,unit:d.unit}}
+ let r=plateResult(config,k,target,single)
+ if(!r||!r.total)throw Error('Target must be at least the empty bar and at most 10,000.')
+ if(!rig){gym.plates??={};gym.plates[d.unit]=stock;gym.emptyBars??={};gym.emptyBars[k]={w:bar,unit:d.unit};save();if(d.active)render()}
+ out.className=r.exact?'':'warning'
+ out.textContent=(r.exact?'Exact · 0 '+d.unit+' short · ':'Shortfall · '+plateRound(target-r.total)+' '+d.unit+' · ')+(single?'Free end ':'Each side ')+r.stack+' · Total '+r.total+' '+d.unit
+ }catch(e){out.textContent=e.message;out.className='warning'}
 }
 
-
-// Recovery uses movement anatomy even when secondary volume credit is disabled.
 function involved(x){
  let weights=rule(x).weights
  return muscles.map((_,i)=>i).filter(i=>i===x.m||x.other.includes(i)||baseDose(x,i)>=.5||weights?.[i]>=.5)

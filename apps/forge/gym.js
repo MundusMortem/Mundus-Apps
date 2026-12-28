@@ -21,13 +21,13 @@ function validGym(g){
   gymCheck(Array.isArray(g.legacy)&&g.legacy.length&&g.legacy.every(s=>['Gym','Bodyweight','Dumbbell','Barbell','Band'].includes(s)))
   legacy=[...new Set(g.legacy)]
  }
- return {format:gymFormat,id:g.id,name:g.name.trim(),unit:g.unit,items:[...new Set(g.items)],weights,...legacy?{legacy}:{}}
+ return {format:gymFormat,id:g.id,name:g.name.trim(),unit:g.unit,items:[...new Set(g.items)],weights,...legacy?{legacy}:{},...g.rig?{rig:cleanRig(g.rig)}:{}}
 }
 function snapshotGym(){
  const p=locationProfile()
  if(p&&!p.shareId){p.shareId=gymId();save()}
  return validGym({format:gymFormat,id:p?p.shareId:'preset_'+d.gear,name:gearLabel(),unit:p?.unit||d.unit,
-  items:equipped(),weights:p?.loads||{},legacy:p&&!p.itemsGear?p.gears:undefined})
+  items:equipped(),rig:p?.rig,weights:p?.loads||{},legacy:p&&!p.itemsGear?p.gears:undefined})
 }
 function packGym(g){
  // Shorten regularly spaced inventories while preserving exact decimal values.
@@ -36,7 +36,7 @@ function packGym(g){
   let step=+(v[1]-v[0]).toFixed(4)
   weights[k]=v.length>4&&step>0&&v.every((w,i)=>w===+(v[0]+step*i).toFixed(4))?[v[0],-step,v.length]:v
  }
- return [1,g.id,g.name,g.unit,g.items,weights,g.legacy||null]
+ return [1,g.id,g.name,g.unit,g.items,weights,g.legacy||null,...g.rig?[g.rig]:[]]
 }
 function gymUrl(g){
  const bytes=new TextEncoder().encode(JSON.stringify(packGym(g)))
@@ -50,15 +50,15 @@ function readGymUrl(input){
  gymCheck(/^[a-zA-Z0-9_-]+$/.test(data))
  const bytes=Uint8Array.from(atob(data.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
  const tuple=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
- gymCheck(Array.isArray(tuple)&&tuple.length===7&&tuple[0]===1)
- const [,id,name,unit,items,weights,legacy]=tuple
+ gymCheck(Array.isArray(tuple)&&[7,8].includes(tuple.length)&&tuple[0]===1)
+ const [,id,name,unit,items,weights,legacy,rig]=tuple
  for(let [k,v] of Object.entries(weights)){
   if(Array.isArray(v)&&v.length===3&&v[1]<0){
    gymCheck(Number.isInteger(v[2])&&v[2]>0&&v[2]<=500&&Number.isFinite(v[0])&&Number.isFinite(v[1]))
    weights[k]=Array.from({length:v[2]},(_,i)=>+(v[0]-v[1]*i).toFixed(4))
   }
  }
- return validGym({format:gymFormat,id,name,unit,items,weights,legacy:legacy??undefined})
+ return validGym({format:gymFormat,id,name,unit,items,weights,rig,legacy:legacy??undefined})
 }
 function gymQR(text){
  if(!text||text.length>2200)return ''
@@ -73,7 +73,7 @@ function gymDescription(g){
  const items=g.legacy||g.items.map(k=>gearNames[k]||k)
  return '<h3>'+esc(g.name)+'</h3><p>'+items.length+(g.legacy?' equipment categories':' equipment selections')+' · '+g.unit+'</p>'+
  '<details><summary>Review equipment and weights</summary><p>'+esc(items.join(' · '))+'</p>'+
- Object.entries(g.weights).map(([k,v])=>'<b>'+esc(loadNames[k])+'</b><p>'+v.join(', ')+' '+g.unit+'</p>').join('')+'</details>'
+ (g.rig?'<p>'+esc(rigText(g.rig))+'</p>':'')+Object.entries(g.weights).map(([k,v])=>'<b>'+esc(loadNames[k])+'</b><p>'+v.join(', ')+' '+g.unit+'</p>').join('')+'</details>'
 }
 function openGymShare(){
  let g
@@ -168,7 +168,7 @@ function importGym(update){
  if(update&&(!current||locations[target]!==current))return error('Reopen this share to review the latest location.')
  if(locations.some((p,i)=>i!==target&&p.name.trim().toLowerCase()===name.toLowerCase()))return error('Choose a different name or update the existing location.')
  const shareId=!update&&locations.some(p=>p.shareId===g.id)?gymId():g.id
- const p={name,shareId,unit:g.unit,loads:g.weights,...g.legacy?{gears:g.legacy}:{itemsGear:g.items}}
+ const p={name,shareId,unit:g.unit,loads:g.weights,...g.rig?{rig:g.rig}:{},...g.legacy?{gears:g.legacy}:{itemsGear:g.items}}
  if(intro){pendingGym=null;return stageGym(p,target,checked('gymActivate'))}
  const profiles=d.profiles.slice();profiles[target]=p
  const gear=checked('gymActivate')?target+5:d.gear

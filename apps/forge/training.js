@@ -282,7 +282,7 @@ function trialLoad(x,reps,profile=d.starter){
  let amount=Math.min(spec.cap*unit,profile.weight*spec.ratio*[.75,1,1.15][profile.level])*Math.min(1,12/reps)
  if(lightWeek())amount*=.9
  let step=rule(x).step||d.step
- let w=locationProfile()?.loads?.[key]?.length?capWeight(x,amount):+(Math.floor((amount+1e-7)/step)*step).toFixed(2)
+ let w=configuredBar(x)||locationProfile()?.loads?.[key]?.length?capWeight(x,amount):+(Math.floor((amount+1e-7)/step)*step).toFixed(2)
  return {w,chooseLoad:!w,trial:true}
 }
 function loadBasis(x){

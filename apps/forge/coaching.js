@@ -38,6 +38,7 @@ function compareLoad(h,x,s){
 }
 function sidePieces(x){return /lunge|split squat|step-up|dumbbell RDL|staggered dumbbell hinge/i.test(x.name)?defaultPieces(x):1}
 function floorLoad(x,w){
+ if(configuredBar(x))return plateFit(x,w)
  let step=rule(x).step||d.step
  return capWeight(x,locationProfile()?.loads?.[weightKey(x)]?.length?w:+(Math.floor(w/step+1e-7)*step).toFixed(2))
 }
@@ -223,6 +224,14 @@ function nextResistance(x,g,w,kind,far){
  let limit=w+.10*(mass+w)
  if(kind==='vest'&&!mass)limit=w+Math.min(step,d.unit==='kg'?2.5:5)
  if(g===2)limit=Math.min(limit,.7*maxFor(x)/(sharedStack(x)&&sidesDefault(x)?2:1))
+ if(configuredBar(x)){
+ let top=plateFit(x,limit)
+ if(top<=w)return 0
+ if(far)return top
+ let lo=Math.round(w*100)+1,hi=Math.round(top*100)
+ while(lo<hi){let mid=Math.floor((lo+hi)/2);if(plateFit(x,mid/100)>w)hi=mid;else lo=mid+1}
+ return hi/100
+ }
  let available=gym?.loads?.[kind]
  let scale=gym?.unit===d.unit?1:d.unit==='kg'?1/2.20462262:2.20462262
  let choices=available?.length?available.map(v=>+(v*scale).toFixed(2)):[w+step,w+2*step]

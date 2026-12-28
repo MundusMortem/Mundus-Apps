@@ -112,6 +112,7 @@ function safeState(b){
  valid(Array.isArray(b.targets)&&b.targets.length===10&&b.targets.every(v=>Number.isInteger(v)&&v>=1&&v<=20))
  for(let k of ['history','custom','body','templates','excluded'])valid(Array.isArray(b[k]))
  for(let p of b.profiles||[]){
+ if(p.rig)p.rig=cleanRig(p.rig)
  valid(typeof p.name==='string'&&Array.isArray(p.itemsGear||p.gears))
  if(p.loads)for(let [id,weights] of Object.entries(p.loads))valid(loadIds.includes(id)&&Array.isArray(weights)&&weights.every(w=>Number.isFinite(w)&&w>0))
  }
