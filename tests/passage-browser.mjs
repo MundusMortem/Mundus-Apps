@@ -31,8 +31,9 @@ try {
     await page.waitForURL(dated);
     await page.getByRole('heading', { name: fixed, exact: true }).waitFor();
     assert.match(await page.locator('#selected-verse').textContent(), /acacia wood/i);
-    assert.equal(await page.locator('#questions li').count(), 3);
-    assert.match(await page.locator('#questions').textContent(), /poles.*rings/);
+    assert.equal(await page.locator('#questions').count(), 0);
+    assert.match(await page.locator('#gill .note-range').textContent(), /Exodus 25:1[0-6]/);
+    assert.ok((await page.locator('#gill .note-content').textContent()).length > 100);
     assert.match(await page.locator('#perspectiveLabel').textContent(), /Matthew Henry/);
     assert.ok((await page.locator('#perspective').textContent()).length > 300);
     assert.equal(await page.locator('.commentary .note-content:not(:visible)').count(), 0);
@@ -56,12 +57,13 @@ try {
       assert.ok(bytes.length > 12_000);
       await pdf.saveAs('/tmp/mundus-passage-test.pdf');
       await page.waitForFunction(async () => {
-        const cache = await caches.open('mundus-passage-of-the-day-v3');
-        return !!await cache.match('data/EXO.json') && !!await cache.match('data/EXO-notes.json') && !!await cache.match('data/EXO-henry.json');
+        const cache = await caches.open('mundus-passage-of-the-day-v4');
+        return !!await cache.match('data/EXO-gill.json.gz') && !!await cache.match('data/EXO.json') && !!await cache.match('data/EXO-notes.json') && !!await cache.match('data/EXO-henry.json');
       });
       await context.setOffline(true);
       await page.reload();
       await page.getByRole('heading', { name: fixed, exact: true }).waitFor();
+      await page.locator('#gill .note-content').waitFor();
       await context.setOffline(false);
     }
     assert.deepEqual(errors, []);

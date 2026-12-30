@@ -1,7 +1,9 @@
+import { gunzipSync } from 'node:zlib';
+import { gillNote } from '../apps/passage-of-the-day/gill.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { commentaryFor, findPassage, parseDay, reference, secondPerspective, shiftDay, studyQuestions, utcDate, verseForDay } from '../apps/passage-of-the-day/study.mjs';
+import { commentaryFor, findPassage, parseDay, reference, secondPerspective, shiftDay, utcDate, verseForDay } from '../apps/passage-of-the-day/study.mjs';
 
 function data(name) {
   return JSON.parse(readFileSync(new URL(`../apps/passage-of-the-day/data/${name}.json`, import.meta.url)));
@@ -56,15 +58,18 @@ test('each reading contains its selected verse and commentary with an overlappin
   assert.equal(henryReadings, 32);
 });
 
-test('study questions include the focus reference and respond to the reading genre', () => {
-  const passage = findPassage(data('PSA'), 3);
-  const notes = commentaryFor(data('PSA-notes'), passage).map(note => ({ paragraphs: note[4] }));
-  const questions = studyQuestions('PSA', passage, 'Psalms 1:4', notes);
-  assert.equal(questions.length, 3);
-  assert.match(questions[0], /Psalms 1:4/);
-  assert.match(questions[0], /chaff driven off by the wind/);
-  assert.match(questions[1], /tree.*chaff/);
-  assert.match(questions[2], /wisdom psalm/);
-  assert.match(questions[2], /commentary/);
+test('Gill notes cover every book and identify the selected verse', () => {
+  let total = 0;
+  for (const [code, name] of books) {
+    const file = new URL('../apps/passage-of-the-day/data/' + code + '-gill.json.gz', import.meta.url);
+    const notes = JSON.parse(gunzipSync(readFileSync(file)));
+    total += notes.length;
+    const [c,v,text] = notes[0];
+    const focus = [c,v];
+    const note = gillNote(name, { focus, verses: [focus] }, notes);
+    assert.equal(note.ref, reference(name, focus));
+    assert.equal(note.paragraphs[0], text.split('\n')[0].trim());
+  }
+  assert.equal(total, 29707);
   assert.equal(reference('Genesis', [1, 28], [2, 3]), 'Genesis 1:28–2:3');
 });
