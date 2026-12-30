@@ -1,11 +1,11 @@
-import { loadGill, thirdPerspective } from './gill.mjs';
+import { loadReadings, thirdPerspective } from './gill.mjs';
 import { setupInstallButton } from '../../install.mjs';
 import { commentaryFor, secondPerspective, findPassage, parseDay, reference, shiftDay, utcDate, verseForDay } from './study.mjs';
 
 const byId = id => document.getElementById(id);
 const view = Object.fromEntries([
   'readingDate', 'openDate', 'previousDay', 'today', 'nextDay', 'loading', 'reading', 'failed', 'retry',
-  'passageReference', 'passageHeading', 'focusReference', 'verseText', 'esvLink', 'notes', 'sourceLabel', 'sourceLink', 'gill', 'perspectiveLabel', 'perspective',
+  'passageReference', 'passageHeading', 'focusReference', 'verseText', 'esvLink', 'notes', 'sourceLabel', 'sourceLink', 'gill', 'excerpts', 'thirdRange', 'missingNotes', 'perspectiveLabel', 'perspective',
   'dateDialog', 'dateForm', 'dateInput', 'shareButton', 'shareDialog', 'sharePassage', 'shareHeading',
   'shareDate', 'nativeShare', 'copyLink', 'downloadPdf', 'shareAddress', 'shareStatus',
 ].map(id => [id, byId(id)]));
@@ -79,6 +79,40 @@ function displayNotes(container, notes) {
   }));
 }
 
+function displayThird(study) {
+  view.thirdRange.textContent = study.ref;
+  view.missingNotes.hidden = !study.incomplete;
+  view.excerpts.replaceChildren();
+  for (const note of study.readings) {
+    const block = document.createElement('div');
+    displayNotes(block, [{ ...note, ref: note.author + ' · ' + note.ref }]);
+    if (note.url) {
+      const link = textElement('a', 'Open source volume', 'source-link');
+      link.href = note.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      block.append(link);
+    }
+    view.excerpts.append(block);
+  }
+  view.gill.replaceChildren();
+  if (!study.notes.length) return;
+  view.gill.append(textElement('h3', 'John Gill · Exposition of the Old and New Testaments', 'source-label'));
+  const [first, ...rest] = study.notes;
+  const opening = document.createElement('div');
+  displayNotes(opening, [first]);
+  view.gill.append(opening);
+  if (!rest.length) return;
+  const more = document.createElement('details');
+  const range = rest.length === 1 ? rest[0].ref : rest[0].ref + ' – ' + rest.at(-1).ref;
+  more.append(textElement('summary', range));
+  const body = document.createElement('div');
+  displayNotes(body, rest);
+  more.append(body);
+  more.open = true;
+  view.gill.append(more);
+}
+
 function render(model) {
   view.passageReference.textContent = model.ref;
   view.passageHeading.textContent = model.passage.heading;
@@ -92,8 +126,7 @@ function render(model) {
   displayNotes(view.notes, model.notes);
   view.perspectiveLabel.textContent = model.perspective.name;
   displayNotes(view.perspective, model.perspective.notes);
-  if (model.gill) displayNotes(view.gill, [model.gill]);
-  else view.gill.textContent = 'Gill’s note is unavailable. Reopen this date when connected.';
+  displayThird(model.third);
 }
 
 async function loadDay(day) {
@@ -119,12 +152,12 @@ async function loadDay(day) {
       json(`./data/${code}.json`),
       json(`./data/${code}-notes.json`),
       json(`./data/${code}-henry.json`),
-      loadGill(code).catch(() => null),
+      loadReadings(code, books),
     ]);
     if (requestedDay !== day) return;
-    lastBook = data[3] ? { code, data } : null;
+    lastBook = data[3].gill && data[3].selections ? { code, data } : null;
     navigator.serviceWorker?.ready.then(registration => {
-      registration.active?.postMessage({ type: 'cache-book', code });
+      registration.active?.postMessage({ type: 'cache-book', code, volume: Math.floor(books.findIndex(b => b[0] === code) / 6) });
     });
     const [sections, allNotes, henry] = data;
     const passage = findPassage(sections, index);
@@ -138,11 +171,10 @@ async function loadDay(day) {
       ref: reference(name, [a, b], [c, d]),
       paragraphs,
     }));
-    const gill = data[3] && await thirdPerspective(code, name, passage, data[3]).catch(() => null);
-    if (requestedDay !== day) return;
+    const third = thirdPerspective(name, passage, data[3]);
     current = { day, dateLabel: fullDate.format(time), ref, focusRef, passage, notes, source, url: urlFor(day),
       perspective: secondPerspective(code, name, passage, henry),
-      gill };
+      third };
     render(current);
     view.loading.hidden = true;
     view.reading.hidden = false;

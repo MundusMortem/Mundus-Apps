@@ -1,5 +1,5 @@
 import { gunzipSync } from 'node:zlib';
-import { gillNote } from '../apps/passage-of-the-day/gill.mjs';
+import { thirdPerspective } from '../apps/passage-of-the-day/gill.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -58,18 +58,34 @@ test('each reading contains its selected verse and commentary with an overlappin
   assert.equal(henryReadings, 32);
 });
 
-test('Gill notes cover every book and identify the selected verse', () => {
+test('the same complete commentary follows each section regardless of highlight', () => {
+  const writers = new Set();
   let total = 0;
-  for (const [code, name] of books) {
-    const file = new URL('../apps/passage-of-the-day/data/' + code + '-gill.json.gz', import.meta.url);
-    const notes = JSON.parse(gunzipSync(readFileSync(file)));
-    total += notes.length;
-    const [c,v,text] = notes[0];
-    const focus = [c,v];
-    const note = gillNote(name, { focus, verses: [focus] }, notes);
-    assert.equal(note.ref, reference(name, focus));
-    assert.equal(note.paragraphs[0], text.split('\n')[0].trim());
+  const unpack = file => JSON.parse(gunzipSync(readFileSync(new URL(
+    '../apps/passage-of-the-day/data/' + file + '.json.gz', import.meta.url))));
+  for (const [i, [code, name]] of books.entries()) {
+    const gill = unpack(code + '-gill');
+    const selections = unpack('readings-' + Math.floor(i/6))[code];
+    total += gill.length;
+    const sections = data(code);
+    let index = 0;
+    for (const [, verses] of sections) {
+      const passage = findPassage(sections, index);
+      index += verses.length;
+      const group = thirdPerspective(name, passage, { gill, selections });
+      assert.equal(group.incomplete, false, group.ref);
+      assert.deepEqual(group, thirdPerspective(name, { ...passage, focus: passage.verses.at(-1) }, { gill, selections }));
+      for (const note of [...group.readings, ...group.notes]) {
+        assert.ok(note.paragraphs.join('').trim(), note.ref);
+        writers.add(note.author);
+      }
+      if (group.ref === '2 Samuel 9:1–13') {
+        assert.equal(group.readings[0].author, 'Alexander Maclaren');
+        assert.equal(group.notes.length, 13);
+      }
+    }
   }
   assert.equal(total, 29707);
+  assert.equal(writers.size, 4);
   assert.equal(reference('Genesis', [1, 28], [2, 3]), 'Genesis 1:28–2:3');
 });

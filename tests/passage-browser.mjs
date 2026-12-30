@@ -32,8 +32,10 @@ try {
     await page.getByRole('heading', { name: fixed, exact: true }).waitFor();
     assert.match(await page.locator('#selected-verse').textContent(), /acacia wood/i);
     assert.equal(await page.locator('#questions').count(), 0);
-    assert.match(await page.locator('#gill .note-range').textContent(), /Exodus 25:1[0-6]/);
-    assert.ok((await page.locator('#gill .note-content').textContent()).length > 100);
+    assert.equal(await page.locator('#thirdRange').textContent(), fixed);
+    assert.deepEqual(await page.locator('#gill .note-range').allTextContents(),
+      Array.from({length:7}, (_,i) => 'Exodus 25:' + (10+i)));
+    assert.ok((await page.locator('#gill .note-content').first().textContent()).length > 100);
     assert.match(await page.locator('#perspectiveLabel').textContent(), /Matthew Henry/);
     assert.ok((await page.locator('#perspective').textContent()).length > 300);
     assert.equal(await page.locator('.commentary .note-content:not(:visible)').count(), 0);
@@ -57,13 +59,13 @@ try {
       assert.ok(bytes.length > 12_000);
       await pdf.saveAs('/tmp/mundus-passage-test.pdf');
       await page.waitForFunction(async () => {
-        const cache = await caches.open('mundus-passage-of-the-day-v4');
-        return !!await cache.match('data/EXO-gill.json.gz') && !!await cache.match('data/EXO.json') && !!await cache.match('data/EXO-notes.json') && !!await cache.match('data/EXO-henry.json');
+        const cache = await caches.open('mundus-passage-of-the-day-v5');
+        return !!await cache.match('data/readings-0.json.gz') && !!await cache.match('data/EXO-gill.json.gz') && !!await cache.match('data/EXO.json') && !!await cache.match('data/EXO-notes.json') && !!await cache.match('data/EXO-henry.json');
       });
       await context.setOffline(true);
       await page.reload();
       await page.getByRole('heading', { name: fixed, exact: true }).waitFor();
-      await page.locator('#gill .note-content').waitFor();
+      await page.locator('#gill .note-content').last().waitFor();
       await context.setOffline(false);
     }
     assert.deepEqual(errors, []);

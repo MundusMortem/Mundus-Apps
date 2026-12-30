@@ -1,5 +1,5 @@
 const PREFIX = 'mundus-passage-of-the-day-';
-const CACHE = PREFIX + 'v4';
+const CACHE = PREFIX + 'v5';
 const SHELL = [
   './', './index.html', './passage.css', './passage.mjs', './study.mjs', './gill.mjs', './close-readings.mjs', './pdf.mjs', './cover.webp',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', '../../theme.css', '../../install.css',
@@ -15,11 +15,12 @@ self.addEventListener('activate', event => {
     .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', event => {
-  const { type, code } = event.data ?? {};
+  const { type, code, volume } = event.data ?? {};
   if (type !== 'cache-book' || !/^[A-Z1-3][A-Z0-9]{2}$/.test(code)) return;
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    for (const path of [`./data/${code}.json`, `./data/${code}-notes.json`, `./data/${code}-henry.json`, `./data/${code}-gill.json.gz`]) {
+    const extras = Number.isInteger(volume) && volume >= 0 && volume <= 10 ? [`./data/readings-${volume}.json.gz`] : [];
+    for (const path of [...extras, `./data/${code}.json`, `./data/${code}-notes.json`, `./data/${code}-henry.json`, `./data/${code}-gill.json.gz`]) {
       if (!await cache.match(path)) await cache.add(path);
     }
   })().catch(() => {}));

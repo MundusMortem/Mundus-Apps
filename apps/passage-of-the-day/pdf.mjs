@@ -84,20 +84,28 @@ export async function downloadStudyPdf(model) {
   for (const [title, source, notes] of [
     ['Commentary', model.source.name, model.notes],
     ['Second perspective', model.perspective.name, model.perspective.notes],
-    ...(model.gill ? [['Third perspective', 'John Gill’s Exposition of the Old and New Testaments', [model.gill]]] : []),
+    ['Through the passage', model.third.ref, [...model.third.readings, ...model.third.notes]],
   ]) {
     heading(title);
     paragraph(source, { size: 9, fontName: 'helvetica', style: 'bold', height: 4.4 });
     for (const note of notes) {
-      paragraph(note.ref, { size: 9.5, color: RED, height: 4.4 });
+      if (y > 258) newPage();
+      paragraph(note.author ? note.author + ' · ' + note.ref : note.ref, { size: 9.5, color: RED, height: 4.4 });
       for (const text of note.paragraphs) paragraph(text);
     }
 
   }
 
+  if (model.third.incomplete) paragraph('Some commentary was unavailable when this PDF was created.');
   heading('Sources and reading link');
   paragraph('Scripture: Berean Standard Bible, public domain.', { size: 8.5, height: 4, link: 'https://berean.bible/downloads.htm' });
-  if (model.gill) paragraph('John Gill, Exposition of the Old and New Testaments, public domain. Text via HelloAO Free Use Bible API.', { size: 8.5, height: 4, link: 'https://bible.helloao.org/docs/reference/commentaries/' });
+  const writers = new Set([...model.third.readings, ...model.third.notes].map(n => n.author));
+  for (const [author, work, link] of [
+    ['Alexander Maclaren', 'Expositions of Holy Scripture', 'https://www.gutenberg.org/ebooks/author/2330'],
+    ['Charles Spurgeon', 'The Treasury of David', 'https://www.gutenberg.org/ebooks/author/41725'],
+    ['John Calvin', 'Commentaries, via HelloAO', 'https://bible.helloao.org/docs/reference/commentaries/'],
+    ['John Gill', 'Exposition of the Old and New Testaments, via HelloAO', 'https://bible.helloao.org/docs/reference/commentaries/'],
+  ]) if (writers.has(author)) paragraph(author + ', ' + work + ' (public domain).', { size: 8.5, height: 4, link });
   if (model.source.publicDomain || model.perspective.name.startsWith('Matthew Henry')) {
     paragraph('Commentary: Matthew Henry’s Concise Commentary on the Whole Bible, public domain.', { size: 8.5, height: 4, link: 'https://github.com/lyteword/mhenry-concise' });
   }
