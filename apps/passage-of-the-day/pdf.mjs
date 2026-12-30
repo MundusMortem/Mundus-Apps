@@ -84,6 +84,7 @@ export async function downloadStudyPdf(model) {
   for (const [title, source, notes] of [
     ['Commentary', model.source.name, model.notes],
     ['Second perspective', model.perspective.name, model.perspective.notes],
+    ...(model.gill ? [['Third perspective', 'John Gill’s Exposition of the Old and New Testaments', [model.gill]]] : []),
   ]) {
     heading(title);
     paragraph(source, { size: 9, fontName: 'helvetica', style: 'bold', height: 4.4 });
@@ -94,11 +95,9 @@ export async function downloadStudyPdf(model) {
 
   }
 
-  heading('Study guide');
-  for (const [index, question] of model.questions.entries()) paragraph(`${index + 1}.  ${question}`, { indent: 1.5 });
-
   heading('Sources and reading link');
   paragraph('Scripture: Berean Standard Bible, public domain.', { size: 8.5, height: 4, link: 'https://berean.bible/downloads.htm' });
+  if (model.gill) paragraph('John Gill, Exposition of the Old and New Testaments, public domain. Text via HelloAO Free Use Bible API.', { size: 8.5, height: 4, link: 'https://bible.helloao.org/docs/reference/commentaries/' });
   if (model.source.publicDomain || model.perspective.name.startsWith('Matthew Henry')) {
     paragraph('Commentary: Matthew Henry’s Concise Commentary on the Whole Bible, public domain.', { size: 8.5, height: 4, link: 'https://github.com/lyteword/mhenry-concise' });
   }

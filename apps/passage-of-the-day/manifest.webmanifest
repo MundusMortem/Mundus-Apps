@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Passage of the Day",
   "short_name": "Passage",
-  "description": "A daily Bible passage with commentary and study questions.",
+  "description": "A daily Bible passage with three commentaries.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

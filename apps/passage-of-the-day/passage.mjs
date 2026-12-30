@@ -1,10 +1,11 @@
+import { loadGill, thirdPerspective } from './gill.mjs';
 import { setupInstallButton } from '../../install.mjs';
-import { commentaryFor, secondPerspective, findPassage, parseDay, reference, shiftDay, studyQuestions, utcDate, verseForDay } from './study.mjs';
+import { commentaryFor, secondPerspective, findPassage, parseDay, reference, shiftDay, utcDate, verseForDay } from './study.mjs';
 
 const byId = id => document.getElementById(id);
 const view = Object.fromEntries([
   'readingDate', 'openDate', 'previousDay', 'today', 'nextDay', 'loading', 'reading', 'failed', 'retry',
-  'passageReference', 'passageHeading', 'focusReference', 'verseText', 'esvLink', 'notes', 'sourceLabel', 'sourceLink', 'questions', 'perspectiveLabel', 'perspective',
+  'passageReference', 'passageHeading', 'focusReference', 'verseText', 'esvLink', 'notes', 'sourceLabel', 'sourceLink', 'gill', 'perspectiveLabel', 'perspective',
   'dateDialog', 'dateForm', 'dateInput', 'shareButton', 'shareDialog', 'sharePassage', 'shareHeading',
   'shareDate', 'nativeShare', 'copyLink', 'downloadPdf', 'shareAddress', 'shareStatus',
 ].map(id => [id, byId(id)]));
@@ -91,7 +92,8 @@ function render(model) {
   displayNotes(view.notes, model.notes);
   view.perspectiveLabel.textContent = model.perspective.name;
   displayNotes(view.perspective, model.perspective.notes);
-  view.questions.replaceChildren(...model.questions.map(question => textElement('li', question)));
+  if (model.gill) displayNotes(view.gill, [model.gill]);
+  else view.gill.textContent = 'Gill’s note is unavailable. Reopen this date when connected.';
 }
 
 async function loadDay(day) {
@@ -117,9 +119,10 @@ async function loadDay(day) {
       json(`./data/${code}.json`),
       json(`./data/${code}-notes.json`),
       json(`./data/${code}-henry.json`),
+      loadGill(code).catch(() => null),
     ]);
     if (requestedDay !== day) return;
-    lastBook = { code, data };
+    lastBook = data[3] ? { code, data } : null;
     navigator.serviceWorker?.ready.then(registration => {
       registration.active?.postMessage({ type: 'cache-book', code });
     });
@@ -135,9 +138,11 @@ async function loadDay(day) {
       ref: reference(name, [a, b], [c, d]),
       paragraphs,
     }));
+    const gill = data[3] && await thirdPerspective(code, name, passage, data[3]).catch(() => null);
+    if (requestedDay !== day) return;
     current = { day, dateLabel: fullDate.format(time), ref, focusRef, passage, notes, source, url: urlFor(day),
       perspective: secondPerspective(code, name, passage, henry),
-      questions: studyQuestions(code, passage, focusRef, notes) };
+      gill };
     render(current);
     view.loading.hidden = true;
     view.reading.hidden = false;
