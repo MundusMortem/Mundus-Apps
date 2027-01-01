@@ -75,11 +75,14 @@ function schedule(){
 function fit(){
   if(!playing)return;
   const c=$('card'),r=$('reader');
+  // Leave room above multi-line text for the inset reading dots.
+  const ink=$('ink');
+  const maxHeight=Math.min(r.clientHeight*.88,r.clientHeight-2*(ink.offsetTop+ink.offsetHeight+4));
   let low=8,high=Math.floor(r.clientHeight*(side ? .39 : .64));
   while(low<high){
     const mid=Math.ceil((low+high)/2);
     c.style.fontSize=mid+'px';
-    if(c.scrollWidth>c.clientWidth||c.offsetHeight>r.clientHeight*.88)high=mid-1;
+    if(c.scrollWidth>c.clientWidth||c.offsetHeight>maxHeight)high=mid-1;
     else low=mid;
   }
   c.style.fontSize=low+'px';
