@@ -30,7 +30,7 @@ body.active{overflow:hidden;background:#fff9e9}
 #ink{position:absolute;top:max(24px,env(safe-area-inset-top));right:max(64px,env(safe-area-inset-right));display:flex;gap:6px;color:#bda566;pointer-events:none}
 #ink[data-stage=new]{color:#b87570}
 #ink[data-stage=complete]{color:#829c78}
-#ink::before,#ink.pair::after{content:"";width:12px;height:12px;border-radius:50%;background:currentColor}
+#ink::before,#ink.pair::after{content:"";width:24px;height:24px;border-radius:50%;background:currentColor}
 @media(orientation:portrait){
  #ink{top:max(24px,env(safe-area-inset-right));right:max(64px,env(safe-area-inset-bottom))}
 }
