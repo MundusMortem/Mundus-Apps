@@ -1,5 +1,11 @@
 [
   {
+    "id": "reading",
+    "name": "Reading",
+    "description": "Practice high-frequency words and flip to matching phrases.",
+    "url": "./apps/reading/"
+  },
+  {
     "id": "passage-of-the-day",
     "name": "Passage of the Day",
     "description": "A daily Bible passage with three commentaries and a shareable PDF.",
