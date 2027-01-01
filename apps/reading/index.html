@@ -17,9 +17,9 @@
 </div>
 <div id="settings">
 <label>Vocabulary<select id="level"></select></label>
-<div id="range" hidden><label>First rank<input type="number" min="1" max="1000" id="lo"></label><label>Last rank<input type="number" min="1" max="1000" id="hi"></label></div>
+<div id="range" hidden><label>First rank<input type="number" min="1" max="10000" id="lo"></label><label>Last rank<input type="number" min="1" max="10000" id="hi"></label></div>
 <p id="hint"></p>
-<label>Letter case<select id="caps"><option value="0">lowercase</option><option value="1">UPPERCASE</option></select></label>
+<label>Letter case<select id="caps"><option value="0">lowercase + I</option><option value="1">ABC</option></select></label>
 <label>Session<select id="limit"><option value="0">Unlimited</option><option>10</option><option>25</option><option>50</option><option>100</option></select></label>
 <label>Auto-advance<select id="speed"><option value="0">Off</option></select></label>
 <label>Introduce five at a time<input id="grow" type="checkbox"></label>
@@ -27,7 +27,7 @@
 </div>
 <div class="actions"><button id="shuffle">Shuffle</button><button id="reset">Restart deck</button></div>
 <p>Tap left or right to move, or swipe sideways. Tap the middle to flip. Swipe up for extra practice. Hold anywhere for settings.</p>
-<details><summary>Deck controls</summary><p>Changing vocabulary starts a new deck. Shuffle mixes remaining cards. Restart rewinds the current order and clears extra practice. Both decks share your place.</p><p>Swipe up to move on and revisit a word after about 5, 15 and 40 cards and in the next session. Extra practice can extend the deck.</p><p>With gradual introduction, start with five focus words. Hold a card and choose Add 5 words when ready. Phrases can use any word in the selected vocabulary level.</p><p>Keyboard controls use arrows to move, Up to review, Space to flip and Escape for settings.</p><p>Word ranks follow Fry’s Instant Words. Phrases are original practice examples.</p></details>
+<details><summary>Deck controls</summary><p>Changing vocabulary starts a new deck. Shuffle mixes remaining cards. Restart rewinds the current order and clears extra practice. Both decks share your place.</p><p>Swipe up to move on and revisit a word after about 5, 15 and 40 cards and in the next session. Extra practice can extend the deck.</p><p>With gradual introduction, start with five focus words. Hold a card and choose Add 5 words when ready. Phrases can use any word in the selected vocabulary level.</p><p>Keyboard controls use arrows to move, Up to review, Space to flip and Escape for settings.</p><p>The first 1,000 words come from Fry’s Instant Words. The first 100 are slightly reordered to make sentences possible. Higher levels add words by frequency in a collection of classic children’s books, once two examples fit the vocabulary. Practice includes original examples and adapted public-domain passages. <a href="sources.txt"><u>Book sources</u></a></p></details>
 </main>
 <section id="reader" hidden aria-label="Reading card"><div id="card" aria-live="polite"></div></section>
 <script type="module" src="reading.js"></script></body></html>

@@ -1,0 +1,288 @@
+Mundus Reading
+
+The first 1,000 words use Fry’s Instant Words. Four swaps within the first
+100 allow short sentences in the two smallest decks. The other 9,000
+words are ranked by frequency in filtered text from the public-domain
+books below, with words introduced once two distinct examples can be
+made from the available vocabulary. This is a reading sequence, not a
+general English frequency survey. Examples include new writing and
+adaptations of public-domain material. The Brill lexicon in dariusk/pos-js
+was used to filter word forms during preparation.
+
+Source collection (GITenberg transcriptions, US public domain)
+https://www.gutenberg.org/ebooks/23324   Surly Tim   A Lancashire Story
+https://www.gutenberg.org/ebooks/5830  A Garland for Girls
+https://www.gutenberg.org/ebooks/519  A Kidnapped Santa Claus
+https://www.gutenberg.org/ebooks/146  A Little Princess  13 Being the whole story of Sara Crewe now told for the first time
+https://www.gutenberg.org/ebooks/37332  A Little Princess  Being the whole story of Sara Crewe now told for the first time
+https://www.gutenberg.org/ebooks/3806  A Modern Cinderella  Or The Little Old Shoe and Other Stories
+https://www.gutenberg.org/ebooks/19551  Alice in Wonderland Retold in Words of One Syllable
+https://www.gutenberg.org/ebooks/19002  Alice s Adventures Under Ground  13 Being a facsimile of the original Ms book afterwards dev
+https://www.gutenberg.org/ebooks/28885  Alice s Adventures in WonderlandIllustrated by Arthur Rackham With a Proem by Austin Dobson
+https://www.gutenberg.org/ebooks/11  Alice s Adventures in Wonderland
+https://www.gutenberg.org/ebooks/19033  Alice s Adventures in Wonderland
+https://www.gutenberg.org/ebooks/2787  An Old Fashioned Girl
+https://www.gutenberg.org/ebooks/47  Anne of Avonlea
+https://www.gutenberg.org/ebooks/45  Anne of Green Gables
+https://www.gutenberg.org/ebooks/51  Anne of the Island
+https://www.gutenberg.org/ebooks/544  Anne s House of Dreams
+https://www.gutenberg.org/ebooks/16566  Aunt Jane s Nieces Abroad
+https://www.gutenberg.org/ebooks/10124  Aunt Jane s Nieces and Uncle John
+https://www.gutenberg.org/ebooks/10359  Aunt Jane s Nieces at Millville
+https://www.gutenberg.org/ebooks/13110  Aunt Jane s Nieces at Work
+https://www.gutenberg.org/ebooks/10468  Aunt Jane s Nieces in Society
+https://www.gutenberg.org/ebooks/16567  Aunt Jane s Nieces in the Red Cross
+https://www.gutenberg.org/ebooks/10059  Aunt Jane s Nieces on Vacation
+https://www.gutenberg.org/ebooks/35859  Aunt Jane s Nieces on the Ranch
+https://www.gutenberg.org/ebooks/10432  Aunt Jane s Nieces out West
+https://www.gutenberg.org/ebooks/10123  Aunt Jane s Nieces
+https://www.gutenberg.org/ebooks/27567  Aunt Jo s Scrap Bag VIAn Old Fashioned Thanksgiving Etc
+https://www.gutenberg.org/ebooks/22234  Aunt Jo s Scrap Bag Vol 5Jimmy s Cruise in the Pinafore Etc
+https://www.gutenberg.org/ebooks/26041  Aunt Jo s Scrap Bag
+https://www.gutenberg.org/ebooks/1430  Beautiful Stories from Shakespeare
+https://www.gutenberg.org/ebooks/28381  Ben the Luggage Boy  Or Among the Wharves
+https://www.gutenberg.org/ebooks/45022  Bernard Brooks Adventures  The Experience of a Plucky Boy
+https://www.gutenberg.org/ebooks/11860  Black Beauty Young Folks Edition
+https://www.gutenberg.org/ebooks/271  Black Beauty
+https://www.gutenberg.org/ebooks/4979  Blacky the Crow
+https://www.gutenberg.org/ebooks/15168  Bowser the Hound
+https://www.gutenberg.org/ebooks/32057  Boys of The Fort  Or A Young Captain s Pluck
+https://www.gutenberg.org/ebooks/18421  Bunny Brown and His Sister Sue Keeping Store
+https://www.gutenberg.org/ebooks/16956  Bunny Brown and His Sister Sue Playing Circus
+https://www.gutenberg.org/ebooks/19565  Bunny Brown and His Sister Sue and Their Shetland Pony
+https://www.gutenberg.org/ebooks/20134  Bunny Brown and His Sister Sue at Christmas Tree Cove
+https://www.gutenberg.org/ebooks/20309  Bunny Brown and His Sister Sue in the Sunny South
+https://www.gutenberg.org/ebooks/5732  Bunny Brown and His Sister Sue
+https://www.gutenberg.org/ebooks/1354  Chronicles of Avonlea
+https://www.gutenberg.org/ebooks/5629  Dorothy Dale  A Girl of To Day
+https://www.gutenberg.org/ebooks/33530  Dorothy Dale at Glenwood School
+https://www.gutenberg.org/ebooks/38555  Dorothy Dale in the City
+https://www.gutenberg.org/ebooks/16091  Dorothy Dale s Camping Days
+https://www.gutenberg.org/ebooks/41558  Dorothy Dale s Great Secret
+https://www.gutenberg.org/ebooks/15653  Dorothy Dale s Queer Holidays
+https://www.gutenberg.org/ebooks/420  Dorothy and the Wizard in Oz
+https://www.gutenberg.org/ebooks/37976  Dot and Tot of Merryland
+https://www.gutenberg.org/ebooks/38567  Eight CousinsOr The Aunt Hill
+https://www.gutenberg.org/ebooks/2726  Eight Cousins
+https://www.gutenberg.org/ebooks/17226  Emily Fox Seton  13 Being  The Making of a Marchioness  and  The Methods of Lady Walderhurst 
+https://www.gutenberg.org/ebooks/17314  Five Children and It
+https://www.gutenberg.org/ebooks/6987  Five Little Peppers Abroad
+https://www.gutenberg.org/ebooks/7498  Five Little Peppers Grown Up
+https://www.gutenberg.org/ebooks/5632  Five Little Peppers Midway
+https://www.gutenberg.org/ebooks/2770  Five Little Peppers and How They Grew
+https://www.gutenberg.org/ebooks/6418  Five Little Peppers and their Friends
+https://www.gutenberg.org/ebooks/26122  Five Little Peppers at School
+https://www.gutenberg.org/ebooks/12662  Four Girls at Chautauqua
+https://www.gutenberg.org/ebooks/5340  Further Chronicles of Avonlea
+https://www.gutenberg.org/ebooks/13355  Happy Jack
+https://www.gutenberg.org/ebooks/28725  Harding s luck
+https://www.gutenberg.org/ebooks/10729  Jack s Ward  Or The Boy Guardian
+https://www.gutenberg.org/ebooks/3499  Jo s Boys
+https://www.gutenberg.org/ebooks/12823  Joe s Luck  Or Always Wide Awake
+https://www.gutenberg.org/ebooks/10360  Kitty s Class Day and Other Stories
+https://www.gutenberg.org/ebooks/4670  Lightfoot the Deer
+https://www.gutenberg.org/ebooks/479  Little Lord Fauntleroy
+https://www.gutenberg.org/ebooks/2788  Little Men
+https://www.gutenberg.org/ebooks/10466  Little Saint Elizabeth and Other Stories
+https://www.gutenberg.org/ebooks/37106  Little Women  Or Meg Jo Beth and Amy
+https://www.gutenberg.org/ebooks/514  Little Women
+https://www.gutenberg.org/ebooks/23326  M re Giraud s Little Daughter
+https://www.gutenberg.org/ebooks/24578  Mary Louise Solves a Mystery
+https://www.gutenberg.org/ebooks/21876  Mary Louise and the Liberty Girls
+https://www.gutenberg.org/ebooks/22225  Mary Louise in the Country
+https://www.gutenberg.org/ebooks/5660  Mary Louise
+https://www.gutenberg.org/ebooks/15040  McGuffey s Fifth Eclectic Reader
+https://www.gutenberg.org/ebooks/14640  McGuffey s First Eclectic Reader Revised Edition
+https://www.gutenberg.org/ebooks/14880  McGuffey s Fourth Eclectic Reader
+https://www.gutenberg.org/ebooks/14668  McGuffey s Second Eclectic Reader
+https://www.gutenberg.org/ebooks/16751  McGuffey s Sixth Eclectic Reader
+https://www.gutenberg.org/ebooks/14766  McGuffey s Third Eclectic Reader
+https://www.gutenberg.org/ebooks/21286  Mother West Wind  How  Stories
+https://www.gutenberg.org/ebooks/17250  Mother West Wind  Where  Stories
+https://www.gutenberg.org/ebooks/14958  Mother West Wind Why Stories
+https://www.gutenberg.org/ebooks/39706  Mother West Wind s Animal Friends
+https://www.gutenberg.org/ebooks/20877  Mother West Wind s Children
+https://www.gutenberg.org/ebooks/5304  My Robin
+https://www.gutenberg.org/ebooks/25496  New Treasure Seekers  Or The Bastable Children in Search of a Fortune
+https://www.gutenberg.org/ebooks/4980  Old Granny Fox
+https://www.gutenberg.org/ebooks/2557  Old Mother West Wind
+https://www.gutenberg.org/ebooks/6433  On the Trail of Pontiac  Or The Pioneer Boys of the Ohio
+https://www.gutenberg.org/ebooks/486  Ozma of Oz
+https://www.gutenberg.org/ebooks/6100  Pollyanna Grows Up
+https://www.gutenberg.org/ebooks/1450  Pollyanna
+https://www.gutenberg.org/ebooks/5343  Rainbow Valley
+https://www.gutenberg.org/ebooks/25581  Rinkitink in Oz
+https://www.gutenberg.org/ebooks/18945  Robin
+https://www.gutenberg.org/ebooks/2804  Rose in Bloom  13 A Sequel to  Eight Cousins 
+https://www.gutenberg.org/ebooks/30167  Royal Children of English History
+https://www.gutenberg.org/ebooks/43785  Ruth Erskine s Son
+https://www.gutenberg.org/ebooks/137  Sara Crewe  Or What Happened at Miss Minchin s Boarding School
+https://www.gutenberg.org/ebooks/24772  Sara Crewe  Or What Happened at Miss Minchin s
+https://www.gutenberg.org/ebooks/22022  Shawl StrapsA Second Series of Aunt Jo s Scrap Bag
+https://www.gutenberg.org/ebooks/34920  Silver Pitchers  and IndependenceA Centennial Love Story
+https://www.gutenberg.org/ebooks/19736  Six Little Bunkers at Aunt Jo s
+https://www.gutenberg.org/ebooks/17492  Six Little Bunkers at Cousin Tom s
+https://www.gutenberg.org/ebooks/19816  Six Little Bunkers at Cowboy Jack s
+https://www.gutenberg.org/ebooks/14623  Six Little Bunkers at Grandma Bell s
+https://www.gutenberg.org/ebooks/17761  Six Little Bunkers at Grandpa Ford s
+https://www.gutenberg.org/ebooks/18461  Six Little Bunkers at Mammy June s
+https://www.gutenberg.org/ebooks/20326  Six Little Bunkers at Uncle Fred s
+https://www.gutenberg.org/ebooks/36308  Songs From Alice in Wonderland and Through the Looking Glass
+https://www.gutenberg.org/ebooks/36221  Spinning Wheel Stories
+https://www.gutenberg.org/ebooks/8694  The Abbot s Ghost or Maurice Treherne s Temptation  A Christmas Story
+https://www.gutenberg.org/ebooks/22816  The Adventures of Buster Bear
+https://www.gutenberg.org/ebooks/37952  The Adventures of Chatterer the Red Squirrel
+https://www.gutenberg.org/ebooks/25301  The Adventures of Danny Meadow Mouse
+https://www.gutenberg.org/ebooks/25529  The Adventures of Danny Meadow Mouse
+https://www.gutenberg.org/ebooks/14375  The Adventures of Grandfather Frog
+https://www.gutenberg.org/ebooks/5110  The Adventures of Jerry Muskrat
+https://www.gutenberg.org/ebooks/21015  The Adventures of Jimmy Skunk
+https://www.gutenberg.org/ebooks/5844  The Adventures of Johnny Chuck
+https://www.gutenberg.org/ebooks/19079  The Adventures of Lightfoot the Deer
+https://www.gutenberg.org/ebooks/11915  The Adventures of Mr Mocker
+https://www.gutenberg.org/ebooks/12630  The Adventures of Old Mr Toad
+https://www.gutenberg.org/ebooks/19092  The Adventures of Paddy Beaver
+https://www.gutenberg.org/ebooks/5846  The Adventures of Poor Mrs Quack
+https://www.gutenberg.org/ebooks/15521  The Adventures of Prickly Porky
+https://www.gutenberg.org/ebooks/1825  The Adventures of Reddy Fox
+https://www.gutenberg.org/ebooks/14732  The Adventures of Unc Billy Possum
+https://www.gutenberg.org/ebooks/503  The Blue Fairy Book
+https://www.gutenberg.org/ebooks/17412  The Bobbsey Twins  13 Or Merry Days Indoors and Out
+https://www.gutenberg.org/ebooks/37554  The Bobbsey Twins at Cedar Camp
+https://www.gutenberg.org/ebooks/18420  The Bobbsey Twins at Home
+https://www.gutenberg.org/ebooks/6576  The Bobbsey Twins at Meadow Brook
+https://www.gutenberg.org/ebooks/6063  The Bobbsey Twins at School
+https://www.gutenberg.org/ebooks/737  The Bobbsey Twins at School
+https://www.gutenberg.org/ebooks/6055  The Bobbsey Twins at Snow Lodge
+https://www.gutenberg.org/ebooks/16756  The Bobbsey Twins at the County Fair
+https://www.gutenberg.org/ebooks/6950  The Bobbsey Twins at the Seashore
+https://www.gutenberg.org/ebooks/5617  The Bobbsey Twins in Washington
+https://www.gutenberg.org/ebooks/15169  The Bobbsey Twins in a Great City
+https://www.gutenberg.org/ebooks/714  The Bobbsey Twins in the Country
+https://www.gutenberg.org/ebooks/5952  The Bobbsey Twins in the Great West
+https://www.gutenberg.org/ebooks/20311  The Bobbsey Twins on Blueberry Island
+https://www.gutenberg.org/ebooks/5948  The Bobbsey Twins on a Houseboat
+https://www.gutenberg.org/ebooks/37909  The Bobbsey Twins on the Deep Blue Sea
+https://www.gutenberg.org/ebooks/23661  The Book of Dragons
+https://www.gutenberg.org/ebooks/3282  The Brown Fairy Book
+https://www.gutenberg.org/ebooks/2441  The Burgess Animal Book for Children
+https://www.gutenberg.org/ebooks/3074  The Burgess Bird Book for Children
+https://www.gutenberg.org/ebooks/296  The Cash Boy
+https://www.gutenberg.org/ebooks/26742  The Chautauqua Girls At Home
+https://www.gutenberg.org/ebooks/2435  The Crimson Fairy Book
+https://www.gutenberg.org/ebooks/517  The Emerald City of Oz
+https://www.gutenberg.org/ebooks/34219  The Enchanted Castle
+https://www.gutenberg.org/ebooks/26075  The Erie Train Boy
+https://www.gutenberg.org/ebooks/7277  The Green Fairy Book
+https://www.gutenberg.org/ebooks/6746  The Grey Fairy Book
+https://www.gutenberg.org/ebooks/520  The Life and Adventures of Santa Claus
+https://www.gutenberg.org/ebooks/18811  The Light Princess and Other Fairy Stories
+https://www.gutenberg.org/ebooks/3454  The Lilac Fairy Book
+https://www.gutenberg.org/ebooks/5303  The Little Hunchback Zia
+https://www.gutenberg.org/ebooks/959  The Lost Princess of Oz
+https://www.gutenberg.org/ebooks/7425  The Louisa Alcott Reader  a Supplementary Reader for the Fourth Year of School
+https://www.gutenberg.org/ebooks/20606  The Magic City
+https://www.gutenberg.org/ebooks/27903  The Magic World
+https://www.gutenberg.org/ebooks/419  The Magic of Oz
+https://www.gutenberg.org/ebooks/54  The Marvelous Land of Oz
+https://www.gutenberg.org/ebooks/43509  The Motor Boys Across the Plainsor The Hermit of Lost Lake
+https://www.gutenberg.org/ebooks/44788  The Motor Boys Afloator The Stirring Cruise of the Dartaway
+https://www.gutenberg.org/ebooks/47417  The Motor Boys After a Fortune or The Hut on Snake Island
+https://www.gutenberg.org/ebooks/45576  The Motor Boys Over the RockiesOr A Mystery of the Air
+https://www.gutenberg.org/ebooks/42748  The Motor Boys OverlandOr A Long Trip for Fun and Fortune
+https://www.gutenberg.org/ebooks/43204  The Motor Boys in MexicoOr The Secret of the Buried City
+https://www.gutenberg.org/ebooks/44951  The Motor Boys in Strange Watersor Lost in a Floating Forest
+https://www.gutenberg.org/ebooks/45326  The Motor Boys in the Cloudsor A Trip for Fame and Fortune
+https://www.gutenberg.org/ebooks/44846  The Motor Boys on the Atlanticor The Mystery of the Lighthouse
+https://www.gutenberg.org/ebooks/5004  The Motor Boys on the Pacific Or the Young Derelict Hunters
+https://www.gutenberg.org/ebooks/46850  The Motor Boys on the Wing Or Seeking the Airship Treasure
+https://www.gutenberg.org/ebooks/42461  The Motor Boysor Chums Through Thick and Thin
+https://www.gutenberg.org/ebooks/1489  The New McGuffey First Reader
+https://www.gutenberg.org/ebooks/1490  The New McGuffey Fourth Reader
+https://www.gutenberg.org/ebooks/3027  The Orange Fairy Book
+https://www.gutenberg.org/ebooks/19311  The Outdoor Girls in Florida  Or Wintering in the Sunny South
+https://www.gutenberg.org/ebooks/955  The Patchwork Girl of Oz
+https://www.gutenberg.org/ebooks/836  The Phoenix and the Carpet
+https://www.gutenberg.org/ebooks/5615  The Pink Fairy Book
+https://www.gutenberg.org/ebooks/36612  The Princess and Curdie
+https://www.gutenberg.org/ebooks/709  The Princess and Curdie
+https://www.gutenberg.org/ebooks/34339  The Princess and the Goblin
+https://www.gutenberg.org/ebooks/708  The Princess and the Goblin
+https://www.gutenberg.org/ebooks/1874  The Railway Children
+https://www.gutenberg.org/ebooks/540  The Red Fairy Book
+https://www.gutenberg.org/ebooks/485  The Road to Oz
+https://www.gutenberg.org/ebooks/40303  The Rover Boys Down East  or The Struggle for the Stanhope Fortune
+https://www.gutenberg.org/ebooks/13455  The Rover Boys In The Mountains  Or A Hunt for Fun and Fortune
+https://www.gutenberg.org/ebooks/23286  The Rover Boys Under Canvas  Or The Mystery of the Wrecked Submarine
+https://www.gutenberg.org/ebooks/21894  The Rover Boys at Colby Hall  or The Struggles of the Young Cadets
+https://www.gutenberg.org/ebooks/10323  The Rover Boys at College  Or The Right Road and the Wrong
+https://www.gutenberg.org/ebooks/5780  The Rover Boys at School  Or The Cadets of Putnam Hall
+https://www.gutenberg.org/ebooks/26902  The Rover Boys in Alaska  or Lost in the Fields of Ice
+https://www.gutenberg.org/ebooks/5002  The Rover Boys in Business  Or The Search for the Missing Bonds
+https://www.gutenberg.org/ebooks/15795  The Rover Boys in Camp  or The Rivals of Pine Island
+https://www.gutenberg.org/ebooks/5003  The Rover Boys in New York  Or Saving Their Father s Honor
+https://www.gutenberg.org/ebooks/26193  The Rover Boys in Southern Waters  or The Deserted Steam Yacht
+https://www.gutenberg.org/ebooks/5770  The Rover Boys in the Jungle  Or Stirring Adventures in Africa
+https://www.gutenberg.org/ebooks/16476  The Rover Boys on Land and Sea  The Crusoes of Seven Islands
+https://www.gutenberg.org/ebooks/22996  The Rover Boys on Snowshoe Island  or The Old Lumberman s Treasure Box
+https://www.gutenberg.org/ebooks/22547  The Rover Boys on Treasure Isle  or The Strange Cruise of the Steam Yacht
+https://www.gutenberg.org/ebooks/36179  The Rover Boys on a Tour  or Last Days at Brill College
+https://www.gutenberg.org/ebooks/22163  The Rover Boys on the Farm  or Last Days at Putnam Hall
+https://www.gutenberg.org/ebooks/5875  The Rover Boys on the Ocean  Or A chase for a fortune
+https://www.gutenberg.org/ebooks/15904  The Rover Boys on the River  Or The Search for the Missing Houseboat
+https://www.gutenberg.org/ebooks/6071  The Rover Boys out West  Or The Search for a Lost Mine
+https://www.gutenberg.org/ebooks/957  The Scarecrow of Oz
+https://www.gutenberg.org/ebooks/4358  The Sea Fairies
+https://www.gutenberg.org/ebooks/113  The Secret Garden
+https://www.gutenberg.org/ebooks/17396  The Secret Garden
+https://www.gutenberg.org/ebooks/506  The Shuttle
+https://www.gutenberg.org/ebooks/10724  The Store Boy
+https://www.gutenberg.org/ebooks/5342  The Story Girl
+https://www.gutenberg.org/ebooks/35990  The Story of Lewis CarrollTold for Young People by the Real Alice in Wonderland
+https://www.gutenberg.org/ebooks/837  The Story of the Amulet
+https://www.gutenberg.org/ebooks/770  The Story of the Treasure Seekers  13 Being the Adventures of the Bastable Children in Search o
+https://www.gutenberg.org/ebooks/24013  The Telegraph Boy
+https://www.gutenberg.org/ebooks/641  The Violet Fairy Book
+https://www.gutenberg.org/ebooks/459  The White People
+https://www.gutenberg.org/ebooks/55  The Wonderful Wizard of Oz
+https://www.gutenberg.org/ebooks/794  The Wouldbegoods  Being the Further Adventures of the Treasure Seekers
+https://www.gutenberg.org/ebooks/32466  The Wouldbegoods
+https://www.gutenberg.org/ebooks/640  The Yellow Fairy Book
+https://www.gutenberg.org/ebooks/25150  The Young Bank Messenger
+https://www.gutenberg.org/ebooks/5623  The Young Explorer  Or Claiming His Fortune
+https://www.gutenberg.org/ebooks/5673  The Young Musician   Or Fighting His Way
+https://www.gutenberg.org/ebooks/27990  Theo  A Sprightly Love Story
+https://www.gutenberg.org/ebooks/12  Through the Looking Glass
+https://www.gutenberg.org/ebooks/956  Tik Tok of Oz
+https://www.gutenberg.org/ebooks/1282  Tom Swift Among the Diamond Makers  Or The Secret of Phantom Mountain
+https://www.gutenberg.org/ebooks/1363  Tom Swift Among the Fire Fighters  Or Battling with Flames from the Air
+https://www.gutenberg.org/ebooks/1281  Tom Swift and His Aerial Warship  Or The Naval Terror of the Seas
+https://www.gutenberg.org/ebooks/952  Tom Swift and His Air Glider  Or Seeking the Platinum Treasure
+https://www.gutenberg.org/ebooks/1284  Tom Swift and His Air Scout  Or Uncle Sam s Mastery of the Sky
+https://www.gutenberg.org/ebooks/3005  Tom Swift and His Airship
+https://www.gutenberg.org/ebooks/953  Tom Swift and His Big Tunnel  Or The Hidden City of the Andes
+https://www.gutenberg.org/ebooks/1364  Tom Swift and His Electric Locomotive  Or Two Miles a Minute on the Rails
+https://www.gutenberg.org/ebooks/3777  Tom Swift and His Electric Rifle  Or Daring Adventures in Elephant Land
+https://www.gutenberg.org/ebooks/950  Tom Swift and His Electric Runabout  Or The Speediest Car on the Road
+https://www.gutenberg.org/ebooks/1361  Tom Swift and His Giant Cannon  Or The Longest Shots on Record
+https://www.gutenberg.org/ebooks/21188  Tom Swift and His Giant Telescope
+https://www.gutenberg.org/ebooks/4635  Tom Swift and His Great Searchlight  or on the border for Uncle Sam
+https://www.gutenberg.org/ebooks/2273  Tom Swift and His Motor Boat  Or The Rivals of Lake Carlopa
+https://www.gutenberg.org/ebooks/4230  Tom Swift and His Motor Cycle  Or Fun and Adventures on the Road
+https://www.gutenberg.org/ebooks/4532  Tom Swift and His Photo Telephone or the Picture That Saved a Fortune
+https://www.gutenberg.org/ebooks/951  Tom Swift and His Sky Racer  Or The Quickest Flight on Record
+https://www.gutenberg.org/ebooks/949  Tom Swift and His Submarine Boat  Or Under the Ocean for Sunken Treasure
+https://www.gutenberg.org/ebooks/1362  Tom Swift and His Undersea Search  Or the Treasure on the Floor of the Atlantic
+https://www.gutenberg.org/ebooks/954  Tom Swift and His War Tank  Or Doing His Bit for Uncle Sam
+https://www.gutenberg.org/ebooks/4227  Tom Swift and His Wireless Message  Or The Castaways of Earthquake Island
+https://www.gutenberg.org/ebooks/1283  Tom Swift and His Wizard Camera  Or Thrilling Adventures While Taking Moving Pictures
+https://www.gutenberg.org/ebooks/17985  Tom Swift and The Visitor from Planet X
+https://www.gutenberg.org/ebooks/19258  Tom Swift and the Electronic Hydrolung
+https://www.gutenberg.org/ebooks/4608  Tom Swift in Captivity Or A Daring Escape By Airship
+https://www.gutenberg.org/ebooks/3734  Tom Swift in the Caves of Ice or the Wreck of the Airship
+https://www.gutenberg.org/ebooks/4711  Tom Swift in the City of Gold  Or Marvelous Adventures Underground
+https://www.gutenberg.org/ebooks/499  Tom Swift in the Land of Wonders  Or The Underground Search for the Idol of Gold
+https://www.gutenberg.org/ebooks/26355  Tom The Bootblack  or The Road to Success
+https://www.gutenberg.org/ebooks/3795  Under the Lilacs
+https://www.gutenberg.org/ebooks/4698  Whitefoot the Wood Mouse
+https://www.gutenberg.org/ebooks/38977  Wings and the Child  Or The Building of Magic Cities

@@ -2,12 +2,12 @@ import {setupInstallButton} from '../../install.mjs';
 const $=id=>document.getElementById(id);
 setupInstallButton($('installButton'),{name:'Reading'});
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
-const levels=[25,50,100,200,300,500,800,1000], weights=[12,10,8,6,5,4,3,2];
-levels.forEach(n=>$('level').add(new Option('First '+n,n)));
+const levels=[25,50,100,200,300,500,800,1000,2000,3000,4000,5000,6000,7000,8000,9000,10000], weights=[12,10,8,6,5,4,3];
+levels.forEach(n=>$('level').add(new Option('First '+n.toLocaleString('en-US'),n)));
 $('level').add(new Option('Custom range',0));
 for(let i=1;i<=15;i++) $('speed').add(new Option(i+' sec',i));
 const key='mundus-reading-v1';
-let words,phrases,options,s,mode=0,side=0,timer,hold,press,storageOK=true;
+let words,phrases,decks,options,s,mode=0,side=0,timer,hold,press,storageOK=true;
 let nextSession=true,playing=false,phraseBags=[];
 const pick=n=>Math.floor(Math.random()*n);
 function save(){
@@ -17,14 +17,29 @@ function range(){
   return s.level?[1,s.level]:[s.lo,s.hi];
 }
 function ceiling(){return levels.find(n=>n>=range()[1])}
+function copies(rank){
+  return weights[levels.findIndex(n=>rank<=n)]??2;
+}
+// The examples for each ceiling are preassigned in rank order. A sentence
+// belongs to a single card even when it contains several possible focus words.
 function indexPhrases(){
-  const ranks=new Map(words.map((w,i)=>[w,i]));
-  options=words.map(()=>[]);
-  phrases.forEach((p,j)=>{
-    const ids=new Set(p.split(' ').map(w=>ranks.get(w)));
-    if(Math.max(...ids)<ceiling()) for(const id of ids) options[id].push(j);
+  const n=ceiling(), ids=decks[n];
+  let offset=0;
+  options=Array.from({length:n},(_,id)=>{
+    const end=offset+copies(id+1);
+    const row=ids.slice(offset,end);
+    offset=end;
+    return row;
   });
   phraseBags=[];
+}
+function migrate(){
+  if(s.edition===2)return;
+  // Retain the saved ranks, review positions, session and deck order.
+  // Starter vocabulary swaps apply at their new ranks.
+  for(const card of s.deck)if(!card[2])card[1]=pair(card[0])[1];
+  for(const card of s.deck)if(card[2])card[1]=pair(card[0],true)[1];
+  s.edition=2;
 }
 function pair(id,review=false){
   if(!phraseBags[id]?.length)phraseBags[id]=options[id].slice();
@@ -34,7 +49,7 @@ function pair(id,review=false){
 function cards(first,last){
   const result=[];
   for(let rank=first;rank<=last;rank++){
-    const count=weights[levels.findIndex(n=>rank<=n)];
+    const count=copies(rank);
     for(let k=0;k<count;k++)result.push(pair(rank-1));
   }
   return result;
@@ -78,6 +93,7 @@ function mix(start){
   }
 }
 function fresh(){
+  s.edition=2;
   const [a,b]=range();
   indexPhrases();
   s.last=s.grow?Math.min(a+4,b):b;
@@ -129,7 +145,7 @@ function fit(){
 }
 function show(){
   const [id,p]=s.deck[s.pos];
-  const text=side?phrases[p]:words[id];
+  const text=side?phrases[p]:words[id].replace(/^i(?='|$)/,'I');
   $('card').textContent=s.caps?text.toUpperCase():text;
   s.face={mode,side};save();fit();schedule();
 }
@@ -228,7 +244,7 @@ $('more').onclick=more;
 for(const id of ['level','lo','hi','grow','caps','speed','limit'])$(id).onchange=()=>{
   const value=id==='grow'?$(id).checked:Number($(id).value);
   if(id==='lo'||id==='hi'){
-    if(!Number.isInteger(value)||value<1||value>1000){$(id).value=s[id];return}
+    if(!Number.isInteger(value)||value<1||value>10000){$(id).value=s[id];return}
     if(id==='lo'&&value>s.hi)s.hi=value;
     if(id==='hi'&&value<s.lo)s.lo=value;
   }
@@ -238,12 +254,15 @@ for(const id of ['level','lo','hi','grow','caps','speed','limit'])$(id).onchange
   menu();
 };
 async function init(){
-  ({words,phrases}=await (await fetch('./deck.json')).json());
+  const response=await fetch('./reading.bin');
+  if(!response.ok)throw Error('Reading data unavailable');
+  const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+  ({words,phrases,decks}=await new Response(stream).json());
   try{s=JSON.parse(localStorage.getItem(key))}catch{}
   if(!s?.deck?.length){
     s={level:25,lo:1,hi:25,speed:0,caps:0,limit:0,grow:false};
     fresh();
-  }else indexPhrases();
+  }else{indexPhrases();migrate()}
   menu();
 }
 init().catch(()=>{$('status').textContent='Could not open the deck. Reconnect and reload.'});
