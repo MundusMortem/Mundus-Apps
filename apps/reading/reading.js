@@ -92,6 +92,8 @@ function display(){
 }
 function show(){
   const text=engine.view(engine.current(),side);
+  $('ink').dataset.stage=engine.stage();
+  $('ink').classList.toggle('pair',!!side);
   $('card').textContent=config.caps?text.toUpperCase():text;
   s.face={mode,side};save();fit();schedule();
 }

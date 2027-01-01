@@ -26,3 +26,11 @@ body.active{overflow:hidden;background:#fff9e9}
  #reader{width:100dvh;height:100dvw;inset:50% auto auto 50%;transform:translate(-50%,-50%) rotate(90deg)}
 }
 @media(max-height:500px){main{padding-top:8px}h1{margin:0;font-size:28px}.choices button{padding:12px;gap:4px}p{margin:6px 0 10px}}
+/* Inside the rotated reading surface so the corner follows the text. */
+#ink{position:absolute;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));display:flex;gap:4px;color:#bda566;pointer-events:none}
+#ink[data-stage=new]{color:#b87570}
+#ink[data-stage=complete]{color:#829c78}
+#ink::before,#ink.pair::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+@media(orientation:portrait){
+ #ink{top:max(14px,env(safe-area-inset-right));right:max(14px,env(safe-area-inset-bottom))}
+}

@@ -94,3 +94,55 @@ test('One-word range stays readable, can go back and uses every assigned example
  const card=c.current();
  c.step(1);c.step(-1);assert.deepEqual(c.current(),card);
 });
+test('Ink marks introductions, preserves flips, and makes warm-ups practice',()=>{
+ const {s,c,cfg}=create(25);
+ let card=c.current();
+ assert.equal(c.stage(),'new');
+ c.view(card,1);assert.equal(c.stage(),'new');
+ advance(c,3);
+ card=c.current();
+ assert.equal(c.stage(),'new');
+ const restored=course(cfg,db,JSON.parse(JSON.stringify(s)));
+ assert.equal(restored.stage(),'new');
+ restored.beginDay('2027-1-2');
+ assert.equal(restored.stage(),'practice');
+ c.step(-1);assert.equal(c.stage(),'practice');
+});
+test('Green waits for all beginner lessons and survives repeating stories and daily reviews',()=>{
+ const {s,c,cfg}=create(100);
+ s.known=100;
+ c.current();assert.equal(c.stage(),'new');
+ const length=layout(cfg).track[1]-layout(cfg).track[0];
+ for(let n=0;n<500;n++){
+   const card=c.current();
+   assert.notEqual(c.stage(),'complete');
+   if(s.unit===length&&card.kind==='story'&&!s.story.length)break;
+   c.step(1);
+ }
+ assert.equal(c.stage(),'new');
+ c.step(1);
+ advance(c,120);
+ const saved=course(cfg,db,JSON.parse(JSON.stringify(s)));
+ saved.beginDay('2027-1-2');saved.current();
+ assert.equal(saved.stage(),'complete');
+ assert.equal(create(100).s.complete,false);
+});
+test('Custom ranges require exposure, and a manual five-word cap is not completion',()=>{
+ const {s,c}=create(0,{lo:12,hi:16});
+ const seen=new Set();
+ for(let i=0;i<100&&seen.size<5;i++){
+   const {id}=c.current();
+   assert.equal(c.stage(),seen.has(id)?'practice':'new');
+   seen.add(id);c.step(1);
+ }
+ assert.equal(seen.size,5);
+ assert.equal(s.complete,true);
+ c.beginDay('2027-1-2');assert.equal(c.stage(),'complete');
+ const manual=create(200,{grow:true});advance(manual.c,180);
+ assert.equal(manual.s.known,5);assert.equal(manual.s.complete,false);
+});
+test('Previously completed preset saves upgrade without a restart',()=>{
+ const cfg={level:200},s=initial(cfg);
+ s.known=200;s.pos=777;
+ const c=course(cfg,db,s);assert.equal(c.stage(),'complete');assert.equal(s.pos,777);
+});

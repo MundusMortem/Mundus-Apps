@@ -41,6 +41,42 @@ export function course(config,db,s){
     offset+=size;
     if(id>=first&&id<end)for(let i=0;i<size;i++)order.push(id);
   }
+  // Preset levels introduce ranks in order. Custom ranges are shuffled from
+  // the start, so only those ranges need a separate record of displayed IDs.
+  const units=track?track[1]-track[0]:0;
+  function exhausted(){
+    const vocabulary=config.level?s.known>=end:s.shownCount>=end-first;
+    const lessons=!track||s.unit>units||
+      (s.unit===units&&!s.block.length&&!s.story.length);
+    return vocabulary&&lessons;
+  }
+  if(!config.level&&!s.shown){
+    s.shown=Object.fromEntries(Object.keys(s.turns).map(id=>[id,true]));
+    s.shownCount=Object.keys(s.shown).length;
+  }
+  if(track&&!s.drills){
+    s.drills={};
+    for(let i=0;i<Math.min(units,s.unit);i++){
+      const drill=lesson(track[0]+i).drill;
+      const shown=i===s.unit-1?drill.length-s.block.length:drill.length;
+      for(const c of drill.slice(0,shown))s.drills[c.word]=true;
+    }
+  }
+  // Migrate existing saves without changing their place or scheduling.
+  s.complete??=exhausted();
+  function stage(){
+    if(s.complete)return 'complete';
+    if(s.warm.length||s.ahead.length!==1)return 'practice';
+    return s.newAt===s.clock?'new':'practice';
+  }
+  function mark(card){
+    if(s.complete)return;
+    if(!config.level&&!s.shown[card.id]){
+      s.shown[card.id]=true;
+      s.shownCount++;
+      s.newAt=s.clock;
+    }
+  }
   function need(p){
     return limits[p]??=Math.max(...phrases[p].toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g).map(w=>ranks.get(w)+1));
   }
@@ -108,6 +144,7 @@ export function course(config,db,s){
     s.day=day;
     if(!returning)return false;
     s.count=0;
+    if(exhausted())s.complete=true;
     // The warm-up has its own cursor. Never consume or lose today's lesson
     // position, saved flip, or the rest of a story during review.
     const old=s.history.slice(-50).reverse();
@@ -153,7 +190,13 @@ export function course(config,db,s){
   }
   function generate(){
     const special=guided();
-    if(special)return special;
+    if(special){
+      if(s.unit<=units){
+        if(special.kind==='story'||!s.drills[special.word])s.newAt=s.clock;
+        if(special.kind==='drill')s.drills[special.word]=true;
+      }
+      return special;
+    }
     if(s.due.length&&s.due[0].at<=s.clock){
       const i=s.due.findIndex(d=>d.at<=s.clock&&!same(d.ref,s.history.at(-1)||{}));
       if(i>=0)return repeat(s.due.splice(i,1)[0].ref);
@@ -168,6 +211,7 @@ export function course(config,db,s){
     }
     if(s.known<s.cap&&(s.clock>=s.next||s.known===first)){
       const id=s.known++;
+      s.newAt=s.clock;
       const card=example(id);
       plan(card,gaps);
       s.next=s.clock+(track?10:[7,7,6][(id-first)%3]);
@@ -185,7 +229,11 @@ export function course(config,db,s){
   }
   function current(){
     if(s.warm.length)return s.warm[0];
-    if(!s.ahead.length)s.ahead.push(generate());
+    if(!s.ahead.length){
+      const card=generate();
+      mark(card);
+      s.ahead.push(card);
+    }
     return s.ahead[0];
   }
   function step(delta,extra=false){
@@ -208,6 +256,8 @@ export function course(config,db,s){
       if(!s.warm.length){s.face=s.resumeFace;s.resumeFace=null;s.warmBack=[]}
       return true;
     }
+    // Show the last introduction in red, then latch green across days.
+    if(exhausted())s.complete=true;
     s.count++;
     s.history.push(s.ahead.shift());
     if(s.history.length>120)s.history.shift();
@@ -225,12 +275,15 @@ export function course(config,db,s){
     if(s.warm.length)shuffled(s.warm,s.seed);
     else if(s.ahead.length===1&&s.ahead[0].id!==undefined&&s.known>first+1){
       const last=s.ahead[0].id;
+      if(exhausted())s.complete=true;
+      s.newAt=null;
       s.recent=[last];s.ahead[0]=example(familiar());
+      mark(s.ahead[0]);
     }
     s.face=null;
   }
   function view(c,side){
     return side?(c.example??phrases[c.p]):(c.word??words[c.id].replace(/^i(?='|$)/,'I'));
   }
-  return {current,step,beginDay,view,add,shuffle,nextSession};
+  return {current,stage,step,beginDay,view,add,shuffle,nextSession};
 }
